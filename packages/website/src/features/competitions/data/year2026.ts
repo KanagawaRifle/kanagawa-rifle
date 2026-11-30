@@ -10,7 +10,7 @@ export const year2026 = competitionSchema.array().parse([
     grade: 'G3',
     actions: [{ name: '申込', href: 'https://forms.gle/bUYNL49X9wRotKC4A' }],
     date: { kind: 'date', date: '2027-03-28' },
-    deadline: '2027-03-10',
+    deadline: '2027-03-03',
     venue: { name: '神奈川県立伊勢原射撃場', href: 'https://www.isehara-shooting.jp' },
   },
   {
