@@ -49,6 +49,10 @@ export const year2026 = competitionSchema.array().parse([
         homeLabel: '射座割',
         href: getStaticFileUrl('/competitions/2026/2026-11-29-autumn-kanagawa-open-championship-start-lists.pdf'),
       },
+      {
+        name: '成績',
+        href: getStaticFileUrl('/competitions/2026/2026-11-29-autumn-kanagawa-open-championship-results.pdf'),
+      },
     ],
     date: { kind: 'date', date: '2026-11-29' },
     deadline: '2026-11-11',
