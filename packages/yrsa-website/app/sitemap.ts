@@ -44,6 +44,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.7,
     },
     {
+      url: `${baseUrl}/shooting-range/news`,
+      lastModified: rangeUpdatedAt,
+      changeFrequency: 'weekly',
+      priority: 0.6,
+    },
+    {
       url: `${baseUrl}/shooting-range/access`,
       lastModified: rangeUpdatedAt,
       changeFrequency: 'yearly',

@@ -46,7 +46,7 @@ async function fetchCalendarMonth(calendarId: string, month: MonthKey): Promise<
     orderBy: 'startTime',
     maxResults: '250',
     timeZone: 'Asia/Tokyo',
-    fields: 'updated,items(id,status,summary,description,location,start,end,updated,htmlLink)',
+    fields: 'updated,items(id,status,summary,description,location,start,end,created,updated,htmlLink)',
   });
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);

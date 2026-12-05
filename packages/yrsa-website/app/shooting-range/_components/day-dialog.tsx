@@ -140,6 +140,7 @@ function EventItem({ item, date, today }: { item: DayEvent; date: DateKey; today
     opening: '通常の休場日ですが、開場します。',
     class: '一般利用はできます。17:00〜20:00は混雑が予想されます。',
     offsite: '会場は射撃場の外です。射撃場の利用には影響しません。',
+    notice: 'お知らせです。一般練習・ビーム体験には影響しません。',
     event:
       values.general || values.beam
         ? (['general', 'beam'] as const)

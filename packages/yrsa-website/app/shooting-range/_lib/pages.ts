@@ -1,8 +1,8 @@
 /**
  * 射撃場セクションのページ。ナビゲーション・見出し・パンくずで共有する
  *
- * label は広い画面のナビゲーションと読み上げに、shortLabel は幅 640px 未満のナビゲーションに使う
- * （幅 360px の端末でも5つが1行に収まるようにする。shortLabel は label に含まれる語にする）。
+ * label は広い画面のナビゲーションと読み上げに、shortLabel は幅 768px 未満のナビゲーションに使う
+ * （幅 360px の端末でも6つが1行に収まるようにする。shortLabel は label に含まれる語にする）。
  */
 export const rangePages = {
   overview: {
@@ -21,7 +21,7 @@ export const rangePages = {
   competitions: {
     href: '/shooting-range/competitions',
     label: '大会・教室',
-    shortLabel: '大会・教室',
+    shortLabel: '大会',
     heading: '大会・教室',
   },
   access: {
@@ -30,6 +30,7 @@ export const rangePages = {
     shortLabel: 'アクセス',
     heading: 'アクセス・駐車場',
   },
+  news: { href: '/shooting-range/news', label: 'お知らせ', shortLabel: 'お知らせ', heading: 'お知らせ' },
 } as const;
 
 export type RangePageKey = keyof typeof rangePages;

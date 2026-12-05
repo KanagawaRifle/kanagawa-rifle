@@ -50,7 +50,7 @@ export function RangeHeader({ current, eyebrow, media }: RangeHeaderProps) {
         <div className="container mx-auto flex max-w-4xl items-stretch sm:px-4">
           <p
             aria-hidden="true"
-            className="text-range-200 mr-2 hidden shrink-0 items-center border-r border-white/20 pr-3 text-xs md:flex"
+            className="text-range-200 mr-2 hidden shrink-0 items-center border-r border-white/20 pr-3 text-xs lg:flex"
           >
             射撃場のご案内
           </p>
@@ -58,7 +58,7 @@ export function RangeHeader({ current, eyebrow, media }: RangeHeaderProps) {
             {Object.entries(rangePages).map(([key, page]) => {
               const isActive = key === current;
               return (
-                // 狭い画面では5つで行を埋め、幅 360px の端末でも横にはみ出さないようにする
+                // 狭い画面では6つで行を埋め、幅 360px の端末でも横にはみ出さないようにする
                 <li key={key} className="shrink-0 grow sm:grow-0">
                   <Link
                     href={page.href}
@@ -72,10 +72,10 @@ export function RangeHeader({ current, eyebrow, media }: RangeHeaderProps) {
                     )}
                   >
                     {/* 狭い画面では短い名前を見せ、読み上げはどの幅でも正式な名前にする */}
-                    <span aria-hidden="true" className="sm:hidden">
+                    <span aria-hidden="true" className="md:hidden">
                       {page.shortLabel}
                     </span>
-                    <span className="max-sm:sr-only">{page.label}</span>
+                    <span className="max-md:sr-only">{page.label}</span>
                   </Link>
                 </li>
               );

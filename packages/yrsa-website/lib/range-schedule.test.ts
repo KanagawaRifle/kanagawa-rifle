@@ -184,6 +184,15 @@ describe('eventKind', () => {
     );
     expect(eventKind(allDay('冬季ランクリスト競技会', '2026-12-05'))).toBe('event');
   });
+
+  it('treats a staff notice as not affecting public use, unless it closes the range or has availability lines', () => {
+    expect(eventKind(allDay('お知らせ：駐車場の工事', '2026-12-01'))).toBe('notice');
+    expect(eventKind(allDay('【お知らせ】月例会の申込方法', '2026-12-01'))).toBe('notice');
+    expect(eventKind(allDay('お知らせ：臨時休場', '2026-12-09'))).toBe('closure');
+    expect(eventKind(allDay('お知らせ：照明の点検', '2026-12-17', '2026-12-17', 'ビーム体験：休止'))).toBe('event');
+    const notice = getDayStatus('2026-12-04', ready(allDay('お知らせ：駐車場の工事', '2026-12-01', '2026-12-09')));
+    expect(describeService('general', notice.general, notice.facility)).toBe('利用可 8:30〜21:00（最終受付 20:00）');
+  });
 });
 
 describe('getDayStatus', () => {
