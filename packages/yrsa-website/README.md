@@ -30,6 +30,7 @@ YRSA_VALIDATION_BUILD=1 npm run -w @acme/yrsa-website build
 射撃場ページ（`/shooting-range` 以下）の営業時間・休場日・料金・連絡先・施設情報は、`lib/shooting-range.ts` にまとめています。
 表示・よくある質問・構造化データ（JSON-LD）はすべてこのファイルを参照するので、変更時はここだけを書き換えてください。
 書き換えたら `infoUpdatedAt` も更新してください。ページ下部の「掲載情報の更新日」、構造化データの `dateModified`、サイトマップの `lastmod` に使います。
+ルートレイアウトの協会の構造化データ、射撃場で開く競技会の構造化データ（`components/event-schema.tsx`）、AI 向けの案内 `/llms.txt`（`lib/llms.ts`）も、射撃場の所在地・営業時間・料金をこのファイルから取ります。
 行き方の要約（`accessSummary`）もここにあり、駅・インターからの道順の詳細だけは `app/shooting-range/access/page.tsx` にあります。
 各ページのナビゲーション名と見出しは `app/shooting-range/_lib/pages.ts` で管理しています。
 射撃場ページの色は `app/globals.css` の `--color-range-*`（`bg-range-800` など）で、カレンダーの CSS も同じ色に揃えています。

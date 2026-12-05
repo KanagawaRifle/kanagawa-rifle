@@ -1,4 +1,5 @@
 import { siteConfig } from '@/lib/config';
+import { shootingRange, shootingRangePlaceId, shootingRangePlaceSchema } from '@/lib/shooting-range';
 
 export interface EventSchemaProps {
   /** イベント名 */
@@ -64,6 +65,29 @@ export interface EventSchemaProps {
  *   location={{ name: "くりはま花の国エアライフル射撃場" }}
  * />
  */
+/**
+ * 開催場所のノード
+ *
+ * くりはま花の国エアライフル射撃場なら、射撃場ページと同じ @id・住所を使い、検索エンジンが同じ場所と分かるようにする。
+ */
+function eventLocation(location: EventSchemaProps['location']) {
+  if (location.name === shootingRange.name) {
+    const { address } = shootingRangePlaceSchema();
+    return { '@type': 'SportsActivityLocation', '@id': shootingRangePlaceId, name: shootingRange.name, address };
+  }
+  return {
+    '@type': 'Place',
+    name: location.name,
+    ...(location.address && {
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: location.address,
+        addressCountry: 'JP',
+      },
+    }),
+  };
+}
+
 export function EventSchema({
   name,
   description,
@@ -88,17 +112,7 @@ export function EventSchema({
     ...(description && { description }),
     ...(url && { url }),
     ...(image && { image }),
-    location: {
-      '@type': 'Place',
-      name: location.name,
-      ...(location.address && {
-        address: {
-          '@type': 'PostalAddress',
-          streetAddress: location.address,
-          addressCountry: 'JP',
-        },
-      }),
-    },
+    location: eventLocation(location),
     organizer: {
       '@type': 'SportsOrganization',
       name: organizer,
