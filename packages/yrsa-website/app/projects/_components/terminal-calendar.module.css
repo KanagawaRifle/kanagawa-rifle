@@ -1,172 +1,251 @@
-/* ターミナル風カレンダースタイル */
+/*
+ * 年間予定のカレンダー（FullCalendar の一覧表示）を端末の出力の形にする
+ *
+ * 色は terminal.module.css と同じ Tango 配色。ボタンは [前年度] のように角括弧で囲んだ文字にし、
+ * マウスを載せたときとフォーカスのときは、端末の選択と同じく白黒を反転させる。
+ */
+
 .wrapper {
-  font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+  --fc-border-color: transparent;
+  --fc-page-bg-color: #171421;
+  --fc-neutral-bg-color: #171421;
+  --fc-list-event-hover-bg-color: #d3d7cf;
+  --fc-today-bg-color: transparent;
+  --fc-button-text-color: #729fcf;
+  --fc-button-bg-color: transparent;
+  --fc-button-border-color: transparent;
+  --fc-button-hover-bg-color: #d3d7cf;
+  --fc-button-hover-border-color: transparent;
+  --fc-button-active-bg-color: transparent;
+  --fc-button-active-border-color: transparent;
 }
 
 .wrapper :global(.fc) {
-  overflow: hidden;
-  background: transparent;
-  border: 1px solid #30363d;
-  border-radius: 6px;
+  font-size: inherit;
 }
 
-.wrapper :global(.fc-toolbar) {
-  padding: 8px 12px;
-  margin: 0 !important;
-  background: #161b22;
-  border-bottom: 1px solid #30363d;
+.wrapper :global(.fc .fc-toolbar.fc-header-toolbar) {
+  flex-wrap: wrap;
+  gap: 0.25em 2ch;
+  justify-content: flex-start;
+  margin-bottom: 0.25em;
 }
 
-.wrapper :global(.fc-toolbar-title) {
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: #58a6ff;
+.wrapper :global(.fc .fc-toolbar-title) {
+  font-size: inherit;
+  font-weight: bold;
 }
 
-.wrapper :global(.fc-button) {
-  padding: 4px 10px;
-  font-family: inherit;
-  font-size: 0.75rem;
-  color: #c9d1d9 !important;
-  background: #21262d !important;
-  border: 1px solid #30363d !important;
-  border-radius: 6px !important;
-  box-shadow: none !important;
-  transition: all 0.2s;
+.wrapper :global(.fc .fc-button-group) {
+  gap: 1ch;
 }
 
-.wrapper :global(.fc-button:hover) {
-  color: #f0f6fc !important;
-  background: #30363d !important;
-  border-color: #8b949e !important;
+.wrapper :global(.fc .fc-button) {
+  padding: 0;
+  font: inherit;
+  color: #729fcf;
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
 }
 
-.wrapper :global(.fc-button:active),
-.wrapper :global(.fc-button-active) {
-  color: #fff !important;
-  background: #238636 !important;
-  border-color: #2ea043 !important;
+.wrapper :global(.fc .fc-button::before) {
+  content: '[' / '';
 }
 
-.wrapper :global(.fc-button:disabled) {
-  cursor: not-allowed;
-  opacity: 0.4;
+.wrapper :global(.fc .fc-button::after) {
+  content: ']' / '';
 }
 
-.wrapper :global(.fc-button:focus) {
-  box-shadow: 0 0 0 2px #58a6ff !important;
+.wrapper :global(.fc .fc-button:hover),
+.wrapper :global(.fc .fc-button:focus-visible) {
+  color: #171421;
+  outline: none;
+  background: #d3d7cf;
+  box-shadow: none;
 }
 
-/* リストビュー */
-.wrapper :global(.fc-list) {
+.wrapper :global(.fc .fc-button:disabled) {
+  color: #babdb6;
+  background: none;
+  opacity: 1;
+}
+
+.wrapper :global(.fc-theme-standard .fc-list) {
   border: none;
 }
 
-.wrapper :global(.fc-list-table) {
-  border: none;
+.wrapper :global(.fc .fc-list-table td),
+.wrapper :global(.fc .fc-list-table th) {
+  padding: 0;
 }
 
-.wrapper :global(.fc-list-day) {
-  background: #0d1117;
+.wrapper :global(.fc .fc-list-day-cushion) {
+  display: flex;
+  gap: 1ch;
+  justify-content: flex-start;
+  padding: 0.6em 0 0;
 }
 
-.wrapper :global(.fc-list-day-cushion) {
-  padding: 6px 12px;
-  background: linear-gradient(90deg, rgb(35 134 54 / 30%) 0%, transparent 100%);
-  border: none !important;
+.wrapper :global(.fc .fc-list-day-cushion a) {
+  float: none;
+  font-weight: bold;
+  color: #8ae234;
+  text-decoration: none;
 }
 
-.wrapper :global(.fc-list-day-text),
-.wrapper :global(.fc-list-day-side-text) {
-  font-weight: 600;
-  color: #3fb950;
-}
-
-.wrapper :global(.fc-list-event) {
+.wrapper :global(.fc .fc-list-event) {
   cursor: pointer;
-  background: #0d1117;
-  transition: all 0.2s;
 }
 
-.wrapper :global(.fc-list-event:hover) {
-  background: #161b22;
+.wrapper :global(.fc-list-table td.fc-list-event-time) {
+  padding: 0 2ch;
+  color: #fce94f;
+  white-space: nowrap;
+}
+
+.wrapper :global(.fc .fc-list-event-graphic) {
+  display: none;
+}
+
+.wrapper :global(.fc .fc-list-event-title a) {
+  color: inherit;
+  text-decoration: none;
 }
 
 .wrapper :global(.fc-list-event:hover td) {
-  background: transparent;
+  color: #171421;
 }
 
-.wrapper :global(.fc-list-event-time) {
-  padding: 8px 12px;
-  color: #8b949e;
-  white-space: nowrap;
-  border: none !important;
+.wrapper :global(.fc .fc-list-empty) {
+  display: block;
+  height: auto;
+  color: #babdb6;
+  background: none;
 }
 
-.wrapper :global(.fc-list-event-graphic) {
-  padding: 8px 4px;
-  border: none !important;
+.wrapper :global(.fc .fc-list-empty-cushion) {
+  margin: 0.25em 0 0;
 }
 
-.wrapper :global(.fc-list-event-dot) {
-  border-color: #58a6ff;
+/* 予定の詳細 */
+
+.dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 50;
+  width: min(36rem, calc(100vw - 1rem));
+  max-height: 90vh;
+  overflow-y: auto;
+  font-family:
+    'DejaVu Sans Mono', 'Ubuntu Mono', menlo, consolas, 'Liberation Mono', 'Courier New', 'Noto Sans Mono CJK JP',
+    'Hiragino Kaku Gothic ProN', monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #d3d7cf;
+  background: #171421;
+  border: 1px solid #555753;
+  transform: translate(-50%, -50%);
 }
 
-.wrapper :global(.fc-list-event-title) {
-  padding: 8px 12px;
-  color: #c9d1d9;
-  border: none !important;
-}
-
-.wrapper :global(.fc-list-event-title a) {
-  color: #58a6ff;
-  text-decoration: none;
-  transition: all 0.2s;
-}
-
-.wrapper :global(.fc-list-event-title a:hover) {
-  color: #79c0ff;
-}
-
-.wrapper :global(.fc-list-empty) {
-  padding: 32px;
-  font-style: italic;
-  color: #8b949e;
+.dialogTitlebar {
+  position: sticky;
+  top: 0;
+  padding: 4px 8px;
+  font-size: 12px;
   text-align: center;
-  background: #0d1117;
+  background: #3c3c3c;
+  border-bottom: 1px solid #555753;
 }
 
-.wrapper :global(.fc-list-empty::before) {
-  color: #3fb950;
-  content: '$ ';
+.dialogScreen {
+  padding: 10px 12px 14px;
 }
 
-/* スクロールバー */
-.wrapper :global(.fc-scroller) {
-  scrollbar-color: #30363d #0d1117;
-  scrollbar-width: thin;
+.user {
+  font-weight: bold;
+  color: #8ae234;
 }
 
-.wrapper :global(.fc-scroller::-webkit-scrollbar) {
-  width: 8px;
-  height: 8px;
+.path {
+  font-weight: bold;
+  color: #729fcf;
 }
 
-.wrapper :global(.fc-scroller::-webkit-scrollbar-track) {
-  background: #0d1117;
+.eventTitle {
+  margin-top: 0.5em;
+  font-size: inherit;
+  font-weight: bold;
+  color: #fce94f;
+  overflow-wrap: anywhere;
 }
 
-.wrapper :global(.fc-scroller::-webkit-scrollbar-thumb) {
-  background: #30363d;
-  border-radius: 4px;
+.fields {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0 1ch;
+  margin-top: 0.5em;
 }
 
-.wrapper :global(.fc-scroller::-webkit-scrollbar-thumb:hover) {
-  background: #484f58;
+.fields dt,
+.fieldLabel {
+  color: #8ae234;
 }
 
-/* テーブル境界線 */
-.wrapper :global(.fc-theme-standard td),
-.wrapper :global(.fc-theme-standard th) {
-  border-color: #21262d;
+.fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.fieldLabel {
+  margin-top: 0.5em;
+}
+
+.description {
+  padding-left: 2ch;
+  overflow-wrap: anywhere;
+}
+
+.description a {
+  color: #729fcf;
+  text-decoration: underline;
+}
+
+.description ul {
+  padding-left: 2ch;
+  list-style: '- ';
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2ch;
+  margin-top: 1em;
+}
+
+.action {
+  padding: 0;
+  font: inherit;
+  color: #729fcf;
+  text-decoration: none;
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+.action::before {
+  content: '[' / '';
+}
+
+.action::after {
+  content: ']' / '';
+}
+
+.action:hover,
+.action:focus-visible {
+  color: #171421;
+  outline: none;
+  background: #d3d7cf;
 }

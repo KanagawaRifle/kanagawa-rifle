@@ -4,9 +4,11 @@ import jaLocale from '@fullcalendar/core/locales/ja';
 import googleCalendarPlugin from '@fullcalendar/google-calendar';
 import listPlugin from '@fullcalendar/list';
 import FullCalendar from '@fullcalendar/react';
+import * as Dialog from '@radix-ui/react-dialog';
 import { useState } from 'react';
 
 import { env } from '@/lib/env';
+import { sanitizeHtml } from '@/lib/sanitize';
 
 import styles from './terminal-calendar.module.css';
 
@@ -141,109 +143,56 @@ export function TerminalCalendar() {
         noEventsContent="予定されているイベントはありません"
       />
 
-      {/* ターミナル風モーダル */}
-      {isModalOpen && selectedEvent && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-2 backdrop-blur-sm sm:p-4"
-          onClick={() => setIsModalOpen(false)}
-        >
-          <div
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-[#30363d] shadow-[0_0_30px_rgba(56,139,253,0.15)]"
-            style={{ backgroundColor: '#0d1117' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* ターミナルタイトルバー */}
-            <div className="sticky top-0 z-10 flex items-center gap-2 rounded-t-lg bg-[#1c2128] px-3 py-2 sm:px-4">
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setIsModalOpen(false)}
-                  className="h-3 w-3 rounded-full bg-[#ff5f56] shadow-[0_0_8px_#ff5f56] transition-transform hover:scale-110"
-                  aria-label="閉じる"
-                />
-                <span className="h-3 w-3 rounded-full bg-[#ffbd2e] shadow-[0_0_8px_#ffbd2e]"></span>
-                <span className="h-3 w-3 rounded-full bg-[#27c93f] shadow-[0_0_8px_#27c93f]"></span>
-              </div>
-              <div className="flex-1 text-center">
-                <span className="text-xs text-gray-400">event --show</span>
-              </div>
-              <div className="w-14"></div>
-            </div>
-
-            {/* ターミナル本体 */}
-            <div
-              className="p-3 text-xs sm:p-4 sm:text-sm"
-              style={{ fontFamily: "'JetBrains Mono', 'Fira Code', monospace" }}
-            >
-              {/* プロンプト */}
-              <div className="flex items-center gap-1 text-xs sm:text-sm">
-                <span className="text-[#58a6ff]">yrsa</span>
-                <span className="text-gray-600">@</span>
-                <span className="text-[#f0883e]">rifle</span>
-                <span className="text-gray-600">:</span>
-                <span className="text-[#a371f7]">~</span>
-                <span className="text-[#3fb950]">$</span>
-                <span className="ml-2 text-white">event --show</span>
-              </div>
-
-              {/* 出力ボックス */}
-              <div className="mt-3 rounded border border-[#30363d] bg-[#161b22]/50 p-3 sm:mt-4 sm:p-4">
-                {/* タイトル */}
-                <h3 className="font-bold break-words text-[#f0883e]">{selectedEvent.title}</h3>
-
-                <div className="mt-3 space-y-2">
-                  {/* 日時 */}
-                  <div className="flex gap-2">
-                    <span className="text-[#3fb950]">date:</span>
-                    <span className="text-[#c9d1d9]">
-                      {formatDateRange(selectedEvent.start, selectedEvent.end, selectedEvent.allDay)}
-                    </span>
-                  </div>
-
-                  {/* 場所 */}
-                  {selectedEvent.location && (
-                    <div className="flex gap-2">
-                      <span className="text-[#3fb950]">location:</span>
-                      <span className="break-words text-[#c9d1d9]">{selectedEvent.location}</span>
-                    </div>
-                  )}
-
-                  {/* 詳細 */}
-                  {selectedEvent.description && (
-                    <div className="mt-3">
-                      <span className="text-[#3fb950]">description:</span>
-                      <div
-                        className="mt-2 overflow-x-auto rounded border border-[#30363d] bg-[#0d1117] p-2 text-[#c9d1d9] sm:p-3 [&_a]:break-all [&_a]:text-[#58a6ff] [&_a]:underline [&_a:hover]:text-[#79c0ff] [&_li]:my-1 [&_ul]:list-disc [&_ul]:pl-4"
-                        dangerouslySetInnerHTML={{ __html: selectedEvent.description }}
-                      />
-                    </div>
-                  )}
-                </div>
-
-                {/* アクション */}
-                <div className="mt-4 flex flex-wrap gap-2">
+      {/* 予定の詳細。Radix の Dialog で Esc・フォーカスの閉じ込め・閉じたあとのフォーカスの戻りを扱う */}
+      <Dialog.Root open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/70" />
+          <Dialog.Content className={styles.dialog}>
+            <p className={styles.dialogTitlebar} aria-hidden="true">
+              yrsa@rifle: ~/projects
+            </p>
+            {selectedEvent && (
+              <div className={styles.dialogScreen}>
+                <p aria-hidden="true">
+                  <span className={styles.user}>yrsa@rifle</span>:<span className={styles.path}>~/projects</span>$
+                  calendar --show
+                </p>
+                <Dialog.Title className={styles.eventTitle}>{selectedEvent.title}</Dialog.Title>
+                <Dialog.Description asChild>
+                  <dl className={styles.fields}>
+                    <dt>date:</dt>
+                    <dd>{formatDateRange(selectedEvent.start, selectedEvent.end, selectedEvent.allDay)}</dd>
+                    {selectedEvent.location && (
+                      <>
+                        <dt>location:</dt>
+                        <dd>{selectedEvent.location}</dd>
+                      </>
+                    )}
+                  </dl>
+                </Dialog.Description>
+                {selectedEvent.description && (
+                  <>
+                    <p className={styles.fieldLabel}>description:</p>
+                    <div
+                      className={styles.description}
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedEvent.description) }}
+                    />
+                  </>
+                )}
+                <p className={styles.actions}>
                   {selectedEvent.url && (
-                    <a
-                      href={selectedEvent.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 rounded border border-[#238636] bg-[#238636]/20 px-3 py-1.5 text-xs text-[#3fb950] transition-all hover:bg-[#238636]/40 hover:shadow-[0_0_10px_#238636]"
-                    >
-                      <span>↗</span>
-                      <span>Open in Calendar</span>
+                    <a href={selectedEvent.url} target="_blank" rel="noopener noreferrer" className={styles.action}>
+                      Open in Calendar
+                      <span className="sr-only">（Google カレンダー、新しいタブで開きます）</span>
                     </a>
                   )}
-                  <button
-                    onClick={() => setIsModalOpen(false)}
-                    className="rounded border border-[#30363d] bg-[#21262d] px-3 py-1.5 text-xs text-[#c9d1d9] transition-all hover:border-[#8b949e] hover:bg-[#30363d]"
-                  >
-                    Close [Esc]
-                  </button>
-                </div>
+                  <Dialog.Close className={styles.action}>Close [Esc]</Dialog.Close>
+                </p>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
+            )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   );
 }

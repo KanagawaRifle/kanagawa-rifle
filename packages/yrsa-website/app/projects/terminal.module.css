@@ -1,169 +1,140 @@
-/* ターミナルエフェクト */
+/*
+ * 年間予定のページ（/projects）の端末の見た目
+ *
+ * Linux の端末の既定（GNOME 端末の Tango 配色、DejaVu Sans Mono）に合わせる。
+ * プロンプトは Debian・Ubuntu の既定の bash と同じく、ユーザー@ホストを太字の緑、作業中のディレクトリを太字の青にする。
+ * 走査線・発光・角丸の枠などの演出は付けない。
+ */
 
-/* CRTスキャンライン効果 */
-.terminal {
-  position: relative;
+.page {
+  min-height: 100vh;
+  padding: 1rem 0.5rem;
+  background: #2e3436;
 }
 
-.terminal::before {
-  position: absolute;
-  inset: 0;
-  z-index: 10;
-  pointer-events: none;
-  content: '';
-  background: repeating-linear-gradient(0deg, rgb(0 0 0 / 15%), rgb(0 0 0 / 15%) 1px, transparent 1px, transparent 2px);
-  border-radius: 0 0 0.5rem 0.5rem;
+@media (width >= 40rem) {
+  .page {
+    padding: 1.5rem 1rem;
+  }
 }
 
-/* ターミナル背景のグラデーション（ビネット効果） */
-.terminal::after {
-  position: absolute;
-  inset: 0;
-  z-index: 9;
-  pointer-events: none;
-  content: '';
-  background: radial-gradient(ellipse at center, transparent 0%, rgb(0 0 0 / 30%) 100%);
-  border-radius: 0 0 0.5rem 0.5rem;
+.window {
+  max-width: 64rem;
+  margin: 0 auto;
+  font-family:
+    'DejaVu Sans Mono', 'Ubuntu Mono', menlo, consolas, 'Liberation Mono', 'Courier New', 'Noto Sans Mono CJK JP',
+    'Hiragino Kaku Gothic ProN', monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #d3d7cf;
+  background: #171421;
+  border: 1px solid #555753;
 }
 
-/* プロンプトのスタイル */
-.prompt {
-  display: inline-flex;
-  gap: 0.25rem;
-  align-items: center;
+@media (width >= 40rem) {
+  .window {
+    font-size: 14px;
+  }
 }
 
-.promptUser {
-  color: #58a6ff;
+.titlebar {
+  padding: 4px 8px;
+  font-size: 12px;
+  color: #d3d7cf;
+  text-align: center;
+  background: #3c3c3c;
+  border-bottom: 1px solid #555753;
 }
 
-.promptAt {
-  color: #8b949e;
+/* 端末の窓は内容が短くても一定の高さがあり、プロンプトの下は空いたままになる */
+.screen {
+  min-height: 28rem;
+  padding: 10px 12px 14px;
 }
 
-.promptHost {
-  color: #f0883e;
+.screen p,
+.screen pre {
+  margin: 0;
 }
 
-.promptPath {
-  color: #a371f7;
+/* プロンプトとコマンドの行。前のコマンドの出力との間を1行あける */
+.command {
+  margin-top: 1.6em !important;
+  overflow-wrap: anywhere;
 }
 
-.promptGit {
-  color: #3fb950;
+.command:first-child {
+  margin-top: 0 !important;
 }
 
-.promptSymbol {
-  color: #3fb950;
+.user {
+  font-weight: bold;
+  color: #8ae234;
 }
 
-/* カーソル点滅 */
+.path {
+  font-weight: bold;
+  color: #729fcf;
+}
+
+/* ls の色: ディレクトリは太字の青 */
+.dir {
+  font-weight: bold;
+  color: #729fcf;
+}
+
+.dim {
+  color: #babdb6;
+}
+
+.screen a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.screen a:hover,
+.screen a:focus-visible {
+  color: #171421;
+  text-decoration: none;
+  outline: none;
+  background: #d3d7cf;
+}
+
+.banner {
+  font-size: 10px;
+  line-height: 1.15;
+  color: #8ae234;
+}
+
+@media (width >= 40rem) {
+  .banner {
+    font-size: inherit;
+  }
+}
+
+.heading {
+  font-size: inherit;
+  font-weight: bold;
+}
+
+/* 入力待ちのカーソル */
 .cursor {
   display: inline-block;
   width: 0.6em;
-  height: 1.2em;
-  background-color: #3fb950;
+  height: 1.1em;
+  vertical-align: text-bottom;
+  background: #d3d7cf;
   animation: blink 1s step-end infinite;
 }
 
 @keyframes blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-
   50% {
     opacity: 0;
   }
 }
 
-/* コマンド出力のボックス */
-.outputBox {
-  position: relative;
-  overflow: hidden;
-  background: rgb(13 17 23 / 80%);
-  border: 1px solid #30363d;
-  border-radius: 6px;
-}
-
-.outputBox::before {
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: 1px;
-  content: '';
-  background: linear-gradient(90deg, transparent, #30363d, transparent);
-}
-
-/* ASCII アートのスタイル */
-.asciiArt {
-  line-height: 1.1;
-  color: #3fb950;
-}
-
-/* neofetch風の情報ボックス */
-.systemInfo {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.25rem 1rem;
-}
-
-.systemInfoLabel {
-  color: #58a6ff;
-}
-
-.systemInfoValue {
-  color: #c9d1d9;
-}
-
-/* リンクホバーエフェクト */
-.terminalLink {
-  color: #58a6ff;
-  text-decoration: none;
-  transition: all 0.2s;
-}
-
-.terminalLink:hover {
-  color: #79c0ff;
-  text-decoration: underline;
-}
-
-/* ディレクトリ表示 */
-.dirIcon {
-  color: #f0883e;
-}
-
-/* ファイル表示 */
-.fileIcon {
-  color: #8b949e;
-}
-
-/* 実行可能ファイル */
-.execIcon {
-  color: #3fb950;
-}
-
-/* セクション区切り */
-.sectionDivider {
-  height: 1px;
-  margin: 1rem 0;
-  background: linear-gradient(90deg, transparent, #30363d 20%, #30363d 80%, transparent);
-}
-
-/* タイピングアニメーション */
-.typewriter {
-  overflow: hidden;
-  white-space: nowrap;
-  animation: typing 0.5s steps(20, end);
-}
-
-@keyframes typing {
-  from {
-    width: 0;
-  }
-
-  to {
-    width: 100%;
+@media (prefers-reduced-motion: reduce) {
+  .cursor {
+    animation: none;
   }
 }
