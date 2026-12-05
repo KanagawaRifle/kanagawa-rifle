@@ -5,7 +5,7 @@ import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import iconBigBoreImage from '../../_assets/icon-big-bore.gif';
-import { Win95Window, Win95Button } from '../../_components';
+import { Win95Toolbar, Win95Window } from '../../_components';
 
 export const metadata: Metadata = {
   title: '長瀞大会結果',
@@ -59,107 +59,86 @@ const cm40Results = [
 
 export default function BigBoreResultsPage() {
   return (
-    <div className="min-h-screen bg-[#008080] p-4">
-      <Win95Window title="長瀞大会結果発表 - 横須賀市ライフル射撃協会" icon="🏆" className="mx-auto max-w-4xl">
-        <div className="border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-[#c0c0c0] p-2">
-          {/* Navigation */}
-          <div className="mb-2">
-            <Win95Button href="/competitions/big-bore">← 戻る</Win95Button>
-          </div>
+    <div className="w95-desktop">
+      <Win95Window
+        title="長瀞大会結果発表 - 横須賀市ライフル射撃協会"
+        closeHref="/competitions/big-bore"
+        closeLabel="大口径大会の要項へ戻る"
+        status={['長瀞総合射撃場', '横須賀市ライフル射撃協会']}
+        className="mx-auto max-w-4xl"
+      >
+        <Win95Toolbar backHref="/competitions/big-bore" />
 
-          {/* Header */}
-          <div className="mb-4 flex flex-col items-center gap-2 border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-white p-4">
-            <Image src={iconBigBoreImage} alt="大口径大会" />
-            <div className="mt-2 text-center">
-              <h1 className="text-lg font-bold text-[#000080]">長瀞大会結果発表</h1>
-            </div>
-            <div className="mt-2 border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-[#000080] px-4 py-1">
-              <span className="text-sm font-bold text-white">2013年10月26日（土）</span>
-            </div>
-          </div>
-
-          {/* P60 Results */}
-          <div className="mb-4 border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-white">
-            <div className="flex items-center gap-2 bg-gradient-to-r from-[#000080] to-[#1084d0] px-3 py-2">
-              <span className="text-sm font-bold text-white">300m P60（プローン60発）</span>
-            </div>
-            <div className="overflow-x-auto p-3">
-              <table className="w-full min-w-[600px] text-xs">
-                <thead>
-                  <tr className="bg-[#000080] text-white">
-                    <th className="w-12 border border-[#808080] p-1 text-center">順位</th>
-                    <th className="w-16 border border-[#808080] p-1 text-center">氏名</th>
-                    <th className="w-16 border border-[#808080] p-1 text-center">所属</th>
-                    <th className="w-10 border border-[#808080] p-1 text-center">1</th>
-                    <th className="w-10 border border-[#808080] p-1 text-center">2</th>
-                    <th className="w-10 border border-[#808080] p-1 text-center">3</th>
-                    <th className="w-10 border border-[#808080] p-1 text-center">4</th>
-                    <th className="w-10 border border-[#808080] p-1 text-center">5</th>
-                    <th className="w-10 border border-[#808080] p-1 text-center">6</th>
-                    <th className="w-14 border border-[#808080] p-1 text-center">合計</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {p60Results.map((result, idx) => (
-                    <tr key={`p60-${idx}`} className={idx % 2 === 0 ? 'bg-white' : 'bg-[#f0f0f0]'}>
-                      <td className="border border-[#808080] p-1 text-center">{result.rank}</td>
-                      <td className="border border-[#808080] p-1 text-center">{result.name}</td>
-                      <td className="border border-[#808080] p-1 text-center">{result.prefecture}</td>
-                      {result.series.map((score, i) => (
-                        <td key={i} className="border border-[#808080] p-1 text-center">
-                          {score}
-                        </td>
-                      ))}
-                      <td className="border border-[#808080] p-1 text-center font-bold">{result.total}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* CM40 Results */}
-          <div className="mb-4 border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-white">
-            <div className="flex items-center gap-2 bg-gradient-to-r from-[#000080] to-[#1084d0] px-3 py-2">
-              <span className="text-sm font-bold text-white">300m CM40（クラウンマッチ40発）</span>
-            </div>
-            <div className="overflow-x-auto p-3">
-              <table className="w-full min-w-[300px] text-xs">
-                <thead>
-                  <tr className="bg-[#000080] text-white">
-                    <th className="w-12 border border-[#808080] p-1 text-center">順位</th>
-                    <th className="w-20 border border-[#808080] p-1 text-center">氏名</th>
-                    <th className="w-20 border border-[#808080] p-1 text-center">所属</th>
-                    <th className="w-16 border border-[#808080] p-1 text-center">合計</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {cm40Results.map((result, idx) => (
-                    <tr key={`cm40-${idx}`} className={idx % 2 === 0 ? 'bg-white' : 'bg-[#f0f0f0]'}>
-                      <td className="border border-[#808080] p-1 text-center">{result.rank}</td>
-                      <td className="border border-[#808080] p-1 text-center">{result.name}</td>
-                      <td className="border border-[#808080] p-1 text-center">{result.prefecture}</td>
-                      <td className="border border-[#808080] p-1 text-center font-bold">{result.total}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Info box */}
-          <div className="mt-4 border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-[#ffffcc] p-3">
-            <p className="text-xs">
-              <span className="font-bold">注:</span> プライバシー保護のため、氏名はイニシャル表記となっています。
-            </p>
-          </div>
-
-          {/* Status bar */}
-          <div className="mt-4 flex border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-[#c0c0c0]">
-            <div className="flex-1 border-r border-[#808080] px-2 py-1 text-xs">長瀞総合射撃場</div>
-            <div className="px-2 py-1 text-xs">横須賀市ライフル射撃協会</div>
-          </div>
+        <div className="w95-field flex flex-col items-center gap-2">
+          <Image src={iconBigBoreImage} alt="大口径大会" />
+          <h1 className="text-lg font-bold">長瀞大会結果発表</h1>
+          <p className="font-bold">2013年10月26日（土）</p>
         </div>
+
+        <section className="w95-group">
+          <h2 className="w95-group-title">300m P60（プローン60発）</h2>
+          <div className="w95-field w95-flush overflow-x-auto">
+            <table className="w95-table min-w-[600px] text-xs">
+              <thead>
+                <tr>
+                  <th className="w-12 text-center">順位</th>
+                  <th className="w-16 text-center">氏名</th>
+                  <th className="w-16 text-center">所属</th>
+                  <th className="w-10 text-center">1</th>
+                  <th className="w-10 text-center">2</th>
+                  <th className="w-10 text-center">3</th>
+                  <th className="w-10 text-center">4</th>
+                  <th className="w-10 text-center">5</th>
+                  <th className="w-10 text-center">6</th>
+                  <th className="w-14 text-center">合計</th>
+                </tr>
+              </thead>
+              <tbody>
+                {p60Results.map((result, idx) => (
+                  <tr key={`p60-${idx}`}>
+                    <td className="text-center">{result.rank}</td>
+                    <td className="text-center">{result.name}</td>
+                    <td className="text-center">{result.prefecture}</td>
+                    {result.series.map((score, i) => (
+                      <td key={i} className="text-center">
+                        {score}
+                      </td>
+                    ))}
+                    <td className="text-center font-bold">{result.total}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="w95-group">
+          <h2 className="w95-group-title">300m CM40（クラウンマッチ40発）</h2>
+          <div className="w95-field w95-flush overflow-x-auto">
+            <table className="w95-table min-w-[300px] text-xs">
+              <thead>
+                <tr>
+                  <th className="w-12 text-center">順位</th>
+                  <th className="w-20 text-center">氏名</th>
+                  <th className="w-20 text-center">所属</th>
+                  <th className="w-16 text-center">合計</th>
+                </tr>
+              </thead>
+              <tbody>
+                {cm40Results.map((result, idx) => (
+                  <tr key={`cm40-${idx}`}>
+                    <td className="text-center">{result.rank}</td>
+                    <td className="text-center">{result.name}</td>
+                    <td className="text-center">{result.prefecture}</td>
+                    <td className="text-center font-bold">{result.total}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <p className="w95-note">注: プライバシー保護のため、氏名はイニシャル表記となっています。</p>
       </Win95Window>
     </div>
   );

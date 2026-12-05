@@ -6,7 +6,7 @@ import type { Metadata } from 'next';
 import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
-import { Win95Window, Win95Button } from '../../_components';
+import { Win95Toolbar, Win95Window } from '../../_components';
 
 export const metadata: Metadata = {
   title: '狩猟銃射撃大会結果',
@@ -150,39 +150,31 @@ function ResultTable({ results, scoringType }: { results: Result[]; scoringType:
   const isRing = scoringType === 'ring';
 
   return (
-    <div className="overflow-x-auto p-3">
-      <table className="w-full min-w-[500px] text-xs">
+    <div className="w95-field w95-flush overflow-x-auto">
+      <table className="w95-table min-w-[500px] text-xs">
         <thead>
-          <tr className="bg-[#000080] text-white">
-            <th className="w-12 border border-[#808080] p-1 text-center">順位</th>
-            <th className="border border-[#808080] p-1 text-center">氏名</th>
-            <th className="w-20 border border-[#808080] p-1 text-center">使用銃</th>
-            <th className="w-12 border border-[#808080] p-1 text-center">口径</th>
-            <th className="w-14 border border-[#808080] p-1 text-center">依託</th>
-            <th className="w-14 border border-[#808080] p-1 text-center">肘射</th>
-            <th className="w-14 border border-[#808080] p-1 text-center">立射</th>
-            <th className="w-16 border border-[#808080] p-1 text-center">合計</th>
+          <tr>
+            <th className="w-12 text-center">順位</th>
+            <th className="text-center">氏名</th>
+            <th className="w-20 text-center">使用銃</th>
+            <th className="w-12 text-center">口径</th>
+            <th className="w-14 text-center">依託</th>
+            <th className="w-14 text-center">肘射</th>
+            <th className="w-14 text-center">立射</th>
+            <th className="w-16 text-center">合計</th>
           </tr>
         </thead>
         <tbody>
           {results.map((result, idx) => (
-            <tr key={`${result.rank}-${idx}`} className={idx % 2 === 0 ? 'bg-white' : 'bg-[#f0f0f0]'}>
-              <td className="border border-[#808080] p-1 text-center">{result.rank}</td>
-              <td className="border border-[#808080] p-1 text-center">{result.name}</td>
-              <td className="border border-[#808080] p-1 text-center">{result.gun || '-'}</td>
-              <td className="border border-[#808080] p-1 text-center">{result.caliber || '-'}</td>
-              <td className="border border-[#808080] p-1 text-center">
-                {isRing ? result.itaku.toFixed(1) : result.itaku}
-              </td>
-              <td className="border border-[#808080] p-1 text-center">
-                {isRing ? result.hiji.toFixed(1) : result.hiji}
-              </td>
-              <td className="border border-[#808080] p-1 text-center">
-                {isRing ? result.ritsu.toFixed(1) : result.ritsu}
-              </td>
-              <td className="border border-[#808080] p-1 text-center font-bold">
-                {isRing ? result.total.toFixed(1) : result.total}
-              </td>
+            <tr key={`${result.rank}-${idx}`}>
+              <td className="text-center">{result.rank}</td>
+              <td className="text-center">{result.name}</td>
+              <td className="text-center">{result.gun || '-'}</td>
+              <td className="text-center">{result.caliber || '-'}</td>
+              <td className="text-center">{isRing ? result.itaku.toFixed(1) : result.itaku}</td>
+              <td className="text-center">{isRing ? result.hiji.toFixed(1) : result.hiji}</td>
+              <td className="text-center">{isRing ? result.ritsu.toFixed(1) : result.ritsu}</td>
+              <td className="text-center font-bold">{isRing ? result.total.toFixed(1) : result.total}</td>
             </tr>
           ))}
         </tbody>
@@ -195,60 +187,37 @@ export default function HuntingResultsPage() {
   const data = loadData();
 
   return (
-    <div className="min-h-screen bg-[#008080] p-4">
-      <Win95Window title="狩猟銃射撃大会結果 - 横須賀市ライフル射撃協会" icon="🏆" className="mx-auto max-w-4xl">
-        <div className="border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-[#c0c0c0] p-2">
-          {/* Navigation */}
-          <div className="mb-2">
-            <Win95Button href="/competitions/hunting">← 戻る</Win95Button>
-          </div>
+    <div className="w95-desktop">
+      <Win95Window
+        title="狩猟銃射撃大会結果 - 横須賀市ライフル射撃協会"
+        closeHref="/competitions/hunting"
+        closeLabel="狩猟銃射撃大会の要項へ戻る"
+        status={['10m 狩猟銃射撃競技', '横須賀市ライフル射撃協会']}
+        className="mx-auto max-w-4xl"
+      >
+        <Win95Toolbar backHref="/competitions/hunting" />
 
-          {/* Header */}
-          <div className="mb-4 flex flex-col items-center gap-2 border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-white p-4">
-            <h1 className="text-xl font-bold text-[#000080]">狩猟銃射撃大会結果</h1>
-            <p className="text-sm text-gray-600">平成25年度〜平成28年度 全21回分の成績</p>
-          </div>
-
-          {/* Results by Fiscal Year */}
-          {data.map((fy) => (
-            <div key={fy.fiscalYear} className="mb-6">
-              {/* Fiscal Year Header */}
-              <div className="mb-3 flex items-center gap-2 border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-[#000080] px-4 py-2">
-                <span className="text-lg font-bold text-white">
-                  {fy.fiscalYear}（{fy.westernYear}年度）
-                </span>
-              </div>
-
-              {/* Rounds */}
-              {fy.rounds.map((round) => (
-                <div
-                  key={`${fy.fiscalYear}-${round.round}`}
-                  className="mb-4 border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-white"
-                >
-                  <div className="flex items-center justify-between bg-gradient-to-r from-[#000080] to-[#1084d0] px-3 py-2">
-                    <span className="text-sm font-bold text-white">
-                      第{round.round}回 {round.dateRange && `（${round.dateRange}）`}
-                    </span>
-                    <span
-                      className={`rounded px-2 py-0.5 text-xs font-bold ${
-                        round.scoringType === 'ring' ? 'bg-green-200 text-green-800' : 'bg-yellow-200 text-yellow-800'
-                      }`}
-                    >
-                      {round.scoringType === 'ring' ? '環点制' : '点数制'}
-                    </span>
-                  </div>
-                  <ResultTable results={round.results} scoringType={round.scoringType} />
-                </div>
-              ))}
-            </div>
-          ))}
-
-          {/* Status bar */}
-          <div className="mt-4 flex border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-[#c0c0c0]">
-            <div className="flex-1 border-r border-[#808080] px-2 py-1 text-xs">10m 狩猟銃射撃競技</div>
-            <div className="px-2 py-1 text-xs">横須賀市ライフル射撃協会</div>
-          </div>
+        <div className="w95-field flex flex-col items-center gap-1 text-center">
+          <h1 className="text-xl font-bold">狩猟銃射撃大会結果</h1>
+          <p>平成25年度〜平成28年度 全21回分の成績</p>
         </div>
+
+        {data.map((fy) => (
+          <section key={fy.fiscalYear} className="w95-group flex flex-col gap-2">
+            <h2 className="w95-group-title">
+              {fy.fiscalYear}（{fy.westernYear}年度）
+            </h2>
+            {fy.rounds.map((round) => (
+              <section key={`${fy.fiscalYear}-${round.round}`} className="w95-group">
+                <h3 className="w95-group-title">
+                  第{round.round}回 {round.dateRange && `（${round.dateRange}）`}
+                  <span className="font-normal">（{round.scoringType === 'ring' ? '環点制' : '点数制'}）</span>
+                </h3>
+                <ResultTable results={round.results} scoringType={round.scoringType} />
+              </section>
+            ))}
+          </section>
+        ))}
       </Win95Window>
     </div>
   );

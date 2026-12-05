@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 
-import { Breadcrumb, EventSchema } from '@/components';
+import { EventSchema } from '@/components';
 import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import iconBigBoreImage from '../_assets/icon-big-bore.gif';
-import { Win95Window, Win95Button } from '../_components';
+import { Win95Button, Win95Toolbar, Win95Window } from '../_components';
 
 export const metadata: Metadata = {
   title: '大口径大会',
@@ -44,63 +44,45 @@ export default function BigBorePage() {
         url="https://yokosuka.kanagawa-rifle.org/competitions/big-bore"
       />
 
-      <div className="min-h-screen bg-[#008080] p-4">
-        <Win95Window title="大口径大会 - 横須賀市ライフル射撃協会" icon="🎯" className="mx-auto max-w-4xl">
-          <div className="border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-[#c0c0c0] p-2">
-            {/* パンくずリスト */}
-            <div className="mb-2 border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-white p-2">
-              <Breadcrumb items={[{ name: '競技会', href: '/competitions' }]} current="大口径大会" />
-            </div>
+      <div className="w95-desktop">
+        <Win95Window
+          title="大口径大会 - 横須賀市ライフル射撃協会"
+          closeHref="/competitions"
+          closeLabel="競技会の一覧へ戻る"
+          status={['大口径ライフル競技', '横須賀市ライフル射撃協会']}
+          className="mx-auto max-w-4xl"
+        >
+          <Win95Toolbar
+            backHref="/competitions"
+            breadcrumb={{ items: [{ name: '競技会', href: '/competitions' }], current: '大口径大会' }}
+          />
 
-            {/* Navigation */}
-            <div className="mb-2">
-              <Win95Button href="/competitions">← 戻る</Win95Button>
-            </div>
-
-            {/* Header */}
-            <div className="mb-4 flex flex-col items-center gap-2 border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-white p-4">
-              <Image src={iconBigBoreImage} alt="大口径大会" />
-            </div>
-
-            {/* Main content */}
-            <div className="border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-white p-4">
-              <div className="space-y-4 text-sm leading-relaxed">
-                <p>
-                  射撃姿勢は委託以外ならOKです。狩猟の方は机に肘をついて撃ったり、
-                  競技のための練習に来ている方はプローンで撃っています。
-                </p>
-
-                <p>
-                  1枚の的に10発撃ち込みで40発または60発を撃って点数を競います。
-                  狩猟メインの方は40発、競技メインの方は60発が多いです。
-                </p>
-
-                <p>尚、競技日程は年間予定表をご覧ください。</p>
-              </div>
-            </div>
-
-            {/* Venue info */}
-            <div className="mt-4 border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-white p-3">
-              <div className="mb-2 border-b border-[#808080] pb-1">
-                <span className="text-sm font-bold">開催場所</span>
-              </div>
-              <p className="text-sm">長瀞総合射撃場/千葉県射撃場</p>
-            </div>
-
-            {/* Results link */}
-            <div className="mt-4 border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-[#e0ffe0] p-3">
-              <p className="mb-2 font-bold text-[#008000]">過去の大会結果</p>
-              <Win95Button href="/competitions/big-bore/results" variant="primary">
-                結果を見る
-              </Win95Button>
-            </div>
-
-            {/* Status bar */}
-            <div className="mt-4 flex border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-[#c0c0c0]">
-              <div className="flex-1 border-r border-[#808080] px-2 py-1 text-xs">大口径ライフル競技</div>
-              <div className="px-2 py-1 text-xs">横須賀市ライフル射撃協会</div>
-            </div>
+          <div className="w95-field flex justify-center">
+            <Image src={iconBigBoreImage} alt="大口径大会" />
           </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Win95Button href="/competitions/big-bore/results">大会結果</Win95Button>
+          </div>
+
+          <div className="w95-field space-y-4 leading-relaxed">
+            <p>
+              射撃姿勢は委託以外ならOKです。狩猟の方は机に肘をついて撃ったり、
+              競技のための練習に来ている方はプローンで撃っています。
+            </p>
+
+            <p>
+              1枚の的に10発撃ち込みで40発または60発を撃って点数を競います。
+              狩猟メインの方は40発、競技メインの方は60発が多いです。
+            </p>
+
+            <p>尚、競技日程は年間予定表をご覧ください。</p>
+          </div>
+
+          <section className="w95-group">
+            <h2 className="w95-group-title">開催場所</h2>
+            <p>長瀞総合射撃場/千葉県射撃場</p>
+          </section>
         </Win95Window>
       </div>
     </>

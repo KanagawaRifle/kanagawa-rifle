@@ -13,7 +13,7 @@ import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import iconMonthlyImage from '../../../_assets/icon-monthly.gif';
-import { Win95Window, Win95Button } from '../../../_components';
+import { Win95Toolbar, Win95Window } from '../../../_components';
 
 interface PageProps {
   params: Promise<{ year: string }>;
@@ -49,34 +49,33 @@ export async function generateStaticParams() {
   }));
 }
 
-// Results table component
 function ResultsTable({ results }: { results: ResultRecord[] }) {
   const maxSeries = Math.max(...results.map((r) => r.series.length));
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[600px] text-xs">
+    <div className="w95-field w95-flush overflow-x-auto">
+      <table className="w95-table min-w-[600px] text-xs">
         <thead>
-          <tr className="bg-[#000080] text-white">
-            <th rowSpan={2} className="w-12 border border-[#808080] p-1 text-center">
+          <tr>
+            <th rowSpan={2} className="w-12 text-center">
               順位
             </th>
-            <th rowSpan={2} className="w-28 border border-[#808080] p-1 text-left">
+            <th rowSpan={2} className="w-28 text-left">
               氏名
             </th>
-            <th colSpan={maxSeries} className="border border-[#808080] p-1 text-center">
+            <th colSpan={maxSeries} className="text-center">
               シリーズ
             </th>
-            <th rowSpan={2} className="w-16 border border-[#808080] p-1 text-center">
+            <th rowSpan={2} className="w-16 text-center">
               合計
             </th>
-            <th rowSpan={2} className="w-16 border border-[#808080] p-1 text-left">
+            <th rowSpan={2} className="w-16 text-left">
               備考
             </th>
           </tr>
-          <tr className="bg-[#000080] text-white">
+          <tr>
             {Array.from({ length: maxSeries }, (_, i) => (
-              <th key={i} className="w-12 border border-[#808080] p-1 text-center">
+              <th key={i} className="w-12 text-center">
                 {i + 1}
               </th>
             ))}
@@ -84,19 +83,19 @@ function ResultsTable({ results }: { results: ResultRecord[] }) {
         </thead>
         <tbody>
           {results.map((result, idx) => (
-            <tr key={`${result.name}-${result.rank}-${idx}`} className={idx % 2 === 0 ? 'bg-white' : 'bg-[#f0f0f0]'}>
-              <td className="border border-[#808080] p-1 text-center">{result.rank}</td>
-              <td className="border border-[#808080] p-1">{result.name}</td>
+            <tr key={`${result.name}-${result.rank}-${idx}`}>
+              <td className="text-center">{result.rank}</td>
+              <td>{result.name}</td>
               {result.series.map((score, i) => (
-                <td key={i} className="border border-[#808080] p-1 text-center">
+                <td key={i} className="text-center">
                   {score}
                 </td>
               ))}
               {Array.from({ length: maxSeries - result.series.length }, (_, i) => (
-                <td key={`empty-${i}`} className="border border-[#808080] p-1" />
+                <td key={`empty-${i}`} />
               ))}
-              <td className="border border-[#808080] p-1 text-center font-bold">{result.total}</td>
-              <td className="border border-[#808080] p-1">{result.remarks}</td>
+              <td className="text-center font-bold">{result.total}</td>
+              <td>{result.remarks}</td>
             </tr>
           ))}
         </tbody>
@@ -123,70 +122,34 @@ export default async function FiscalYearResultsPage({ params }: PageProps) {
   const dateEntries = Array.from(groupedResults.entries());
 
   return (
-    <div className="min-h-screen bg-[#008080] p-4">
+    <div className="w95-desktop">
       <Win95Window
         title={`${fiscalYear}年度 月例会（G4）結果 - 横須賀市ライフル射撃協会`}
-        icon="📊"
+        closeHref="/competitions/monthly/results"
+        closeLabel="年度一覧へ戻る"
+        status={[`${fiscalYear}年度: ${dateEntries.length}回開催`, '横須賀市ライフル射撃協会']}
         className="mx-auto max-w-4xl"
       >
-        <div className="border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-[#c0c0c0] p-2">
-          {/* Back button */}
-          <div className="mb-2">
-            <Win95Button href="/competitions/monthly/results">← 年度一覧に戻る</Win95Button>
-          </div>
+        <Win95Toolbar backHref="/competitions/monthly/results" backLabel="年度一覧に戻る" />
 
-          {/* Header */}
-          <div className="mb-4 flex flex-col items-center gap-2 border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-white p-4">
-            <Image src={iconMonthlyImage} alt="月例会" />
-            <div className="mt-2 border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-[#000080] px-4 py-1">
-              <span className="text-sm font-bold text-white">📊 {fiscalYear}年度 大会結果</span>
-            </div>
-          </div>
-
-          {/* Results by date */}
-          {dateEntries.map(([dateStr, eventGroups]) => (
-            <div
-              key={dateStr}
-              className="mb-4 border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-white"
-            >
-              {/* Date header */}
-              <div className="flex items-center gap-2 bg-gradient-to-r from-[#000080] to-[#1084d0] px-3 py-2">
-                <span className="text-sm font-bold text-white">📅 {formatDateJapanese(dateStr)}</span>
-              </div>
-
-              {/* Events for this date */}
-              <div className="p-3">
-                {Array.from(eventGroups.entries()).map(([eventName, eventResults], eventIdx) => (
-                  <div key={eventName} className={eventIdx > 0 ? 'mt-4' : ''}>
-                    {/* Event name header */}
-                    <div className="mb-2 flex items-center gap-2">
-                      <div className="border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-[#c0c0c0] px-2 py-0.5">
-                        <span className="text-xs font-bold">🎯 {eventName}</span>
-                      </div>
-                    </div>
-                    {/* Results table */}
-                    <ResultsTable results={eventResults} />
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-
-          {/* Info box */}
-          <div className="mt-4 border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-[#ffffcc] p-3">
-            <p className="text-xs">
-              <span className="font-bold">💡 ヒント:</span> テーブルは横スクロールできます。
-            </p>
-          </div>
-
-          {/* Status bar */}
-          <div className="mt-4 flex border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-[#c0c0c0]">
-            <div className="flex-1 border-r border-[#808080] px-2 py-1 text-xs">
-              {fiscalYear}年度: {dateEntries.length}回開催
-            </div>
-            <div className="px-2 py-1 text-xs">横須賀市ライフル射撃協会</div>
-          </div>
+        <div className="w95-field flex flex-col items-center gap-2">
+          <Image src={iconMonthlyImage} alt="月例会" />
+          <p className="font-bold">{fiscalYear}年度 大会結果</p>
         </div>
+
+        {dateEntries.map(([dateStr, eventGroups]) => (
+          <section key={dateStr} className="w95-group flex flex-col gap-2">
+            <h2 className="w95-group-title">{formatDateJapanese(dateStr)}</h2>
+            {Array.from(eventGroups.entries()).map(([eventName, eventResults]) => (
+              <section key={eventName} className="w95-group">
+                <h3 className="w95-group-title">{eventName}</h3>
+                <ResultsTable results={eventResults} />
+              </section>
+            ))}
+          </section>
+        ))}
+
+        <p className="w95-note">テーブルは横スクロールできます。</p>
       </Win95Window>
     </div>
   );

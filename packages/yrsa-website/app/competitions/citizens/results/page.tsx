@@ -6,7 +6,7 @@ import type { Metadata } from 'next';
 import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
-import { Win95Window, Win95Button } from '../../_components';
+import { Win95Toolbar, Win95Window } from '../../_components';
 
 export const metadata: Metadata = {
   title: '市民大会結果',
@@ -150,55 +150,53 @@ function ResultTable({ eventData }: { eventData: EventData }) {
   const showNote = eventData.results.some((r) => r.note);
 
   return (
-    <div className="mb-4 border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-white">
-      <div className="flex items-center gap-2 bg-gradient-to-r from-[#000080] to-[#1084d0] px-3 py-2">
-        <span className="text-sm font-bold text-white">{getEventDisplayName(eventData.event)}</span>
-      </div>
-      <div className="overflow-x-auto p-3">
-        <table className="w-full min-w-[400px] text-xs">
+    <section className="w95-group">
+      <h3 className="w95-group-title">{getEventDisplayName(eventData.event)}</h3>
+      <div className="w95-field w95-flush overflow-x-auto">
+        <table className="w95-table min-w-[400px] text-xs">
           <thead>
-            <tr className="bg-[#000080] text-white">
-              <th className="w-12 border border-[#808080] p-1 text-center">順位</th>
-              <th className="w-14 border border-[#808080] p-1 text-center">射群</th>
-              <th className="border border-[#808080] p-1 text-center">氏名</th>
-              <th className="w-16 border border-[#808080] p-1 text-center">所属</th>
+            <tr>
+              <th className="w-12 text-center">順位</th>
+              <th className="w-14 text-center">射群</th>
+              <th className="text-center">氏名</th>
+              <th className="w-16 text-center">所属</th>
               {showSeries && (
                 <>
-                  <th className="w-12 border border-[#808080] p-1 text-center">1</th>
-                  <th className="w-12 border border-[#808080] p-1 text-center">2</th>
-                  <th className="w-12 border border-[#808080] p-1 text-center">3</th>
-                  <th className="w-12 border border-[#808080] p-1 text-center">4</th>
+                  <th className="w-12 text-center">1</th>
+                  <th className="w-12 text-center">2</th>
+                  <th className="w-12 text-center">3</th>
+                  <th className="w-12 text-center">4</th>
                 </>
               )}
-              <th className="w-14 border border-[#808080] p-1 text-center">合計</th>
-              {showXCount && <th className="w-10 border border-[#808080] p-1 text-center">X</th>}
-              {showNote && <th className="w-14 border border-[#808080] p-1 text-center">備考</th>}
+              <th className="w-14 text-center">合計</th>
+              {showXCount && <th className="w-10 text-center">X</th>}
+              {showNote && <th className="w-14 text-center">備考</th>}
             </tr>
           </thead>
           <tbody>
             {eventData.results.map((result, idx) => (
-              <tr key={`${result.rank}-${idx}`} className={idx % 2 === 0 ? 'bg-white' : 'bg-[#f0f0f0]'}>
-                <td className="border border-[#808080] p-1 text-center">{result.rank}</td>
-                <td className="border border-[#808080] p-1 text-center">{result.relay || '-'}</td>
-                <td className="border border-[#808080] p-1 text-center">{result.name}</td>
-                <td className="border border-[#808080] p-1 text-center">{result.affiliation || '-'}</td>
+              <tr key={`${result.rank}-${idx}`}>
+                <td className="text-center">{result.rank}</td>
+                <td className="text-center">{result.relay || '-'}</td>
+                <td className="text-center">{result.name}</td>
+                <td className="text-center">{result.affiliation || '-'}</td>
                 {showSeries && (
                   <>
-                    <td className="border border-[#808080] p-1 text-center">{result.scores[0] || '-'}</td>
-                    <td className="border border-[#808080] p-1 text-center">{result.scores[1] || '-'}</td>
-                    <td className="border border-[#808080] p-1 text-center">{result.scores[2] || '-'}</td>
-                    <td className="border border-[#808080] p-1 text-center">{result.scores[3] || '-'}</td>
+                    <td className="text-center">{result.scores[0] || '-'}</td>
+                    <td className="text-center">{result.scores[1] || '-'}</td>
+                    <td className="text-center">{result.scores[2] || '-'}</td>
+                    <td className="text-center">{result.scores[3] || '-'}</td>
                   </>
                 )}
-                <td className="border border-[#808080] p-1 text-center font-bold">{result.total || '-'}</td>
-                {showXCount && <td className="border border-[#808080] p-1 text-center">{result.xCount}</td>}
-                {showNote && <td className="border border-[#808080] p-1 text-center text-[#ff0000]">{result.note}</td>}
+                <td className="text-center font-bold">{result.total || '-'}</td>
+                {showXCount && <td className="text-center">{result.xCount}</td>}
+                {showNote && <td className="text-center text-[#800000]">{result.note}</td>}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -206,51 +204,40 @@ export default function CitizensResultsPage() {
   const data = loadData();
 
   return (
-    <div className="min-h-screen bg-[#008080] p-4">
-      <Win95Window title="市民大会結果 - 横須賀市ライフル射撃協会" icon="🏆" className="mx-auto max-w-4xl">
-        <div className="border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-[#c0c0c0] p-2">
-          {/* Navigation */}
-          <div className="mb-2">
-            <Win95Button href="/competitions">← 戻る</Win95Button>
-          </div>
+    <div className="w95-desktop">
+      <Win95Window
+        title="市民大会結果 - 横須賀市ライフル射撃協会"
+        closeHref="/competitions"
+        closeLabel="競技会の一覧へ戻る"
+        status={['横須賀市民大会 兼 防衛大学対抗戦', '横須賀市ライフル射撃協会']}
+        className="mx-auto max-w-4xl"
+      >
+        <Win95Toolbar backHref="/competitions" />
 
-          {/* Header */}
-          <div className="mb-4 flex flex-col items-center gap-2 border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-white p-4">
-            <h1 className="text-lg font-bold text-[#000080]">横須賀市民大会</h1>
-            <p className="text-sm text-[#000080]">兼 防衛大学対抗戦</p>
-            <p className="mt-2 text-sm">成績発表</p>
-            <p className="text-xs text-gray-600">2014年〜2017年 全79名分の成績</p>
-          </div>
+        <div className="w95-field flex flex-col items-center gap-1 text-center">
+          <h1 className="text-lg font-bold">横須賀市民大会</h1>
+          <p>兼 防衛大学対抗戦</p>
+          <p className="mt-1">成績発表</p>
+          <p className="text-xs">2014年〜2017年 全79名分の成績</p>
+        </div>
 
-          {/* Results by Year */}
-          {data.map((yearData) => (
-            <div key={yearData.date} className="mb-6">
-              <div className="mb-2 border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-[#000080] px-4 py-2 text-center">
-                <span className="text-lg font-bold text-white">{yearData.date}</span>
-              </div>
+        {data.map((yearData) => (
+          <section key={yearData.date} className="w95-group flex flex-col gap-2">
+            <h2 className="w95-group-title">{yearData.date}</h2>
+            {yearData.events.map((eventData) => (
+              <ResultTable key={eventData.event} eventData={eventData} />
+            ))}
+          </section>
+        ))}
 
-              {yearData.events.map((eventData) => (
-                <ResultTable key={eventData.event} eventData={eventData} />
-              ))}
-            </div>
-          ))}
-
-          {/* Legend */}
-          <div className="mb-4 border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-[#ffffcc] p-3">
-            <p className="mb-1 text-xs font-bold">凡例：</p>
-            <ul className="list-inside list-disc text-xs">
-              <li>
-                <span className="text-[#ff0000]">DNS</span>: Did Not Start（棄権）
-              </li>
-              <li>X: 10点圏（インナーテン）の数</li>
-            </ul>
-          </div>
-
-          {/* Status bar */}
-          <div className="mt-4 flex border-2 border-t-[#808080] border-r-white border-b-white border-l-[#808080] bg-[#c0c0c0]">
-            <div className="flex-1 border-r border-[#808080] px-2 py-1 text-xs">横須賀市民大会 兼 防衛大学対抗戦</div>
-            <div className="px-2 py-1 text-xs">横須賀市ライフル射撃協会</div>
-          </div>
+        <div className="w95-note">
+          <p className="font-bold">凡例：</p>
+          <ul className="list-inside list-disc">
+            <li>
+              <span className="text-[#800000]">DNS</span>: Did Not Start（棄権）
+            </li>
+            <li>X: 10点圏（インナーテン）の数</li>
+          </ul>
         </div>
       </Win95Window>
     </div>
