@@ -1,6 +1,14 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 
+import {
+  type DocumentKey,
+  documentLabels,
+  documentStatusLabels,
+  type DocumentStatus,
+  rankListFiscalYears,
+} from '@/lib/competition-series';
+import { parseDateKey } from '@/lib/japanese-holidays';
 import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
@@ -26,54 +34,39 @@ export const metadata: Metadata = {
   },
 };
 
-interface FiscalYearData {
-  year: string;
-  label: string;
-  links: {
-    details?: string;
-    startLists?: string;
-    results?: string;
-  };
+/** 表のボタンの文字（射座割は「射座」と短く書く） */
+const buttonLabels: Record<DocumentKey, string> = { details: '要項', startLists: '射座', results: '成績' };
+
+/** 2026-12-05〜2026-12-06 → 12/5〜6 */
+function formatRound({ start, end }: { start: string; end: string }): string {
+  const from = parseDateKey(start);
+  const to = parseDateKey(end);
+  return from.month === to.month
+    ? `${from.month}/${from.day}〜${to.day}`
+    : `${from.month}/${from.day}〜${to.month}/${to.day}`;
 }
 
-const fiscalYears: FiscalYearData[] = [
-  {
-    year: '2026',
-    label: '令和8年度',
-    links: {
-      details:
-        'https://static.kanagawa-rifle.org/website/competitions/2026/2026-12-05-winter-10m-rank-list-details.pdf',
-    },
-  },
-  {
-    year: '2025',
-    label: '令和7年度',
-    links: {
-      details:
-        'https://static.kanagawa-rifle.org/website/competitions/2025/2025-12-06-winter-10m-rank-list-details.pdf',
-      startLists:
-        'https://static.kanagawa-rifle.org/website/competitions/2025/2025-12-06-winter-10m-rank-list-start-lists.pdf',
-      results:
-        'https://static.kanagawa-rifle.org/website/competitions/2025/2025-12-06-winter-10m-rank-list-results.pdf',
-    },
-  },
-  {
-    year: '2024',
-    label: '令和6年度',
-    links: {
-      details: 'https://kraofficial.web.fc2.com/static/competitions/2024/2024-12-07-winter-ar-ap-rank-list-details.pdf',
-      results:
-        'https://static.kanagawa-rifle.org/website/competitions/2024/2024-12-07-winter-ar-ap-rank-list-results.pdf',
-    },
-  },
-  {
-    year: '2023',
-    label: '令和5年度',
-    links: {
-      details: '/static/competitions/2023/2023-12-02-winter-rank-list-details.pdf',
-    },
-  },
-];
+/**
+ * 資料のマス。掲載済みならボタン、まだなら「公開予定」「未掲載」などの文字にする（「-」だけでは意味が分からないため）
+ */
+function DocumentCell({ documentKey, document }: { documentKey: DocumentKey; document: DocumentStatus }) {
+  if (document.status !== 'published') {
+    return <span>{documentStatusLabels[document.status]}</span>;
+  }
+  return (
+    <>
+      <Win95Button href={document.url} external>
+        {buttonLabels[documentKey]}
+      </Win95Button>
+      {document.revised && (
+        <span className="mt-0.5 block text-xs">
+          {parseDateKey(document.revised).month}/{parseDateKey(document.revised).day}
+          {document.revisedNote ?? '改訂'}
+        </span>
+      )}
+    </>
+  );
+}
 
 export default function RankListPage() {
   return (
@@ -111,6 +104,7 @@ export default function RankListPage() {
             <br />
             （メール及びFAXでは受付可能です）
           </p>
+          <p className="font-bold">申込締切：各大会の期日の2週間前までに必着（令和8年度の要項による）</p>
           <p className="font-bold">参加費は当日受付でお支払いください。</p>
           <p className="font-bold text-[#800000]">注意： 射座入りは開始時間の25分前です。</p>
         </section>
@@ -126,36 +120,17 @@ export default function RankListPage() {
               </tr>
             </thead>
             <tbody>
-              {fiscalYears.map((fy) => (
+              {rankListFiscalYears.map((fy) => (
                 <tr key={fy.year}>
-                  <td className="font-bold">{fy.label}</td>
-                  <td className="text-center">
-                    {fy.links.details ? (
-                      <Win95Button href={fy.links.details} external>
-                        要項
-                      </Win95Button>
-                    ) : (
-                      <span className="text-[#808080]">-</span>
-                    )}
+                  <td>
+                    <span className="font-bold">{fy.label}</span>
+                    {fy.rounds && <span className="block text-xs">{fy.rounds.map(formatRound).join('・')}</span>}
                   </td>
-                  <td className="text-center">
-                    {fy.links.startLists ? (
-                      <Win95Button href={fy.links.startLists} external>
-                        射座
-                      </Win95Button>
-                    ) : (
-                      <span className="text-[#808080]">-</span>
-                    )}
-                  </td>
-                  <td className="text-center">
-                    {fy.links.results ? (
-                      <Win95Button href={fy.links.results} external>
-                        成績
-                      </Win95Button>
-                    ) : (
-                      <span className="text-[#808080]">-</span>
-                    )}
-                  </td>
+                  {(Object.keys(documentLabels) as DocumentKey[]).map((key) => (
+                    <td key={key} className="text-center">
+                      <DocumentCell documentKey={key} document={fy.documents[key]} />
+                    </td>
+                  ))}
                 </tr>
               ))}
             </tbody>
@@ -170,7 +145,9 @@ export default function RankListPage() {
           </p>
         </section>
 
-        <p className="w95-note">PDFファイルは新しいタブで開きます。</p>
+        <p className="w95-note">
+          PDFファイルは新しいタブで開きます。「公開予定」は要項で当協会のホームページに掲載するとしている資料、「未掲載」はこのページに載せていない資料です。
+        </p>
       </Win95Window>
     </div>
   );

@@ -1,8 +1,9 @@
 import '@testing-library/jest-dom/vitest';
 import { render, screen, within } from '@testing-library/react';
 import type { Metadata } from 'next';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { rankListFiscalYears } from '@/lib/competition-series';
 import { siteConfig } from '@/lib/config';
 import {
   accessSummary,
@@ -12,6 +13,7 @@ import {
   beamRifleTotals,
   disabilityDiscount,
   facility,
+  familyExample,
   formatDate,
   formatYen,
   hourlyFees,
@@ -26,19 +28,33 @@ import {
 } from '@/lib/shooting-range';
 
 import sitemap from '../sitemap';
+import { mockCalendar } from './_lib/calendar-fixture';
 import AccessPage, { metadata as accessMetadata } from './access/page';
 import BeamRiflePage, { metadata as beamRifleMetadata } from './beam-rifle/page';
+import CompetitionsPage, { metadata as competitionsMetadata } from './competitions/page';
 import GuidePage, { metadata as guideMetadata } from './guide/page';
 import ShootingRangeLayout from './layout';
 import OverviewPage, { metadata as overviewMetadata } from './page';
 
+vi.hoisted(() => {
+  // 予定表の部品が読む環境変数（fetch はテストごとに差し替える）
+  Object.assign(process.env, {
+    NEXT_PUBLIC_GOOGLE_CALENDAR_API_KEY: 'fixture-key',
+    NEXT_PUBLIC_GOOGLE_CALENDAR_ID_MAIN: 'range@example.test',
+    NEXT_PUBLIC_GOOGLE_CALENDAR_ID_ANNUAL: 'association@example.test',
+  });
+});
 vi.mock('next/image', () => ({ default: ({ alt }: { alt: string }) => <span role="img" aria-label={alt} /> }));
-vi.mock('./_components/lazy-modern-calendar', () => ({ LazyModernCalendar: () => <div>calendar fixture</div> }));
+
+beforeEach(() => {
+  mockCalendar({});
+  return () => vi.unstubAllGlobals();
+});
 
 type JsonLdNode = Record<string, unknown>;
 
 /** 外部サイトのうち、構造化データやリンクで指してよいもの */
-const allowedExternalUrls = [airGunPermit.policeGuide.url, ...Object.values<string>(parkLinks)];
+const allowedExternalUrls: string[] = [airGunPermit.policeGuide.url, parkLinks.official, parkLinks.wikipedia];
 
 function readJsonLd(container: HTMLElement): JsonLdNode[] {
   return [...container.querySelectorAll('script[type="application/ld+json"]')].flatMap((script) => {
@@ -54,7 +70,7 @@ const pages = [
     metadata: overviewMetadata,
     path: '/shooting-range',
     heading: shootingRange.name,
-    nav: '施設概要',
+    nav: '施設トップ',
   },
   {
     label: 'guide',
@@ -70,7 +86,15 @@ const pages = [
     metadata: beamRifleMetadata,
     path: '/shooting-range/beam-rifle',
     heading: 'ビームライフル射撃体験',
-    nav: '射撃体験',
+    nav: 'ビームライフル体験',
+  },
+  {
+    label: 'competitions',
+    Page: CompetitionsPage,
+    metadata: competitionsMetadata,
+    path: '/shooting-range/competitions',
+    heading: '大会・教室',
+    nav: '大会・教室',
   },
   {
     label: 'access',
@@ -78,7 +102,7 @@ const pages = [
     metadata: accessMetadata,
     path: '/shooting-range/access',
     heading: 'アクセス・駐車場',
-    nav: 'アクセス',
+    nav: 'アクセス・駐車場',
   },
 ] satisfies { label: string; Page: () => React.ReactNode; metadata: Metadata; [key: string]: unknown }[];
 
@@ -89,7 +113,7 @@ describe.each(pages)('shooting range $label page', ({ Page, metadata, path, head
     expect(screen.getByRole('heading', { level: 1, name: heading })).toBeVisible();
     const sectionNav = screen.getByRole('navigation', { name: '射撃場のページ' });
     expect(within(sectionNav).getByRole('link', { name: nav })).toHaveAttribute('aria-current', 'page');
-    expect(within(sectionNav).getAllByRole('link')).toHaveLength(4);
+    expect(within(sectionNav).getAllByRole('link')).toHaveLength(5);
   });
 
   it('puts the breadcrumb and the section navigation above the heading', () => {
@@ -104,6 +128,8 @@ describe.each(pages)('shooting range $label page', ({ Page, metadata, path, head
       'aria-current',
       'page',
     );
+    // 上の協会のメニューと区別できるよう、サイトのトップを「協会トップ」と呼ぶ
+    expect(within(breadcrumb).getByRole('link', { name: '協会トップ' })).toHaveAttribute('href', '/');
   });
 
   it('points canonical, Open Graph and Twitter metadata at this page', () => {
@@ -160,7 +186,7 @@ describe('shooting range layout', () => {
 
   it('gives search engines the date the range information last changed', () => {
     const rangeEntries = sitemap().filter((entry) => entry.url.includes('/shooting-range'));
-    expect(rangeEntries).toHaveLength(4);
+    expect(rangeEntries).toHaveLength(5);
     for (const entry of rangeEntries) expect(entry.lastModified).toEqual(new Date(infoUpdatedAt));
   });
 
@@ -200,6 +226,35 @@ describe('shooting range layout', () => {
 });
 
 describe('shooting range overview page', () => {
+  it("puts today's general practice and beam rifle, and the four main entrances, right under the name", () => {
+    render(<OverviewPage />);
+    const h1 = screen.getByRole('heading', { level: 1 });
+    const today = screen.getByRole('region', { name: '本日の利用案内' });
+    const entrances = screen.getByRole('navigation', { name: '目的から探す' });
+    const photo = screen.getByRole('img', { name: shootingRange.heroImage.alt });
+    expect(today).toHaveTextContent('本日の一般練習');
+    expect(today).toHaveTextContent('本日のビーム体験');
+    expect(within(today).getByRole('heading', { name: '別の日を調べる' })).toBeVisible();
+    // 施設名 → 本日の欄 → 入口 → 写真 の順に置き、写真で最初の画面の情報を押し下げない
+    for (const [before, after] of [
+      [h1, today],
+      [today, entrances],
+      [entrances, photo],
+    ] as const) {
+      expect(before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(
+      within(entrances)
+        .getAllByRole('link')
+        .map((link) => [link.firstChild?.textContent, link.getAttribute('href')]),
+    ).toEqual([
+      ['初めて体験する', '/shooting-range/beam-rifle'],
+      ['一般練習で利用する', '/shooting-range/guide'],
+      ['大会に参加する', '/shooting-range/competitions'],
+      ['アクセス・駐車場', '/shooting-range/access'],
+    ]);
+  });
+
   it('introduces the range without a section for each kind of visitor, linking the beam rifle experience', () => {
     render(<OverviewPage />);
     expect(screen.queryByRole('region', { name: '目的別のご案内' })).toBeNull();
@@ -220,9 +275,15 @@ describe('shooting range overview page', () => {
     );
   });
 
-  it('shows the opening status for today next to the quick facts', () => {
+  it('offers the month calendar on the same page for other days', () => {
     render(<OverviewPage />);
-    expect(screen.getByRole('region', { name: '本日の開場状況' })).toBeVisible();
+    const days = screen.getByRole('region', { name: '日ごとの利用案内' });
+    expect(days).toHaveAttribute('id', 'days');
+    expect(
+      within(screen.getByRole('region', { name: '本日の利用案内' })).getByRole('link', {
+        name: '月の予定表・日付指定',
+      }),
+    ).toHaveAttribute('href', '#days');
   });
 
   it('lists the beam pistol lane without a rental and step-free access to the lanes', () => {
@@ -239,10 +300,7 @@ describe('shooting range overview page', () => {
   it('links the quick facts to the schedule, fee table, directions and the range phone', () => {
     render(<OverviewPage />);
     const facts = screen.getByRole('region', { name: '基本情報' });
-    expect(within(facts).getByRole('link', { name: '予定を見る' })).toHaveAttribute(
-      'href',
-      '/shooting-range/guide#schedule',
-    );
+    expect(within(facts).getByRole('link', { name: '予定を見る' })).toHaveAttribute('href', '#days');
     expect(within(facts).getByRole('link', { name: '料金表' })).toHaveAttribute('href', '/shooting-range/guide#fees');
     expect(within(facts).getByRole('link', { name: '行き方' })).toHaveAttribute('href', '/shooting-range/access');
     expect(within(facts).getByRole('link', { name: shootingRange.telephone })).toHaveAttribute(
@@ -415,6 +473,41 @@ describe('shooting range beam rifle page', () => {
     );
   });
 
+  it('shows what a parent and a primary school child pay together, resident and non-resident', () => {
+    render(<BeamRiflePage />);
+    const fees = screen.getByRole('region', { name: '料金' });
+    const example = within(fees).getByRole('table', { name: /大人1人と小学生1人/ });
+    const rows = within(example)
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => row.textContent);
+    expect(rows).toEqual([
+      `2人とも市内料金${formatYen(familyExample.resident)}大人 ${formatYen(familyExample.adult.resident)}＋小学生 ${formatYen(familyExample.child.resident)}`,
+      `2人とも市外料金${formatYen(familyExample.nonResident)}大人 ${formatYen(familyExample.adult.nonResident)}＋小学生 ${formatYen(familyExample.child.nonResident)}`,
+    ]);
+    // 2026年4月改定の料金では、市内 1,700円・市外 2,400円
+    expect([familyExample.resident, familyExample.nonResident]).toEqual([1700, 2400]);
+  });
+
+  it('compares the experience, the class and the kids competition by grade, application and dates', () => {
+    render(<BeamRiflePage />);
+    const programs = screen.getByRole('region', { name: '体験・教室・キッズ大会の違い' });
+    const table = within(programs).getByRole('table');
+    const target = (name: RegExp) => within(within(table).getByRole('row', { name })).getAllByRole('cell')[0];
+    expect(target(/ビームライフル体験/)).toHaveTextContent(openingHours.beamRifle.eligibility);
+    expect(target(/ライフル射撃教室/)).toHaveTextContent('小学4年生〜中学3年生');
+    expect(target(/キッズ大会/)).toHaveTextContent('中学2年生まで');
+    expect(programs).toHaveTextContent('小学4年生のお子さまは');
+  });
+
+  it('lets visitors check a date for the beam rifle on the experience page itself', () => {
+    render(<BeamRiflePage />);
+    const dates = screen.getByRole('region', { name: '体験できる日' });
+    expect(within(dates).getByRole('region', { name: '本日の利用案内' })).toHaveTextContent('本日のビーム体験');
+    const toc = screen.getByRole('navigation', { name: 'このページの内容' });
+    expect(within(toc).getByRole('link', { name: '体験できる日' })).toHaveAttribute('href', '#dates');
+  });
+
   it('describes what happens during the hour: seated shooting, scores on screen and a record to take home', () => {
     render(<BeamRiflePage />);
     const what = screen.getByRole('region', { name: '体験の内容' });
@@ -508,13 +601,86 @@ describe('shooting range access page', () => {
     );
   });
 
-  it('explains where the range is inside the park and links to the visit flow', () => {
+  it('walks from the car park to the reception in the order visitors move', () => {
     render(<AccessPage />);
-    const inPark = screen.getByRole('region', { name: '公園内の場所' });
-    expect(within(inPark).getByText(/アーチェリー場を抜けた先/)).toBeVisible();
-    expect(within(inPark).getByRole('link', { name: 'ご利用の流れ' })).toHaveAttribute(
+    const arrival = screen.getByRole('region', { name: '駐車場から受付まで' });
+    // 以前の「公園内の場所」へのリンク（#in-park）を保つ
+    expect(arrival).toHaveAttribute('id', 'in-park');
+    const steps = within(within(arrival).getByRole('list', { name: '駐車場から受付までの順路' }))
+      .getAllByRole('listitem')
+      .map((item) => item.querySelector('p')?.textContent);
+    expect(steps).toEqual([
+      `1. ${facility.parking.name}`,
+      `2. 満車のときは ${facility.parking.overflowName}（有料）`,
+      '3. 券売機で利用券を買う',
+      '4. 射撃場の受付',
+    ]);
+    expect(arrival).toHaveTextContent(/アーチェリー場を抜けた先/);
+    // 第2駐車場の料金・運用は書き写さず、公園の最新の案内へつなぐ
+    expect(within(arrival).getByRole('link', { name: /公園の交通アクセス/ })).toHaveAttribute('href', parkLinks.access);
+    expect(within(arrival).getByRole('link', { name: /公園のお知らせ/ })).toHaveAttribute('href', parkLinks.news);
+    expect(arrival).not.toHaveTextContent(/[0-9,]+円/);
+    expect(within(arrival).getByRole('link', { name: 'ご利用の流れ' })).toHaveAttribute(
       'href',
       '/shooting-range/guide#flow',
+    );
+    const sections = [...document.querySelectorAll('section[id]')].map((section) => section.id);
+    expect(sections.indexOf('in-park')).toBeLessThan(sections.indexOf('by-car'));
+  });
+
+  it('states only confirmed barrier-free facts and says whom to ask about the rest', () => {
+    render(<AccessPage />);
+    const barrierFree = screen.getByRole('region', { name: 'バリアフリー' });
+    expect(barrierFree).toHaveTextContent(visitInfo.wheelchair);
+    expect(barrierFree).toHaveTextContent(`障害者用の区画が${facility.parking.accessible}台`);
+    expect(barrierFree).toHaveTextContent(disabilityDiscount);
+    expect(barrierFree).toHaveTextContent('確認でき次第掲載します');
+    expect(within(barrierFree).getByRole('link', { name: shootingRange.telephone })).toHaveAttribute(
+      'href',
+      `tel:${shootingRange.telephone}`,
+    );
+  });
+});
+
+describe('shooting range competitions page', () => {
+  it('lists how to apply to each competition held at the range, with the deadline rule and the form', () => {
+    render(<CompetitionsPage />);
+    const series = screen.getByRole('region', { name: '申込方法・資料' });
+    const table = within(series).getAllByRole('table')[0]!;
+    expect(within(table).getByRole('row', { name: /月例会/ })).toHaveTextContent('締切：開催日の3日前まで');
+    expect(within(table).getByRole('row', { name: /冬季ランクリスト/ })).toHaveTextContent(
+      '締切：期日の2週間前までに必着',
+    );
+    expect(
+      within(within(table).getByRole('row', { name: /月例会/ })).getByRole('link', { name: /申込フォーム/ }),
+    ).toHaveAttribute('href', 'https://forms.gle/PMy9ES3DSEY1Yuso6');
+    expect(within(table).getByRole('link', { name: '冬季ランクリスト（G3）の案内' })).toHaveAttribute(
+      'href',
+      '/competitions/rank-list',
+    );
+  });
+
+  it('says which documents of this year are published and which are still to come, instead of a dash', () => {
+    render(<CompetitionsPage />);
+    const series = screen.getByRole('region', { name: '申込方法・資料' });
+    const current = rankListFiscalYears[0]!;
+    expect(series).toHaveTextContent(`${current.label} 冬季ランクリスト（G3）の資料`);
+    expect(within(series).getByRole('link', { name: /要項を開く/ })).toHaveAttribute(
+      'href',
+      (current.documents.details as { url: string }).url,
+    );
+    expect(series).toHaveTextContent('射座割公開予定');
+    expect(series).toHaveTextContent('成績公開予定');
+    expect(series).not.toHaveTextContent(/(^|\s)-(\s|$)/);
+  });
+
+  it('points the class to the comparison of grades on the experience page', () => {
+    render(<CompetitionsPage />);
+    const lesson = screen.getByRole('region', { name: '教室' });
+    expect(lesson).toHaveTextContent('小学4年生〜中学3年生');
+    expect(within(lesson).getByRole('link', { name: /体験・教室・キッズ大会の違い/ })).toHaveAttribute(
+      'href',
+      '/shooting-range/beam-rifle#programs',
     );
   });
 });

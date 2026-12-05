@@ -2,205 +2,263 @@
 
 // tailwind-merge（cn）はクラスの衝突がないこの部品では不要。ブラウザに送るコードを減らすため clsx だけを使う
 import { clsx } from 'clsx';
-import Link from 'next/link';
-import { startTransition, useEffect, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 
+import { addDays, type DateKey } from '@/lib/japanese-holidays';
+import { formatMonthDay, weekdayLabel } from '@/lib/range-days';
 import {
-  closureLabels,
-  formatMonthDay,
-  getRangeStatus,
-  type RangeDay,
-  type RangeStatus,
-  upcomingDays,
-  weekdayLabel,
-} from '@/lib/range-days';
-import { beamRifleHoursLabel, formatTime, openingHours, openingHoursLabel } from '@/lib/shooting-range';
+  basisLabels,
+  type DayStatus,
+  dayShortLabel,
+  describeServiceNow,
+  formatUpdated,
+  getDayStatus,
+  monthsBetween,
+  type ServiceKey,
+  serviceLabels,
+  serviceTone,
+} from '@/lib/range-schedule';
+import { beamRifleHoursLabel, openingHoursLabel, shootingRange } from '@/lib/shooting-range';
 
-/** 表示を更新する間隔。開場状況は分単位で変わる */
-const TICK_MS = 30_000;
-const MINUTE_MS = 60_000;
+import { DayDialog, useDayDialog } from './day-dialog';
+import { useRangeSchedule } from '../_lib/schedule-client';
+import { inlineLink, toneText } from '../_lib/styles';
+import { useJapanNow } from '../_lib/use-japan-now';
+
 const DAY_COUNT = 7;
 
-/** 同じ分のあいだは同じ値を返し、無駄な再描画をしない */
-function currentMinute(): number {
-  return Math.floor(Date.now() / MINUTE_MS);
-}
-
-/**
- * 今の時刻（分単位）。サーバーとハイドレーションの間は日時が分からないので null を返す
- *
- * ハイドレーションの直後に同期で描き直すと、ページ全体のハイドレーションが一度に走って
- * メインスレッドを長く止める（Lighthouse の TBT が悪化した）。手の空いたときに、中断できる更新で反映する。
- */
-function useMinute(): number | null {
-  const [minute, setMinute] = useState<number | null>(null);
-  useEffect(() => {
-    const update = () => startTransition(() => setMinute(currentMinute()));
-    // requestIdleCallback がないブラウザ（Safari）では次のタスクで反映する
-    let cancelFirst: () => void;
-    if (typeof window.requestIdleCallback === 'function') {
-      const id = window.requestIdleCallback(update, { timeout: 1000 });
-      cancelFirst = () => window.cancelIdleCallback(id);
-    } else {
-      const id = window.setTimeout(update, 0);
-      cancelFirst = () => window.clearTimeout(id);
-    }
-    const timer = window.setInterval(update, TICK_MS);
-    return () => {
-      cancelFirst();
-      window.clearInterval(timer);
-    };
-  }, []);
-  return minute;
-}
-
-const closingTime = formatTime(openingHours.closes);
-const lastEntry = formatTime(openingHours.lastEntry);
-const beamClosing = formatTime(openingHours.beamRifle.closes);
-
-/** 開場状況の見出しと補足 */
-function describeStatus(status: RangeStatus | null) {
-  if (!status) {
-    return {
-      tone: 'neutral',
-      headline: `開場時間 ${openingHoursLabel}`,
-      detail: `${openingHours.closedDay}休場（${openingHours.closedDayNote}）`,
-      beam: `ビームライフル体験の受付 ${beamRifleHoursLabel}`,
-    } as const;
-  }
-  const next = status.nextOpen ? `次の開場日は${formatMonthDay(status.nextOpen)}` : '';
-  const beam = {
-    closed: `ビームライフル体験の受付 ${beamRifleHoursLabel}`,
-    before: `ビームライフル体験の受付 ${beamRifleHoursLabel}`,
-    accepting: `ビームライフル体験：受付中（${beamClosing}まで）`,
-    ended: 'ビームライフル体験：本日の受付は終了しました',
-  }[status.beamRifle];
-
-  switch (status.phase) {
-    case 'closed':
-      return {
-        tone: 'closed',
-        headline: '本日は休場日です',
-        detail: `${closureLabels[status.closure!]}。${next}`,
-        beam,
-      } as const;
-    case 'before-open':
-      return {
-        tone: 'soon',
-        headline: '本日は開場日です',
-        detail: `${formatTime(openingHours.opens)}に開場します（最終受付 ${lastEntry}）`,
-        beam,
-      } as const;
-    case 'open':
-      return { tone: 'open', headline: '開場中', detail: `${closingTime}まで（最終受付 ${lastEntry}）`, beam } as const;
-    case 'entry-closed':
-      return { tone: 'ended', headline: '本日の受付は終了しました', detail: next, beam } as const;
-    case 'after-close':
-      return { tone: 'ended', headline: '本日は閉場しました', detail: next, beam } as const;
-  }
-}
-
 /** 1週間の帯。日付が分かる前の空の枠と同じ高さにして、表示が切り替わってもずれないようにする */
-const stripClass = 'grid h-20 grid-cols-7';
+const stripClass = 'grid h-[4.5rem] grid-cols-7';
 
-/** 開場状況の文字の色。開場中は施設の色、休場日は赤 */
-const toneText = {
-  neutral: 'text-stone-900',
-  open: 'text-range-800',
-  soon: 'text-stone-900',
-  ended: 'text-stone-800',
-  closed: 'text-red-700',
-} as const;
+/** 予定表を読み込む前（サーバーで描くとき・JavaScript が動くまで）に出す、通常の時間 */
+const regularLines: Record<ServiceKey, string> = {
+  general: `通常は ${openingHoursLabel}`,
+  beam: `通常は受付 ${beamRifleHoursLabel}`,
+};
 
 /** 曜日の文字の色。カレンダーと同じく、土曜日は青、日曜日・祝日は赤 */
-function weekdayColor(day: RangeDay): string {
+function weekdayColor(day: DayStatus): string {
   if (day.holiday || weekdayLabel(day.date) === '日') return 'text-red-700';
   if (weekdayLabel(day.date) === '土') return 'text-blue-700';
   return 'text-stone-700';
 }
 
+/**
+ * 「本日」の欄の大きな文字の一文
+ *
+ * 予定表を読む前・読めないときは短い文にし、通常の時間は下の行に回す（欄の高さが変わって下の内容がずれないようにする）。
+ */
+function headlineOf(service: ServiceKey, today: DayStatus | undefined, minutes: number | undefined): string {
+  if (!today || minutes === undefined) return regularLines[service];
+  const text = describeServiceNow(service, today[service], today.facility, minutes);
+  return today.facility.open && today[service].basis === 'failed' && text !== '本日の受付は終了しました'
+    ? '予定を確認できません'
+    : text;
+}
+
+/** 「本日」の欄の、文の下に添える一行 */
+function detailOf(service: ServiceKey, today: DayStatus, nextOpen?: DateKey): string {
+  const status = today[service];
+  if (!today.facility.open) {
+    return `${today.facility.reason}${nextOpen ? `。次の開場日は${formatMonthDay(nextOpen)}` : ''}`;
+  }
+  const reasons = status.reasons.join('・');
+  switch (status.basis) {
+    case 'pending':
+      return `${reasons}のため確認中。射撃場へお問い合わせください`;
+    case 'failed':
+      return `${regularLines[service]}。大会・臨時休場は電話で確認を`;
+    case 'loading':
+      // 一般練習・ビーム体験で同じ文にし、下の共通の一行を読み込みの前後で同じ要素のまま使う
+      return '予定表を確認しています';
+    case 'changed':
+      return reasons ? `${reasons}による変更（予定表で確認済み）` : basisLabels.changed;
+    default:
+      return status.note ?? '';
+  }
+}
+
 interface RangeStatusPanelProps {
   /** 見出しのレベル。ページの見出し構造に合わせる */
   headingLevel?: 2 | 3;
-  /** 大会・教室の予定へのリンク先 */
-  scheduleHref: string;
+  /** 月の予定表（日付を指定して調べる場所）へのリンク先 */
+  calendarHref: string;
+  /** 「本日」の欄に出す項目。体験のページではビーム体験を先にする */
+  services?: readonly ServiceKey[];
+  /** 週間の帯のマスに、この項目だけの状況を出す（体験のページではビーム体験） */
+  focus?: ServiceKey;
 }
 
 /**
- * 本日の開場状況と、今日から1週間の開場日
+ * 本日の一般練習・ビーム体験と、今日から1週間の利用案内
  *
- * 祝日・年末年始を含めた休場日は lib/range-days.ts で決める。
- * 静的ページなので日時はブラウザで求め、それまでは通常の営業時間を表示する（JavaScript なしでも読める）。
+ * 予定表（Google カレンダー）を読み、休場日・大会の日の可否は lib/range-schedule.ts で決める。
+ * 月の予定表・体験のページと同じ予定・同じ判定を使うので、表示は食い違わない。
+ * 静的ページなので日時はブラウザで求め、それまでは通常の時間を表示する（JavaScript なしでも読める）。
  */
-export function RangeStatusPanel({ headingLevel = 2, scheduleHref }: RangeStatusPanelProps) {
-  const minute = useMinute();
-  const now = minute === null ? null : new Date(minute * MINUTE_MS);
-  const status = now ? getRangeStatus(now, openingHours) : null;
-  const days = status ? upcomingDays(status.date, DAY_COUNT) : null;
-  const text = describeStatus(status);
+export function RangeStatusPanel({
+  headingLevel = 2,
+  calendarHref,
+  services = ['general', 'beam'],
+  focus,
+}: RangeStatusPanelProps) {
+  const now = useJapanNow();
+  const today = now?.date;
+  const lastDay = today ? addDays(today, DAY_COUNT - 1) : undefined;
+  const months = useMemo(() => (today && lastDay ? monthsBetween(today, lastDay) : []), [today, lastDay]);
+  const schedule = useRangeSchedule(months);
+  const getDay = useCallback((date: DateKey) => getDayStatus(date, schedule), [schedule]);
+  const days = useMemo(
+    () => (today ? Array.from({ length: DAY_COUNT }, (_, index) => getDay(addDays(today, index))) : null),
+    [today, getDay],
+  );
+  const dialog = useDayDialog();
   const Heading = `h${headingLevel}` as const;
+  const SubHeading = `h${headingLevel + 1}` as 'h3' | 'h4';
+
+  const todayStatus = days?.[0];
+  const nextOpen = days?.slice(1).find((day) => day.facility.open && schedule.state === 'ready')?.date;
+  const details = services.map((service) =>
+    todayStatus ? detailOf(service, todayStatus, nextOpen) : '予定表を確認しています',
+  );
+  const sharedDetail =
+    services.length > 1 && details[0] && details.every((detail) => detail === details[0]) ? details[0] : null;
 
   return (
     <section aria-labelledby="range-status-heading" className="border-range-800 border bg-white">
-      <div className="bg-range-800 flex items-baseline justify-between gap-4 px-4 py-2 text-white">
+      <div className="bg-range-800 flex items-baseline justify-between gap-3 px-3 py-2 text-white sm:px-4">
         <Heading id="range-status-heading" className="font-bold">
-          本日の開場状況
+          本日の利用案内
         </Heading>
-        <p className="text-sm tabular-nums">{status ? formatMonthDay(status.date) : ' '}</p>
+        <p className="text-sm tabular-nums">
+          {todayStatus ? (
+            <>
+              {formatMonthDay(todayStatus.date)}
+              <span className="ml-2 font-bold">{todayStatus.facility.open ? '開場日' : '休場日'}</span>
+            </>
+          ) : (
+            ' '
+          )}
+        </p>
       </div>
 
-      <div className="min-h-[6.75rem] px-4 py-3">
-        <p className={clsx('text-xl font-bold', toneText[text.tone])}>{text.headline}</p>
-        <p className="mt-1 text-sm text-stone-800 tabular-nums">{text.detail}</p>
-        <p className="mt-0.5 text-sm text-stone-600 tabular-nums">{text.beam}</p>
-      </div>
-
-      {days ? (
-        <ol aria-label="今日から1週間の開場日" className={clsx(stripClass, 'border-t border-stone-300')} role="list">
-          {days.map((day, index) => {
-            const closed = Boolean(day.closure);
+      {/* 予定表を読む前後で高さが変わって下の内容がずれないよう、2項目分の高さを取っておく */}
+      <div className="min-h-[9.5rem] px-3 py-1 sm:px-4">
+        <dl className="divide-y divide-stone-200">
+          {services.map((service, index) => {
+            const tone = todayStatus ? serviceTone(service, todayStatus[service], todayStatus.facility) : 'unknown';
             return (
-              <li
-                key={day.date}
-                className={clsx(
-                  'flex flex-col items-center justify-center gap-0.5 border-l border-stone-300 text-center first:border-l-0',
-                  // 休場日は施設のカレンダーと同じく灰色で塗る。今日は施設の色の枠で囲む
-                  closed && 'bg-stone-200',
-                  index === 0 && 'outline-range-800 outline-2 -outline-offset-2',
-                )}
-              >
-                <span className="sr-only">
-                  {formatMonthDay(day.date)}
-                  {day.holiday && `・${day.holiday}`}
-                </span>
-                <span aria-hidden="true" className={clsx('text-xs', weekdayColor(day))}>
-                  {weekdayLabel(day.date)}
-                  {day.holiday && '・祝'}
-                </span>
-                <span aria-hidden="true" className="text-base font-bold text-stone-900 tabular-nums">
-                  {Number(day.date.slice(8))}
-                </span>
-                <span className={clsx('text-xs font-bold', closed ? 'text-red-700' : 'text-stone-700')}>
-                  {closed ? '休場' : '開場'}
-                </span>
-              </li>
+              <div key={service} className="grid grid-cols-[5.25rem_1fr] gap-x-2 py-2">
+                <dt className="text-range-700 text-sm leading-tight font-bold">
+                  <span className="block text-xs font-normal text-stone-600">本日の</span>
+                  {serviceLabels[service]}
+                </dt>
+                <dd className="min-w-0 self-center">
+                  <p className={clsx('leading-snug font-bold', toneText[tone])}>
+                    {headlineOf(service, todayStatus, now?.minutes)}
+                  </p>
+                  {!sharedDetail && details[index] && (
+                    <p className="mt-0.5 text-xs leading-relaxed text-stone-700">{details[index]}</p>
+                  )}
+                </dd>
+              </div>
             );
           })}
-        </ol>
-      ) : (
-        // 日付が分かるまでの空の枠。高さを揃えて、表示が切り替わったときに下の内容がずれないようにする
-        <div aria-hidden="true" className={clsx(stripClass, 'border-t border-stone-300')} />
-      )}
+        </dl>
+        {/*
+          一般練習とビーム体験の理由が同じ（休場・同じ大会で確認中など）なら、一度だけ書く。
+          この一行はサーバーで描いたときからある要素の文字だけを差し替え、予定表を読んだ後に新しい大きな文字として現れないようにする
+          （作り直すと、Lighthouse の LCP が予定表の読み込みを待つことになる）
+        */}
+        <p className="border-t border-stone-200 py-1.5 text-xs leading-relaxed text-stone-700 empty:hidden">
+          {sharedDetail ?? ''}
+        </p>
+      </div>
 
-      <p className="border-t border-stone-300 px-4 py-2 text-xs leading-relaxed text-stone-700">
-        大会・教室の日は、一般利用できない時間があります。
-        <Link
-          href={scheduleHref}
-          className="text-range-700 hover:text-range-900 focus-visible:ring-range-600 font-medium whitespace-nowrap underline underline-offset-2 focus-visible:ring-2 focus-visible:outline-none"
-        >
-          予定を見る
-        </Link>
+      <div className="border-t border-stone-300">
+        <div className="flex items-baseline justify-between gap-3 px-3 pt-2 sm:px-4">
+          <SubHeading className="text-sm font-bold text-stone-900">別の日を調べる</SubHeading>
+          <a href={calendarHref} className={clsx(inlineLink, 'text-sm whitespace-nowrap')}>
+            月の予定表・日付指定
+          </a>
+        </div>
+        {days ? (
+          <ol aria-label="今日から1週間の利用案内" className={clsx(stripClass, 'mt-1.5 border-t border-stone-300')}>
+            {days.map((day, index) => {
+              const label = dayShortLabel(day, focus);
+              return (
+                <li key={day.date} className="border-l border-stone-300 first:border-l-0">
+                  <button
+                    type="button"
+                    data-date={day.date}
+                    onClick={() => dialog.open(day.date)}
+                    className={clsx(
+                      'hover:bg-range-50 focus-visible:ring-range-600 flex h-full w-full flex-col items-center justify-center gap-0.5 text-center focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset',
+                      // 休場日は灰色で塗る。今日は施設の色の枠で囲む
+                      !day.facility.open && 'bg-stone-200',
+                      index === 0 && 'outline-range-800 outline-2 -outline-offset-2',
+                    )}
+                  >
+                    <span className="sr-only">
+                      {formatMonthDay(day.date)}
+                      {day.holiday && `・${day.holiday}`}
+                    </span>
+                    <span aria-hidden="true" className={clsx('text-xs', weekdayColor(day))}>
+                      {weekdayLabel(day.date)}
+                      {day.holiday && '・祝'}
+                    </span>
+                    <span aria-hidden="true" className="text-base leading-none font-bold text-stone-900 tabular-nums">
+                      {Number(day.date.slice(8))}
+                    </span>
+                    <span
+                      className={clsx(
+                        'text-[0.6875rem] leading-tight font-bold',
+                        day.facility.open ? 'text-stone-800' : 'text-red-700',
+                      )}
+                    >
+                      {schedule.state === 'loading' ? <span className="sr-only">読み込み中</span> : label}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          // 日付が分かるまでの空の枠。高さを揃えて、表示が切り替わったときに下の内容がずれないようにする
+          <div aria-hidden="true" className={clsx(stripClass, 'mt-1.5 border-t border-stone-300')} />
+        )}
+      </div>
+
+      <p className="min-h-[3.25rem] border-t border-stone-300 px-3 py-2 text-xs leading-relaxed text-stone-700 sm:px-4">
+        {schedule.state === 'error' ? (
+          <>
+            <span className="font-bold text-red-700">予定表を読み込めませんでした。</span>
+            大会・臨時休場は射撃場（
+            <a href={`tel:${shootingRange.telephone}`} className={clsx(inlineLink, 'tabular-nums')}>
+              {shootingRange.telephone}
+            </a>
+            ）へ。
+            <button type="button" onClick={schedule.retry} className={clsx(inlineLink, 'ml-1 underline')}>
+              もう一度読み込む
+            </button>
+          </>
+        ) : schedule.state === 'ready' ? (
+          <>
+            予定表の更新：{schedule.updated ? formatUpdated(schedule.updated) : '不明'}
+            。日付を選ぶと、その日の予定と詳しい案内を表示します。
+          </>
+        ) : (
+          '予定表（大会・臨時休場）を読み込んでいます。'
+        )}
       </p>
+      <noscript>
+        <p className="border-t border-stone-300 px-3 py-2 text-xs text-stone-700 sm:px-4">
+          JavaScript が無効のため、当日の予定を表示できません。大会・臨時休場の有無は射撃場（{shootingRange.telephone}
+          ）へお問い合わせください。
+        </p>
+      </noscript>
+
+      <DayDialog date={dialog.date} onClose={dialog.close} getDay={getDay} schedule={schedule} today={today} />
     </section>
   );
 }

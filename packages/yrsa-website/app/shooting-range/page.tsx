@@ -23,11 +23,12 @@ import {
 
 import { FactRow, FactTable } from './_components/fact-table';
 import { JsonLd } from './_components/json-ld';
+import { RangeCalendar } from './_components/range-calendar';
 import { RangeHeader } from './_components/range-header';
 import { RangeSection } from './_components/range-section';
 import { RangeStatusPanel } from './_components/range-status';
 import { createRangeMetadata } from './_lib/metadata';
-import { rangePages } from './_lib/pages';
+import { rangeEntries, rangePages } from './_lib/pages';
 import { infoBody, infoLabel, infoRow, inlineLink, listLink, listLinkLabel, textLink } from './_lib/styles';
 
 const closedWeekday = openingHours.closedDay.replace('毎週', '');
@@ -75,7 +76,11 @@ const intro = `横須賀市の公園「${shootingRange.park}」の中にある�
 
 const events = [
   { href: '/competitions/monthly', name: '月例会（G4）', note: '毎月開催の射撃大会' },
-  { href: '/competitions/rifle-shooting-class', name: 'ライフル射撃教室', note: '初心者向けの射撃教室' },
+  {
+    href: '/competitions/rifle-shooting-class',
+    name: 'ライフル射撃教室',
+    note: '小学4年生〜中学3年生・毎週火曜日・木曜日',
+  },
   { href: '/competitions/rank-list', name: '冬季ランクリスト（G3）', note: '全国ランキング大会' },
 ];
 
@@ -87,10 +92,12 @@ const experienceFacts = [
   { label: '料金（1時間）', value: `大人 ${formatYen(beamRifleFrom)}〜`, note: '市内・レンタル料込み' },
 ];
 
-/** 写真。最初の画面に入るので遅延読み込みせず優先して取得する */
+/**
+ * 写真。狭い画面では「本日の利用案内」と目的別の入口の後ろ（最初の画面の外）に置くので、遅延読み込みにする
+ */
 function HeroPhoto() {
   return (
-    <picture className="block bg-stone-200">
+    <picture className="-mx-4 block bg-stone-200 sm:mx-0">
       <source
         media={narrowMedia}
         type="image/avif"
@@ -118,8 +125,7 @@ function HeroPhoto() {
         alt={shootingRange.heroImage.alt}
         width={shootingRange.heroImage.width}
         height={shootingRange.heroImage.height}
-        loading="eager"
-        fetchPriority="high"
+        loading="lazy"
         // 640px 以上では縦横比を指定せず、width・height 属性の比で写真が届く前から高さを取っておく
         // （aspect-auto を指定すると属性の比が消え、写真が届いたときに下の内容が押し下げられる）
         className="w-full object-cover max-sm:aspect-[2/1] sm:h-auto"
@@ -132,9 +138,34 @@ export default function ShootingRangePage() {
   return (
     <>
       <JsonLd data={jsonLd} />
-      <RangeHeader current="overview" eyebrow="神奈川県横須賀市" media={<HeroPhoto />} />
+      <RangeHeader current="overview" eyebrow="神奈川県横須賀市・くりはま花の国" />
 
-      <div className="container mx-auto max-w-4xl space-y-14 px-4 pt-6 pb-12 sm:space-y-16 sm:pt-8">
+      <div className="container mx-auto max-w-4xl space-y-12 px-4 pt-4 pb-12 sm:space-y-16 sm:pt-8">
+        {/* 施設名のすぐ下に、本日の一般練習・ビーム体験と別の日の調べ方、目的別の入口を置く */}
+        <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] md:items-start">
+          <RangeStatusPanel calendarHref="#days" />
+          <nav aria-label="目的から探す">
+            <h2 className="mb-2 text-sm font-bold text-stone-900">目的から探す</h2>
+            <ul className="grid grid-cols-2 gap-px border border-stone-300 bg-stone-300 md:grid-cols-1" role="list">
+              {rangeEntries.map((entry) => (
+                <li key={entry.page} className="bg-white">
+                  <Link
+                    href={rangePages[entry.page].href}
+                    className="group hover:bg-range-50 focus-visible:ring-range-600 flex h-full min-h-16 flex-col justify-center px-3 py-2 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+                  >
+                    <span className="text-range-800 text-[0.9375rem] font-bold [word-break:auto-phrase] underline-offset-2 group-hover:underline sm:text-base">
+                      {entry.label}
+                    </span>
+                    <span className="mt-0.5 text-xs leading-snug text-stone-700">{entry.note}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+
+        <HeroPhoto />
+
         <p className="leading-loose text-stone-800 sm:text-[1.0625rem]">
           {intro}
           <Link href={rangePages.beamRifle.href} className={inlineLink}>
@@ -143,45 +174,48 @@ export default function ShootingRangePage() {
           できます。
         </p>
 
-        <div className="grid gap-8 md:grid-cols-2 md:items-start">
-          <RangeStatusPanel scheduleHref={`${rangePages.guide.href}#schedule`} />
+        <RangeSection id="quick-info" title="基本情報">
+          <dl className="border-range-800 border-t-2 text-sm">
+            <Fact label="開場時間" value={openingHoursLabel}>
+              最終受付 {formatTime(openingHours.lastEntry)}
+            </Fact>
+            <Fact label="休場日" value={openingHours.closedDay}>
+              {openingHours.closedDayNote}・{openingHours.yearEndClosure}{' '}
+              <a href="#days" className={inlineLink}>
+                予定を見る
+              </a>
+            </Fact>
+            <Fact label="施設利用料（1時間）" value={`大人 ${formatYen(adultFee.resident)}〜`}>
+              小中学生は市内{formatYen(childFee.resident)}。ビームライフルはレンタル料が別にかかります。現金のみ{' '}
+              <Link href={`${rangePages.guide.href}#fees`} className={inlineLink}>
+                料金表
+              </Link>
+            </Fact>
+            <Fact label="アクセス" value={accessSummary.transit}>
+              射撃場専用の無料駐車場あり{' '}
+              <Link href={rangePages.access.href} className={inlineLink}>
+                行き方
+              </Link>
+            </Fact>
+            <Fact
+              label="電話"
+              value={
+                <a href={`tel:${shootingRange.telephone}`} className={inlineLink}>
+                  {shootingRange.telephone}
+                </a>
+              }
+            >
+              射撃場直通（FAX も同じ番号）
+            </Fact>
+          </dl>
+        </RangeSection>
 
-          <RangeSection id="quick-info" title="基本情報" hideTitle>
-            <dl className="border-range-800 border-t-2 text-sm">
-              <Fact label="開場時間" value={openingHoursLabel}>
-                最終受付 {formatTime(openingHours.lastEntry)}
-              </Fact>
-              <Fact label="休場日" value={openingHours.closedDay}>
-                {openingHours.closedDayNote}・{openingHours.yearEndClosure}{' '}
-                <Link href={`${rangePages.guide.href}#schedule`} className={inlineLink}>
-                  予定を見る
-                </Link>
-              </Fact>
-              <Fact label="施設利用料（1時間）" value={`大人 ${formatYen(adultFee.resident)}〜`}>
-                小中学生は市内{formatYen(childFee.resident)}。ビームライフルはレンタル料が別にかかります。現金のみ{' '}
-                <Link href={`${rangePages.guide.href}#fees`} className={inlineLink}>
-                  料金表
-                </Link>
-              </Fact>
-              <Fact label="アクセス" value={accessSummary.transit}>
-                射撃場専用の無料駐車場あり{' '}
-                <Link href={rangePages.access.href} className={inlineLink}>
-                  行き方
-                </Link>
-              </Fact>
-              <Fact
-                label="電話"
-                value={
-                  <a href={`tel:${shootingRange.telephone}`} className={inlineLink}>
-                    {shootingRange.telephone}
-                  </a>
-                }
-              >
-                射撃場直通（FAX も同じ番号）
-              </Fact>
-            </dl>
-          </RangeSection>
-        </div>
+        <RangeSection id="days" title="日ごとの利用案内">
+          <p className="mb-3 text-sm leading-relaxed text-stone-700">
+            休場日・大会の日の一般練習とビーム体験の可否です。日付を選ぶと、その日の予定・大会の案内を表示します。
+          </p>
+          <RangeCalendar />
+        </RangeSection>
 
         <section
           id="experience"
@@ -255,7 +289,7 @@ export default function ShootingRangePage() {
           </FactTable>
         </RangeSection>
 
-        <RangeSection id="events" title="この射撃場で開く競技会・教室">
+        <RangeSection id="events" title="この射撃場で開く大会・教室">
           <ul className="border-t border-stone-300" role="list">
             {events.map((event) => (
               <li key={event.href} className="border-b border-stone-200">
@@ -268,9 +302,14 @@ export default function ShootingRangePage() {
               </li>
             ))}
           </ul>
-          <Link href="/competitions" className={`${textLink} mt-3 text-sm`}>
-            すべての競技会を見る
-          </Link>
+          <div className="mt-3 flex flex-wrap gap-x-6">
+            <Link href={rangePages.competitions.href} className={`${textLink} text-sm`}>
+              次回の日程・申込締切・資料を見る
+            </Link>
+            <Link href="/competitions" className={`${textLink} text-sm`}>
+              すべての競技会を見る
+            </Link>
+          </div>
         </RangeSection>
       </div>
     </>

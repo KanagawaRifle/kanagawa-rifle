@@ -13,6 +13,8 @@ interface BreadcrumbProps {
   items: BreadcrumbItem[];
   /** 現在のページ名 */
   current: string;
+  /** サイトのトップの呼び名（既定は「ホーム」） */
+  homeLabel?: string;
 }
 
 /**
@@ -26,8 +28,8 @@ interface BreadcrumbProps {
  *   current="月例会"
  * />
  */
-export function Breadcrumb({ items, current }: BreadcrumbProps) {
-  const allItems = [{ name: 'ホーム', href: '/' }, ...items];
+export function Breadcrumb({ items, current, homeLabel = 'ホーム' }: BreadcrumbProps) {
+  const allItems = [{ name: homeLabel, href: '/' }, ...items];
 
   // JSON-LD BreadcrumbList スキーマ
   const breadcrumbSchema = {

@@ -6,8 +6,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { GoogleCalendar } from './_components/google-calendar';
 import { LazyGoogleCalendar } from './_components/lazy-google-calendar';
 import { TerminalCalendar } from './projects/_components/terminal-calendar';
-import { LazyModernCalendar } from './shooting-range/_components/lazy-modern-calendar';
-import { ModernCalendar } from './shooting-range/_components/modern-calendar';
 
 const state = vi.hoisted(() => ({ options: {} as CalendarOptions }));
 vi.mock('@fullcalendar/react', () => ({
@@ -22,7 +20,6 @@ vi.mock('@/lib/env', () => ({
 
 describe.each([
   { label: 'home', Calendar: GoogleCalendar, close: /^閉じる$/, link: /Google カレンダー/ },
-  { label: 'shooting range', Calendar: ModernCalendar, close: /^閉じる$/, link: /Google カレンダー/ },
   { label: 'annual plan', Calendar: TerminalCalendar, close: /Close \[Esc\]/, link: /Open in Calendar/ },
 ])('$label event details', ({ Calendar, close, link }) => {
   it.each([
@@ -65,67 +62,6 @@ describe.each([
     expect(screen.getByRole('link', { name: link })).toHaveAttribute('href', 'https://example.test/event');
     fireEvent.click(screen.getAllByRole('button', { name: close })[0]!);
     expect(screen.queryByText('Spring meeting')).not.toBeInTheDocument();
-  });
-});
-
-describe('shooting range calendar on narrow screens', () => {
-  it('starts with the event list and keeps the month view available', () => {
-    const { matchMedia } = window;
-    window.matchMedia = (query: string) =>
-      ({ matches: query === '(max-width: 639px)', media: query }) as MediaQueryList;
-    try {
-      render(<ModernCalendar />);
-    } finally {
-      window.matchMedia = matchMedia;
-    }
-    expect(state.options.initialView).toBe('listMonth');
-    expect(state.options.headerToolbar).toMatchObject({ right: 'dayGridMonth,listMonth' });
-  });
-
-  it('starts with the month grid on wider screens', () => {
-    render(<ModernCalendar />);
-    expect(state.options.initialView).toBe('dayGridMonth');
-  });
-});
-
-describe('shooting range calendar toolbar', () => {
-  it('labels the month buttons with words instead of unnamed arrow icons', () => {
-    render(<ModernCalendar />);
-    expect(state.options.buttonIcons).toBe(false);
-    expect(state.options.buttonText).toMatchObject({ prev: '前の月', next: '次の月' });
-  });
-});
-
-describe('shooting range calendar loading', () => {
-  it('waits to load the calendar until it comes near the screen', async () => {
-    const observers: { callback: IntersectionObserverCallback; disconnect: () => void }[] = [];
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        callback: IntersectionObserverCallback;
-        constructor(callback: IntersectionObserverCallback) {
-          this.callback = callback;
-          observers.push(this);
-        }
-        observe() {}
-        disconnect() {}
-      },
-    );
-    try {
-      render(<LazyModernCalendar />);
-      expect(screen.getByRole('status')).toHaveTextContent('カレンダーを読み込んでいます');
-      expect(screen.queryByLabelText('calendar fixture')).not.toBeInTheDocument();
-      act(() => {
-        observers[0]!.callback(
-          [{ isIntersecting: true } as IntersectionObserverEntry],
-          observers[0] as unknown as IntersectionObserver,
-        );
-      });
-      expect(await screen.findByLabelText('calendar fixture')).toBeInTheDocument();
-      expect(screen.queryByRole('status')).not.toBeInTheDocument();
-    } finally {
-      vi.unstubAllGlobals();
-    }
   });
 });
 
@@ -178,11 +114,8 @@ describe('home calendar accessibility', () => {
     await waitFor(() => expect(icon).toHaveAttribute('aria-hidden', 'true'));
   });
 
-  it.each([
-    { label: 'home', Calendar: GoogleCalendar },
-    { label: 'shooting range', Calendar: ModernCalendar },
-  ])('lets the $label day cells take their names from the date and the events in them', ({ Calendar }) => {
-    render(<Calendar />);
+  it('lets the day cells take their names from the date and the events in them', () => {
+    render(<GoogleCalendar />);
     const cell = document.createElement('td');
     cell.setAttribute('aria-labelledby', 'fc-dom-1');
     state.options.dayCellDidMount!({ el: cell } as unknown as Parameters<

@@ -3,7 +3,9 @@ import Link from 'next/link';
 import { ExternalLinkIcon, NavigationIcon, PhoneIcon } from '@/components/icons';
 import {
   accessSummary,
+  disabilityDiscount,
   facility,
+  parkLinks,
   parkingSummary,
   shootingRange,
   shootingRangeAddress,
@@ -12,6 +14,7 @@ import {
   shootingRangePlaceSchema,
   shootingRangeWebPageSchema,
   ticketFlow,
+  visitInfo,
 } from '@/lib/shooting-range';
 import { cn } from '@/lib/utils';
 
@@ -21,7 +24,7 @@ import { RangeHeader } from '../_components/range-header';
 import { RangeSection } from '../_components/range-section';
 import { createRangeMetadata } from '../_lib/metadata';
 import { rangePages } from '../_lib/pages';
-import { inlineLink, primaryAction, secondaryAction } from '../_lib/styles';
+import { inlineLink, noteList, primaryAction, secondaryAction } from '../_lib/styles';
 
 const title = 'アクセス・駐車場【くりはま花の国エアライフル射撃場】';
 const description = `${shootingRange.name}（${shootingRangeAddress}）への行き方。${accessSummary.transit}、${accessSummary.busStopWalk}。お車は横浜横須賀道路 佐原ICから。射撃場専用の無料駐車場（${parkingSummary}）あり。`;
@@ -54,7 +57,7 @@ const mapEmbedUrl =
 
 interface Step {
   title: string;
-  description?: string;
+  description?: React.ReactNode;
   /** 次の地点までの所要時間 */
   duration?: string;
 }
@@ -64,6 +67,42 @@ const carRoute: Step[] = [
   { title: '佐原交差点を右折', description: '久里浜港方面へ直進', duration: '約10〜15分' },
   { title: '「くりはま花の国」の看板を右折', description: '海側に近い方の交差点' },
   { title: shootingRange.name, description: '右折してすぐ右側' },
+];
+
+/** 公園の案内へのリンク（料金・運用は書き写さず、最新の案内へつなぐ） */
+function ParkLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={inlineLink}>
+      {children}
+      <span className="sr-only">（くりはま花の国のホームページ・新しいタブで開きます）</span>
+    </a>
+  );
+}
+
+/**
+ * 駐車場から受付までを、来場者が移動する順に並べる
+ *
+ * 現地の写真がまだないので文章で示す（撮影したい場所: 専用駐車場の入口、第2駐車場からの分かれ道、券売機、射撃場の受付）。
+ */
+const arrivalSteps: Step[] = [
+  {
+    title: `1. ${facility.parking.name}`,
+    description: `${parkingSummary}・無料です。台数が少ないので、満車のことがあります。`,
+  },
+  {
+    title: `2. 満車のときは ${facility.parking.overflowName}（${facility.parking.overflowFee}）`,
+    description: (
+      <>
+        公園の{facility.parking.overflowFee}駐車場です。料金と入庫できる時間は
+        <ParkLink href={parkLinks.access}>公園の交通アクセス</ParkLink>
+        、台風被害による変則的な運営や工事の予定は
+        <ParkLink href={parkLinks.news}>公園のお知らせ</ParkLink>
+        でご確認ください。公園の中から射撃場へは、{accessSummary.inPark}。
+      </>
+    ),
+  },
+  { title: '3. 券売機で利用券を買う', description: `${ticketFlow.buy}。` },
+  { title: `4. 射撃場の受付`, description: `${ticketFlow.reception}。` },
 ];
 
 const transitRoute: Step[] = [
@@ -125,12 +164,32 @@ export default function ShootingRangeAccessPage() {
           />
         </RangeSection>
 
+        <RangeSection id="in-park" title="駐車場から受付まで">
+          <p className="mb-4 text-sm leading-relaxed text-stone-800">
+            射撃場（エアライフル場）は、公園のアーチェリー場を抜けた先にあります。来場から受付までの順にご案内します。
+          </p>
+          <RouteSteps label="駐車場から受付までの順路" steps={arrivalSteps} />
+          <p className="mt-4 text-sm text-stone-700">
+            ※利用券の購入から受付までの手順は、
+            <Link href={`${rangePages.guide.href}#flow`} className={inlineLink}>
+              ご利用の流れ
+            </Link>
+            をご覧ください。
+          </p>
+        </RangeSection>
+
         <RangeSection id="by-car" title="お車でお越しの場合">
           <RouteSteps label="佐原ICからの道順" steps={carRoute} />
           <div className="mt-5">
             <FactTable caption="駐車場">
               <FactRow label={facility.parking.name}>{parkingSummary}（無料）</FactRow>
-              <FactRow label="満車のとき">{facility.parking.overflow}をご利用ください</FactRow>
+              <FactRow label="満車のとき">
+                {facility.parking.overflow}（公園の{facility.parking.overflowFee}駐車場）をご利用ください。
+                <span className="mt-1 block text-stone-700">
+                  料金・運用：<ParkLink href={parkLinks.access}>公園の交通アクセス</ParkLink>・
+                  <ParkLink href={parkLinks.news}>お知らせ</ParkLink>
+                </span>
+              </FactRow>
             </FactTable>
           </div>
         </RangeSection>
@@ -147,17 +206,25 @@ export default function ShootingRangeAccessPage() {
           </p>
         </RangeSection>
 
-        <RangeSection id="in-park" title="公園内の場所">
-          <p className="leading-relaxed text-stone-800">
-            {`射撃場（エアライフル場）は、アーチェリー場を抜けた先にあります。公園の中からは、${accessSummary.inPark}。${ticketFlow.buy}。`}
-          </p>
-          <p className="mt-3 text-sm text-stone-700">
-            ※利用券の購入から受付までの手順は、
-            <Link href={`${rangePages.guide.href}#flow`} className={inlineLink}>
-              ご利用の流れ
-            </Link>
-            をご覧ください。
-          </p>
+        <RangeSection id="barrier-free" title="バリアフリー">
+          <FactTable caption="バリアフリーの情報">
+            <FactRow label="駐車場">
+              {facility.parking.name}に障害者用の区画が{facility.parking.accessible}台あります。
+            </FactRow>
+            <FactRow label="射座">{visitInfo.wheelchair}。</FactRow>
+            <FactRow label="料金の減免">
+              {disabilityDiscount}。対象となる料金（施設利用料・レンタル料）は射撃場にお問い合わせください。
+            </FactRow>
+          </FactTable>
+          <ul className={noteList}>
+            <li>
+              駐車場から射撃場までの段差・通路の幅、車椅子で使えるトイレの有無は、確認でき次第掲載します。来場前に射撃場（
+              <a href={`tel:${shootingRange.telephone}`} className={`${inlineLink} whitespace-nowrap tabular-nums`}>
+                {shootingRange.telephone}
+              </a>
+              ）へお問い合わせください。
+            </li>
+          </ul>
         </RangeSection>
       </div>
     </>

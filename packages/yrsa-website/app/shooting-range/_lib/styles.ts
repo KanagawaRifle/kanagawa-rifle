@@ -37,3 +37,19 @@ export const infoBody = 'min-w-0';
 /** 表や一覧の下に添える補足の箇条書き */
 export const noteList =
   'mt-3 list-disc space-y-1 pl-5 text-sm leading-relaxed text-stone-700 marker:text-stone-400 [word-break:auto-phrase]';
+
+/**
+ * 利用可否の文字の色。色だけに意味を持たせず、必ず「利用可」「確認中」などの文字と一緒に使う
+ *
+ * 白地で 4.5:1 以上のコントラストがある色だけを使う。
+ */
+export const toneText = {
+  available: 'text-range-800',
+  limited: 'text-amber-800',
+  unavailable: 'text-red-700',
+  pending: 'text-blue-800',
+  unknown: 'text-stone-700',
+} as const;
+
+/** 行が詰まった一覧の中のリンク。上下に並んでも押し間違えないよう、高さを 24px 以上取る（WCAG 2.5.8） */
+export const compactLink = `inline-flex min-h-6 items-center ${inlineLink}`;
