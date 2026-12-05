@@ -118,7 +118,7 @@ const experienceText = `${beamRifleExperience.seated}。${beamRifleExperience.sc
 const steps = [
   {
     title: '利用券の購入',
-    body: `${ticketFlow.buy}。ビームライフル体験の受付は${formatTime(openingHours.beamRifle.closes)}までです。`,
+    body: `${ticketFlow.buy}。${ticketFlow.notAtReception}。ビームライフル体験の受付は${formatTime(openingHours.beamRifle.closes)}までです。`,
   },
   { title: '受付', body: `${ticketFlow.reception}。` },
   { title: '説明', body: '係員がビームライフルの使い方を説明します。' },

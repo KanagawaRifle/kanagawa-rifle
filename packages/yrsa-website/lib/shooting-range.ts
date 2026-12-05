@@ -75,6 +75,18 @@ export const parkLinks = {
    * 駐車場の料金・運用は変わるので、当サイトには書き写さず、ここと access へ直接案内する。
    */
   news: 'https://www.kanagawaparks.com/kurihama/news/',
+  /**
+   * 公園のお知らせ「駐車場ご利用についてのお知らせ【料金変更と注意事項】」（2026-10-19 配信。2026-12-06 に本文を確認）
+   *
+   * 第2駐車場に障害者用5台があること、第2駐車場門からは園内へ入れず、アーチェリー場横の連絡通路を使うことを書いている。
+   */
+  parkingNotice: 'https://www.kanagawaparks.com/kurihama/news/2026101916203510549.html',
+  /**
+   * 公園のお知らせ「くりはま花の国一部開園（１０月２４日より）」（2026-10-19 配信。2026-12-06 に本文を確認）
+   *
+   * 台風被害による一部開園中の案内。アーチェリー場連絡通路からハーブ園まで徒歩約10分で「階段や急な斜面がございます」とある。
+   */
+  partialOpeningNotice: 'https://www.kanagawaparks.com/kurihama/news/2026101916220410559.html',
 } as const;
 
 /** 「神奈川県横須賀市神明町1番地」の形の住所 */
@@ -93,8 +105,9 @@ export const shootingRangeDirectionsUrl = `https://www.google.com/maps/dir/?api=
  *
  * ページの表示、構造化データの dateModified、サイトマップの lastmod に使う。
  * 2026-12-05 に指定管理者の案内（https://www.kanagawaparks.com/kurihama/facility/sports.html）と照合した。
+ * 2026-12-06 に公園の交通アクセスとお知らせ（parkLinks）から、連絡通路の階段・斜面、第2駐車場の障害者用区画、園内から直接入れないことを加えた。
  */
-export const infoUpdatedAt = '2026-12-05';
+export const infoUpdatedAt = '2026-12-06';
 
 /** 2026-12-05 → 2026年12月5日 */
 export function formatDate(date: string): string {
@@ -168,6 +181,8 @@ export const visitInfo = {
  */
 export const ticketFlow = {
   buy: 'アーチェリー場の手前にある事務所の券売機で、利用券をお求めください（現金のみ）',
+  /** 協会に確認（2026-12-06）。受付に着いてから戻らないよう、券売機の案内に添える */
+  notAtReception: '射撃場の受付では利用券を買えません',
   reception: 'エアライフル場は、アーチェリー場を抜けた先にあります。受付で利用券をお渡しください',
   leave: '係員が利用券に利用時間を書き入れてお返しします',
 } as const;
@@ -251,34 +266,81 @@ export const scheduleRules = {
 
 /** 現地の写真。src が無いものは「写真を準備しています」の枠を出す */
 export interface RangePhoto {
-  /** 写真の下に出す説明（場所の名前） */
+  /**
+   * 写真の下に出す説明。写っている場所と、そこで確かめること・次に進む先を短く書く
+   *
+   * 写真が無いあいだも、この文だけで道順が分かるようにする。
+   */
   caption: string;
-  /** 写真の代替テキスト。src を入れるときに必ず書く */
+  /** 写真の代替テキスト。src を入れるときに必ず書く（写っている物と、案内に要る目印を書く） */
   alt?: string;
   /** public からのパス（例: /images/shooting-range/ticket-machine.jpg）。AVIF・WebP があれば avif・webp も入れる */
   src?: string;
   avif?: string;
   webp?: string;
+  /** 写真の画素数。縦横比は 4:3 にそろえる（photo-slot.tsx が 4:3 の枠で高さを先に取る） */
   width?: number;
   height?: number;
 }
 
 /**
- * 掲載したい現地の写真（2026-12-05 時点では未撮影。実在の場所や設備を生成画像で代用しない）
+ * 掲載したい現地の写真（2026-12-06 時点では未撮影。実在の場所や設備を生成画像で代用しない）
  *
  * 撮影したら public/images/shooting-range/ に置き、src・alt・width・height を書く。人が写る写真は掲載の同意を取る。
+ * 撮影する地点・向き・構図は README の「現地の写真」にある。
  */
 export const rangePhotos: Record<
-  'parking' | 'overflowJunction' | 'ticketMachine' | 'reception' | 'beamExperience' | 'beamScreen',
+  | 'carSign'
+  | 'parking'
+  | 'overflowJunction'
+  | 'ticketMachine'
+  | 'archeryPath'
+  | 'reception'
+  | 'accessibleParking'
+  | 'rangeEntrance'
+  | 'beamExperience'
+  | 'beamScreen',
   RangePhoto
 > = {
-  parking: { caption: '射撃場専用駐車場の入口' },
-  overflowJunction: { caption: '第2駐車場から射撃場への分かれ道' },
-  ticketMachine: { caption: 'アーチェリー場の手前の事務所にある券売機' },
-  reception: { caption: '射撃場（エアライフル場）の受付' },
-  beamExperience: { caption: 'ビームライフル体験の様子' },
-  beamScreen: { caption: '当たった位置と得点が出る画面' },
+  carSign: { caption: '「くりはま花の国」の看板がある交差点。ここを右折すると、すぐ右側が射撃場' },
+  parking: { caption: '射撃場専用駐車場の入口。空いていれば停めて、券売機のある事務所へ' },
+  overflowJunction: {
+    caption: '第2駐車場から公園の外の道を北へ約350m進んだ、射撃場への曲がり角。公園の方へ曲がり、約120mで事務所',
+  },
+  ticketMachine: { caption: 'アーチェリー場の手前の事務所にある券売機。ここで利用券を買ってから、射撃場の受付へ' },
+  archeryPath: { caption: 'アーチェリー場を抜ける通路。この先に射撃場（エアライフル場）がある' },
+  reception: { caption: '射撃場（エアライフル場）の受付。アーチェリー場を抜けた先にあり、ここで利用券を渡す' },
+  accessibleParking: { caption: '射撃場専用駐車場の障害者用の区画' },
+  rangeEntrance: { caption: '射撃場の出入口。段差の有無と、車椅子で通れる幅かが分かる向き' },
+  beamExperience: { caption: 'ビームライフル体験の様子。座って、銃を台に載せて撃てる' },
+  beamScreen: { caption: '当たった位置と得点が出る画面。撃つたびに表示される' },
 };
+
+/**
+ * 駐車場から受付までの順路の要約（アクセスのページの冒頭に出す）。
+ *
+ * 券売機は射撃場の受付とは別の建物（アーチェリー場の手前の事務所）にあり、先に利用券を買う（ticketFlow）。
+ */
+export const arrivalOrder = [
+  '射撃場専用駐車場（満車なら第2駐車場）',
+  'アーチェリー場の手前の事務所で利用券を買う',
+  'アーチェリー場を抜けた先の射撃場の受付へ',
+] as const;
+
+/**
+ * 第2駐車場から射撃場まで歩く道順（Google マップの徒歩ルート、2026-12-06 に確認）
+ *
+ * 第2駐車場を出て公園の外の道を北へ約350m、公園の方へ曲がって約120m。合計約500m・約8分で、ほぼ平坦。
+ * 射撃場の入口は公園の北端（アーチェリー場の側）にあり、車で来るときと同じ道に出る。
+ * Google マップは徒歩ルートが実際の状況と違う場合があると注記しているので、目安として書く。
+ * 公園のお知らせ（parkLinks.parkingNotice）では、第2駐車場の門から園内へは入れない（2026-10-19 時点）。
+ */
+export const overflowWalk = {
+  distance: '約500m',
+  minutes: '約8分',
+  route: '第2駐車場を出て、公園の外の道を北へ約350m進み、公園の方へ曲がって約120m',
+  source: 'Google マップの徒歩ルートによる目安',
+} as const;
 
 /** ビームライフル体験でできること（協会に確認、2026-12-05） */
 export const beamRifleExperience = {
@@ -338,8 +400,9 @@ export const accessSummary = {
   transit: '京急久里浜駅からバス約5分',
   busStopWalk: 'JVCケンウッド前バス停から徒歩6分',
   car: '横浜横須賀道路 佐原ICから久里浜港方面へ',
-  /** 公園の中を歩いて来る場合 */
+  /** 公園の中を歩いて来る場合（指定管理者の案内。公園の交通アクセスには、園内から直接は入れないとある） */
   inPark: 'ハーブ園の連絡通路を通ってお越しください',
+  inParkNote: '園内から直接は入れません',
   /** 京浜急行バスの時刻・運賃検索（京急バスのサイトからリンクされている検索ページ。2026-12-05 に表示を確認） */
   busTimetableUrl: 'https://transfer-cloud.navitime.biz/keikyubus',
 } as const;
@@ -361,6 +424,31 @@ export const parkingSummary = `普通車用${facility.parking.regular}台・障�
 
 /** 駐車場の案内文 */
 export const parkingNote = `射撃場専用の駐車場（${parkingSummary}・無料）があります。台数が少ないため、満車のときは${facility.parking.overflow}をご利用ください。`;
+
+/**
+ * バリアフリーの情報。確認できたものと、まだ確認できていないもの（来場前に問い合わせてもらう）を分ける
+ *
+ * - 駐車場の障害者用区画: 指定管理者の案内（parkLinks の sports.html、2026-12-05 に表示を確認）
+ * - 車椅子のまま射座へ: 協会に確認（2026-12-05）
+ * - 連絡通路の階段・斜面: 公園のお知らせ（parkLinks.partialOpeningNotice、2026-10-19 配信、2026-12-06 に本文を確認）
+ * - 園内から直接入れない: 公園の交通アクセス（parkLinks.access、2026-12-06 に本文を確認）
+ * - 第2駐車場の障害者用区画: 公園のお知らせ（parkLinks.parkingNotice）と交通アクセスの駐車場の表（台数は書き写さない）
+ *
+ * 駐車場から券売機・受付・射座までの段差・スロープ・通路の幅、車椅子で使えるトイレは、どの資料にも書かれていない（2026-12-06）。
+ */
+export const barrierFree = {
+  parking: `${facility.parking.name}に、障害者用の区画が${facility.parking.accessible}台あります（無料）`,
+  overflowParking: `${facility.parking.overflow}（公園の${facility.parking.overflowFee}駐車場）にも障害者用の区画があります`,
+  parkPath: 'ハーブ園からアーチェリー場横の連絡通路までは徒歩約10分で、階段や急な斜面があります',
+  lanes: visitInfo.wheelchair,
+  /** 確認できていない項目。現地で確かめたら、確認できた事実として上に移す */
+  unconfirmed: [
+    '駐車場から券売機（事務所）・受付・射座までの段差とスロープ',
+    '通路と出入口の幅',
+    '車椅子で使えるトイレの有無と場所',
+    '介助の方の料金',
+  ],
+} as const;
 
 /**
  * 沿革（タウンニュース 2016年5月13日「国際基準のライフル場へ」https://www.townnews.co.jp/0501/2016/05/13/332011.html）
