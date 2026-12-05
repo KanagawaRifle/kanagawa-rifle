@@ -11,8 +11,11 @@
   "ignorePaths": ["package-lock.json", "licenses/**"],
   "words": [
     "actionlint",
+    "addressbar",
     "AMRT",
     "autobuild",
+    "blinkmacsystemfont",
+    "CEFACT",
     "commitlint",
     "cyclonedx",
     "depcruise",
@@ -26,10 +29,14 @@
     "hoso",
     "instanton",
     "instrumentable",
+    "Kaku",
     "KanagawaRifle",
     "kinshi",
     "koalaman",
+    "lanczos",
+    "libaom",
     "LICENCE",
+    "llms",
     "lychee",
     "lycheeverse",
     "mailpit",
@@ -37,6 +44,7 @@
     "nosemgrep",
     "nvmrc",
     "ossf",
+    "palt",
     "pipefail",
     "prerendered",
     "Redocly",
@@ -53,10 +61,11 @@
     "unasserted",
     "unawaited",
     "Vercel",
+    "violetred",
     "Vitest",
     "yogo",
     "zizmor",
     "zizmorcore"
   ],
-  "ignoreRegExpList": ["\\b[0-9a-fA-F]{6}\\b"]
+  "ignoreRegExpList": ["\\b[0-9a-fA-F]{6}\\b", "\\bChIJ[0-9A-Za-z_-]+"]
 }
