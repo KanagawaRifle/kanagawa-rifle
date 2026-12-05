@@ -115,17 +115,14 @@ export function GoogleCalendar() {
         >
           {/* タイトルバー */}
           <div className="flex items-center justify-between bg-gradient-to-r from-[#000080] to-[#1084d0] px-2 py-1">
-            <DialogTitle className="flex items-center gap-1 text-sm font-bold text-white">
-              <span>📅</span>
-              <span className="truncate">{selectedEvent?.title}</span>
-            </DialogTitle>
+            <DialogTitle className="truncate text-sm font-bold text-white">{selectedEvent?.title}</DialogTitle>
           </div>
 
           <DialogDescription asChild>
             <div className="space-y-3 p-4 text-sm text-black">
               {selectedEvent?.start && (
                 <div className="flex items-start gap-2">
-                  <span className="shrink-0">🗓️</span>
+                  <span className="shrink-0">日時：</span>
                   <span className="font-bold">
                     {formatDateRange(selectedEvent.start, selectedEvent.end, selectedEvent.allDay)}
                   </span>
@@ -134,7 +131,7 @@ export function GoogleCalendar() {
 
               {selectedEvent?.location && (
                 <div className="flex items-start gap-2">
-                  <span className="shrink-0">📍</span>
+                  <span className="shrink-0">場所：</span>
                   <span>{selectedEvent.location}</span>
                 </div>
               )}
@@ -157,7 +154,7 @@ export function GoogleCalendar() {
                     rel="noopener noreferrer"
                     className="border-2 border-[#808080] bg-gradient-to-b from-[#e0e0e0] to-[#c0c0c0] px-4 py-1 font-bold text-black shadow-[inset_-1px_-1px_#0a0a0a,inset_1px_1px_#ffffff] hover:from-[#f0f0f0] hover:to-[#d0d0d0] active:shadow-[inset_1px_1px_#0a0a0a,inset_-1px_-1px_#ffffff]"
                   >
-                    📎 Google カレンダーで開く
+                    Google カレンダーで開く
                   </a>
                 </div>
               )}

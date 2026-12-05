@@ -1,0 +1,18 @@
+/* トップページ（2000年代の個人サイト風）の飾り */
+
+/* <blink> のように、途中の濃さを挟まずに点いたり消えたりする */
+.blink {
+  animation: blink 1s step-end infinite;
+}
+
+@keyframes blink {
+  50% {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blink {
+    animation: none;
+  }
+}

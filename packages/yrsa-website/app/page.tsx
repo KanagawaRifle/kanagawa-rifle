@@ -8,6 +8,7 @@ import { getOpengraphImageUrl } from '@/lib/server';
 import heroImage from './_assets/hero.gif';
 import rifleShootingImage from './_assets/rifle-shooting.jpg';
 import { GoogleCalendar } from './_components';
+import styles from './page.module.css';
 
 export const metadata: Metadata = {
   title: 'ライフル射撃・射撃場なら横須賀市ライフル射撃協会【神奈川県】',
@@ -51,6 +52,12 @@ export const metadata: Metadata = {
   },
 };
 
+/** 当時の素材サイトにあった、文字だけで作る飾り罫 */
+const decorativeLine = '☆.。.:*・゜゜・*:.。.☆.。.:*・゜゜・*:.。.☆';
+
+/** アクセスカウンターに出す数。実際には数えない飾りなので、創立の年にちなんだ数にしてある */
+const counterDigits = '001957';
+
 export default function HomePage() {
   return (
     <div
@@ -59,14 +66,10 @@ export default function HomePage() {
         background: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%239C92AC' fill-opacity='0.15'%3E%3Cpath d='M0 0h20v20H0zM20 20h20v20H20z'/%3E%3C/g%3E%3C/svg%3E"), linear-gradient(to bottom, #ffccff, #ccffff)`,
       }}
     >
-      {/* キラキラ装飾（上部） */}
-      <div className="flex justify-center gap-2 py-2" aria-hidden="true">
-        <span className="animate-pulse text-2xl">✧</span>
-        <span className="animate-bounce text-2xl">☆</span>
-        <span className="animate-pulse text-2xl">✧</span>
-        <span className="animate-bounce text-2xl">☆</span>
-        <span className="animate-pulse text-2xl">✧</span>
-      </div>
+      {/* キラキラの飾り罫（当時のライン素材の文字版） */}
+      <p className="py-2 text-center text-pink-500" aria-hidden="true">
+        {decorativeLine}
+      </p>
 
       {/* メインコンテナ */}
       <div className="mx-auto max-w-4xl p-4">
@@ -108,7 +111,7 @@ export default function HomePage() {
                 className="bg-gradient-to-r from-red-500 to-pink-500 px-3 py-2 text-center font-bold text-white"
                 style={{ fontFamily: 'Comic Sans MS, cursive' }}
               >
-                📧 メールアドレス変更のお知らせ 📧
+                ★重要★ メールアドレス変更のお知らせ
               </h2>
               <div className="p-4 text-center text-sm">
                 <p className="font-bold">横須賀市ライフル射撃協会のメールアドレスを変更しました。</p>
@@ -135,7 +138,7 @@ export default function HomePage() {
                 className="bg-gradient-to-r from-green-400 to-green-600 px-3 py-1 font-bold text-white"
                 style={{ fontFamily: 'Comic Sans MS, cursive' }}
               >
-                📖 射撃講習会のお知らせ 📖
+                ☆射撃講習会のお知らせ
               </h2>
               <div className="p-3 text-sm">
                 <p>
@@ -146,8 +149,8 @@ export default function HomePage() {
                   受講を希望される方は、月例会のお申込みと併せて開催日の<strong>1週間前まで</strong>にお申込ください。
                 </p>
                 <ul className="mt-2 list-inside list-disc">
-                  <li>📚 インテグリティ講習会</li>
-                  <li>📚 ライフル射撃に関する講習会</li>
+                  <li>インテグリティ講習会</li>
+                  <li>ライフル射撃に関する講習会</li>
                 </ul>
               </div>
             </section>
@@ -158,10 +161,10 @@ export default function HomePage() {
                 className="bg-gradient-to-r from-pink-400 to-pink-600 px-3 py-1 font-bold text-white"
                 style={{ fontFamily: 'Comic Sans MS, cursive' }}
               >
-                🎯 【募集中】ライフル射撃教室 🎯
+                ☆【募集中】ライフル射撃教室
               </h2>
               <div className="p-3 text-sm">
-                <p className="font-bold">💕 初心者から丁寧に教えます ✨</p>
+                <p className="font-bold">初心者から丁寧に教えます♪</p>
                 <p className="mt-2 font-bold">毎週火曜日・木曜日1時間程度 (17:00～20:00の間)</p>
                 <dl className="mt-2">
                   <dt className="font-bold">対象：</dt>
@@ -188,27 +191,25 @@ export default function HomePage() {
 
             {/* 工事中バナー */}
             <div className="flex items-center justify-center gap-2 border-2 border-yellow-600 bg-yellow-200 p-2">
-              <span className="text-2xl">🚧</span>
               <span
-                className="animate-pulse font-bold text-yellow-800"
+                className={`font-bold text-yellow-800 ${styles.blink}`}
                 style={{ fontFamily: 'Comic Sans MS, cursive' }}
               >
                 ＊サイトリニューアル中＊
               </span>
-              <span className="text-2xl">🚧</span>
             </div>
           </div>
 
           {/* 右カラム */}
           <div className="space-y-4">
             {/* 射撃場リンク */}
-            <section className="border-4 border-cyan-400 bg-cyan-50 transition-transform hover:scale-105">
+            <section className="border-4 border-cyan-400 bg-cyan-50 hover:bg-yellow-50">
               <Link href="/shooting-range" className="block">
                 <h2
                   className="bg-gradient-to-r from-cyan-400 to-cyan-600 px-3 py-1 font-bold text-white"
                   style={{ fontFamily: 'Comic Sans MS, cursive' }}
                 >
-                  🎯 神奈川県の射撃場案内 🎯
+                  ☆神奈川県の射撃場案内
                 </h2>
                 <div className="p-2">
                   <Image
@@ -217,7 +218,7 @@ export default function HomePage() {
                     sizes="(max-width: 768px) 280px, 300px"
                     className="mx-auto border-2 border-white shadow"
                   />
-                  <p className="mt-2 text-center text-sm">▶ クリックして詳細を見る ◀</p>
+                  <p className="mt-2 text-center text-sm">↑ ここをクリックすると射撃場のご案内へ飛びます</p>
                 </div>
               </Link>
             </section>
@@ -228,7 +229,7 @@ export default function HomePage() {
                 className="bg-gradient-to-r from-lime-400 to-lime-600 px-3 py-1 font-bold text-white"
                 style={{ fontFamily: 'Comic Sans MS, cursive' }}
               >
-                📅 射撃場・競技会予定表 📅
+                ☆射撃場・競技会予定表
               </h2>
               <div className="bg-white p-2">
                 <GoogleCalendar />
@@ -239,33 +240,37 @@ export default function HomePage() {
 
         {/* フッター */}
         <div className="mt-8 border-t-4 border-double border-purple-400 pt-4 text-center">
-          <div className="mb-2 flex justify-center gap-2">
-            <span className="animate-pulse">💫</span>
-            <span className="animate-bounce">⭐</span>
-            <span className="animate-pulse">💫</span>
-          </div>
+          <p className="mb-2 text-pink-500" aria-hidden="true">
+            {decorativeLine}
+          </p>
           <p style={{ fontFamily: 'Comic Sans MS, cursive' }} className="text-purple-700">
             ～ご意見・ご感想お待ちしています～
           </p>
           <p className="mt-1 text-sm">
-            📧{' '}
+            Mail：
             <a href="mailto:yokosukarifle@gmail.com" className="text-blue-600 underline hover:text-red-600">
               yokosukarifle@gmail.com
             </a>
           </p>
           <p className="mt-2 text-xs text-gray-600">Since 1957 / Last Update: 2026.11.07</p>
-          <div className="mt-2 inline-block border border-gray-400 bg-white px-3 py-1 text-xs">
-            <span>あなたは</span>
-            <span className="mx-1 font-mono font-bold text-red-600">000,000</span>
-            <span>人目の訪問者です！</span>
-          </div>
-          <div className="mt-4 flex justify-center gap-1">
-            <span className="text-lg">🌸</span>
-            <span className="text-lg">🌺</span>
-            <span className="text-lg">🌷</span>
-            <span className="text-lg">🌻</span>
-            <span className="text-lg">🌼</span>
-          </div>
+          {/* アクセスカウンター（飾り。数は数えていないので読み上げない） */}
+          <p
+            className="mt-2 inline-flex items-center gap-1 border border-gray-400 bg-white px-3 py-1 text-xs"
+            aria-hidden="true"
+          >
+            あなたは
+            <span className="inline-flex gap-px border border-gray-500 bg-black p-px">
+              {counterDigits.split('').map((digit, index) => (
+                <span key={index} className="bg-gray-900 px-0.5 font-mono font-bold text-lime-400">
+                  {digit}
+                </span>
+              ))}
+            </span>
+            人目の訪問者です！
+          </p>
+          <p className="mt-4 text-pink-400" aria-hidden="true">
+            ✿❀✿❀✿
+          </p>
         </div>
       </div>
     </div>
