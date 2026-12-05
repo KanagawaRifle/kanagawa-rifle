@@ -72,6 +72,19 @@
   color: #2563eb;
 }
 
+/* 前後の月の日付。FullCalendar は文字を薄くするが、それでは読めないので背景で区別する */
+.wrapper :global(.fc-day-other) {
+  background: #fafaf9; /* stone-50 */
+}
+
+.wrapper :global(.fc-day-other .fc-daygrid-day-top) {
+  opacity: 1;
+}
+
+.wrapper :global(.fc-day-other .fc-daygrid-day-number) {
+  color: #57534e; /* stone-600 */
+}
+
 .wrapper :global(.fc-daygrid-day.fc-day-today) {
   background: #f2f6f3 !important; /* range-50 */
 }

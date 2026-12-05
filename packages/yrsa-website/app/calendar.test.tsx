@@ -87,6 +87,14 @@ describe('shooting range calendar on narrow screens', () => {
   });
 });
 
+describe('shooting range calendar toolbar', () => {
+  it('labels the month buttons with words instead of unnamed arrow icons', () => {
+    render(<ModernCalendar />);
+    expect(state.options.buttonIcons).toBe(false);
+    expect(state.options.buttonText).toMatchObject({ prev: '前の月', next: '次の月' });
+  });
+});
+
 describe('shooting range calendar loading', () => {
   it('reserves space with a status message until the calendar arrives', async () => {
     render(<LazyModernCalendar />);

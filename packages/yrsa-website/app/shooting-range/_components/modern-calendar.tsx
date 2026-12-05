@@ -93,6 +93,9 @@ export function ModernCalendar() {
           right: 'dayGridMonth,listMonth',
         }}
         views={{ listMonth: { buttonText: 'リスト' } }}
+        // 矢印アイコンは名前のない画像として読み上げられるので、文字のボタンにする
+        buttonIcons={false}
+        buttonText={{ prev: '前の月', next: '次の月' }}
         height="auto"
         contentHeight="auto"
         aspectRatio={1.5}
