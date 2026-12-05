@@ -40,18 +40,8 @@ export function RangeHeader({ current, eyebrow, photo }: RangeHeaderProps) {
   const isOverview = current === 'overview';
   return (
     <>
-      {/* 狭い画面では上下の余白を詰め、施設トップの「本日の利用案内」を最初の画面に入れる */}
-      <div className="container mx-auto max-w-4xl px-4 py-2 sm:py-3">
-        {/* 上のヘッダーとメニューは協会のサイト全体のもの。射撃場の外へ戻る先を「協会トップ」と書き、射撃場のページ切り替えと区別する */}
-        <Breadcrumb
-          homeLabel="協会トップ"
-          items={isOverview ? [] : [{ name: '射撃場', href: rangePages.overview.href }]}
-          current={isOverview ? '射撃場' : rangePages[current].heading}
-        />
-      </div>
-
       <nav aria-label="射撃場のページ" className="bg-range-900 sticky top-0 z-30 border-b border-white/15 text-white">
-        {/* 協会のメニュー（上の色付きのボタン）と見分けられるよう、広い画面では射撃場のページ切り替えだと書き添える */}
+        {/* 広い画面では、射撃場のページ切り替えだと書き添える */}
         <div className="container mx-auto flex max-w-4xl items-stretch sm:px-4">
           <p
             aria-hidden="true"
@@ -98,13 +88,24 @@ export function RangeHeader({ current, eyebrow, photo }: RangeHeaderProps) {
         )}
         <div
           className={cn(
-            // 狭い画面では帯を低くし、施設名のすぐ下の「本日の利用案内」を最初の画面に入れる
-            'container mx-auto max-w-4xl px-4 py-3 [word-break:auto-phrase] sm:pt-9 sm:pb-10',
-            photo && 'md:flex md:min-h-60 md:items-center md:py-10',
+            // 帯は施設名が読める高さに留め、施設名のすぐ下の「本日の利用案内」を最初の画面に入れる（広い画面でも）
+            'container mx-auto max-w-4xl px-4 py-3 [word-break:auto-phrase] sm:pt-6 sm:pb-7',
+            photo && 'md:flex md:min-h-48 md:items-center md:py-7',
           )}
         >
           {/* 写真のある帯では、文字を左半分に収める（写真の始まる画面の中央で止める） */}
           <div className={cn(photo && 'md:w-1/2 md:pr-8')}>
+            {/*
+              パンくずは帯の中、見出しの上に置く。射撃場の外へ戻る先を「協会トップ」と書き、射撃場のページ切り替えと区別する。
+              上の白い帯の協会名と同じ行き先
+            */}
+            <Breadcrumb
+              homeLabel="協会トップ"
+              items={isOverview ? [] : [{ name: '射撃場', href: rangePages.overview.href }]}
+              current={isOverview ? '射撃場' : rangePages[current].heading}
+              tone="inverse"
+              className="mb-1 text-xs sm:mb-3 sm:text-sm"
+            />
             {/* 狭い画面では施設名の上の一行を省き、「本日の利用案内」を最初の画面に入れる */}
             {eyebrow && <p className="text-range-200 text-sm max-sm:sr-only">{eyebrow}</p>}
             <h1

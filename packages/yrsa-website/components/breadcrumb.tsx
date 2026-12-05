@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { siteConfig } from '@/lib/config';
+import { cn } from '@/lib/utils';
 
 import { ChevronRightIcon } from './icons';
 
@@ -15,7 +16,23 @@ interface BreadcrumbProps {
   current: string;
   /** サイトのトップの呼び名（既定は「ホーム」） */
   homeLabel?: string;
+  /** 色。inverse は濃い色の帯の上に置くとき（射撃場のページの見出しの帯） */
+  tone?: 'default' | 'inverse';
+  className?: string;
 }
+
+const toneClasses = {
+  default: {
+    link: 'text-blue-600 hover:text-blue-800 hover:underline',
+    separator: 'text-gray-400',
+    current: 'text-gray-600',
+  },
+  inverse: {
+    link: 'text-white underline underline-offset-2 hover:no-underline focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none',
+    separator: 'text-white/70',
+    current: 'text-white/90',
+  },
+} as const;
 
 /**
  * パンくずリストコンポーネント（JSON-LD構造化データ付き）
@@ -28,7 +45,8 @@ interface BreadcrumbProps {
  *   current="月例会"
  * />
  */
-export function Breadcrumb({ items, current, homeLabel = 'ホーム' }: BreadcrumbProps) {
+export function Breadcrumb({ items, current, homeLabel = 'ホーム', tone = 'default', className }: BreadcrumbProps) {
+  const colors = toneClasses[tone];
   const allItems = [{ name: homeLabel, href: '/' }, ...items];
 
   // JSON-LD BreadcrumbList スキーマ
@@ -56,18 +74,18 @@ export function Breadcrumb({ items, current, homeLabel = 'ホーム' }: Breadcru
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
 
       {/* 視覚的なパンくずリスト */}
-      <nav aria-label="パンくずリスト" className="text-sm">
+      <nav aria-label="パンくずリスト" className={cn('text-sm', className)}>
         <ol className="flex flex-wrap items-center gap-1">
           {allItems.map((item) => (
             <li key={item.href} className="flex items-center">
-              <Link href={item.href} className="text-blue-600 hover:text-blue-800 hover:underline">
+              <Link href={item.href} className={colors.link}>
                 {item.name}
               </Link>
-              <ChevronRightIcon className="mx-1 h-4 w-4 text-gray-400" />
+              <ChevronRightIcon className={cn('mx-1 h-4 w-4', colors.separator)} />
             </li>
           ))}
           <li>
-            <span className="text-gray-600" aria-current="page">
+            <span className={colors.current} aria-current="page">
               {current}
             </span>
           </li>

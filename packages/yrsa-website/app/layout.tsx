@@ -2,9 +2,13 @@ import type { Metadata } from 'next';
 
 import './globals.css';
 import { Header, Footer, GoogleAnalytics } from '@/components';
+import { SiteChrome } from '@/components/site-chrome';
 import { siteConfig } from '@/lib/config';
 import { feedUrl } from '@/lib/metadata';
 import { shootingRangePlaceSchema } from '@/lib/shooting-range';
+
+import { RangeSiteFooter } from './shooting-range/_components/range-site-footer';
+import { RangeSiteHeader } from './shooting-range/_components/range-site-header';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.baseUrl),
@@ -150,9 +154,10 @@ export default function RootLayout({
         >
           メインコンテンツへスキップ
         </a>
-        <Header />
+        {/* 射撃場のページだけ、施設案内のデザインのヘッダー・フッターにする */}
+        <SiteChrome site={<Header />} range={<RangeSiteHeader />} />
         <main id="main-content">{children}</main>
-        <Footer />
+        <SiteChrome site={<Footer />} range={<RangeSiteFooter />} />
       </body>
     </html>
   );
