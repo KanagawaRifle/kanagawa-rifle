@@ -1,127 +1,101 @@
 /*
- * CERN-style Retro Theme (1990)
- * "2025年の技術で実装された、1990年のWebサイト"
+ * 協会紹介のページ（/about）の見た目
+ *
+ * CERN の最初の Web ページ（info.cern.ch）を、1993年の NCSA Mosaic for X 2.0 で開いたときの見え方にする。
+ * 値は Mosaic 2.0 の X リソースの既定値による（https://stuff.mit.edu/afs/sipb/project/www/doc/Mosaic-2.4/resources.html）。
+ * - 背景: grey80（#ccc）。activeAnchorBG の説明に「アプリケーションの背景と同じ色」とある
+ * - 文書ウィンドウの幅: defaultWidth の 620px。他のページと同じく中央に置く（cern-background.tsx）
+ * - 書体: 本文 Times 17px、見出し Times 太字 24・18・17・14・12・10px、address は Times 斜体 17px、pre は Courier 14px
+ * - リンク: 未訪問 blue3（#0000cd）、訪問済み violetred4（#8b2252）、押している間は赤（red）。下線は1本
+ * - 段落の間: 行の高さの 90%（percentVerticalSpace）
+ * Mosaic の書体はすべて欧文（iso8859-1）なので、日本語は当時の Windows の ＭＳ 明朝・ＭＳ ゴシックを先に置いて近づける。
+ * 訪問済みのリンクの点線の下線は、:visited で線の形を変えられない（ブラウザが閲覧履歴を守るため）ので再現しない。
  */
 
 .cern-page {
   min-height: 100vh;
   font-family:
-    'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', 'Noto Serif JP', 'Yu Mincho', 'Hiragino Mincho ProN',
-    'P052', serif;
-  font-size: 16px;
-  line-height: 1.4;
+    'Times New Roman', times, 'MS Mincho', 'ＭＳ 明朝', 'Hiragino Mincho ProN', 'Noto Serif JP', 'Noto Serif CJK JP',
+    serif;
+  font-size: 17px;
+  line-height: 1.25;
   color: #000;
-  background: #c0c0c0;
+  background: #ccc;
+
+  /* ビットマップ書体の時代に近づけ、文字のなめらか処理を止める（macOS だけ効く） */
+  -webkit-font-smoothing: none;
 }
 
 .cern-page a {
-  color: #00b; /* Improved contrast ratio (4.7:1 on #c0c0c0) */
-  text-decoration: underline;
+  color: #0000cd;
+  text-decoration: underline 1px;
+  text-underline-offset: 2px;
 }
 
 .cern-page a:visited {
-  color: #4a0e78; /* Improved contrast ratio (5.2:1 on #c0c0c0) */
+  color: #8b2252;
 }
 
-.cern-page a:hover,
 .cern-page a:active {
-  color: #e00;
+  color: #f00;
+}
+
+/* 段落・見出し・一覧の間は、行の高さ（1.25em）の 90% */
+.cern-page p,
+.cern-page ul,
+.cern-page dl,
+.cern-page pre,
+.cern-page figure,
+.cern-page address,
+.cern-page h1,
+.cern-page h2,
+.cern-page h3 {
+  margin: 1.125rem 0;
+}
+
+.cern-page h1,
+.cern-page h2,
+.cern-page h3 {
+  font-weight: bold;
+  line-height: 1.25;
 }
 
 .cern-page h1 {
-  margin: 0.67em 0;
-  font-size: 2em;
-  font-weight: bold;
+  font-size: 24px;
 }
 
 .cern-page h2 {
-  margin: 0.83em 0;
-  font-size: 1.5em;
-  font-weight: bold;
+  font-size: 18px;
 }
 
 .cern-page h3 {
-  margin: 1em 0;
-  font-size: 1.17em;
-  font-weight: bold;
+  font-size: 17px;
 }
 
-.cern-page h4 {
-  margin: 1.33em 0;
-  font-size: 1em;
-  font-weight: bold;
-}
-
-.cern-page p {
-  margin: 1em 0;
-}
-
+/* 罫線は、灰色の地にくぼんで見える線 */
 .cern-page hr {
-  margin: 1em 0;
-  border: none;
-  border-top: 1px solid #000;
-}
-
-.cern-page ul,
-.cern-page ol {
-  padding-left: 40px;
-  margin: 1em 0;
+  margin: 0.5em 0;
+  border-color: #808080 #fff #fff #808080;
+  border-style: solid;
+  border-width: 1px;
 }
 
 .cern-page ul {
+  padding-left: 40px;
   list-style: disc;
 }
 
-.cern-page ol {
-  list-style: decimal;
-}
-
-.cern-page li {
-  margin: 0.5em 0;
-}
-
-.cern-page dl {
-  margin: 1em 0;
-}
-
-.cern-page dt {
-  margin-top: 1em;
-  font-weight: bold;
-}
-
 .cern-page dd {
-  margin-top: 0.5em;
-  margin-left: 2em;
+  margin-left: 40px;
 }
 
-.cern-page table {
-  margin: 1em 0;
-  border-collapse: collapse;
-}
-
-.cern-page th,
-.cern-page td {
-  padding: 4px 8px;
-  border: 1px solid #000;
-}
-
-.cern-page th {
-  color: #fff;
-  background: #808080;
+/* Mosaic 2.0 には表が無かったので、桁をそろえた文字（pre）で表す */
+.cern-page pre {
+  font-family: 'Courier New', courier, 'MS Gothic', 'ＭＳ ゴシック', Osaka-Mono, 'Noto Sans Mono CJK JP', monospace;
+  font-size: 14px;
+  line-height: 1.25;
 }
 
 .cern-page address {
-  margin: 1em 0;
   font-style: italic;
-}
-
-.cern-page nav ul {
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.cern-page nav li {
-  display: inline;
-  margin: 0;
 }

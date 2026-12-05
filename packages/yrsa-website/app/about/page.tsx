@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
+import { Fragment } from 'react';
 
-import rifleShootingImage from '@/app/_assets/rifle-shooting.jpg';
 import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
+import rangeEntranceImage from './_assets/range-entrance.gif';
 import { CernBackground } from './_components';
 
 export const metadata: Metadata = {
@@ -47,49 +48,85 @@ const boardMembers = [
   { role: '会計', name: '辻 薫' },
 ];
 
+/** 射撃場のスタッフの紹介。写真は旧サイトから移せていないため、文だけを載せる */
+const staffProfiles = [
+  '神奈川県射撃協会会長他、胸にたくさんのバッヂをつけています。射撃界では「暴れん坊」と呼ばれているらしいが神経細やかな方です。前から見るとカウボーイ、後ろからみると江戸時代のちょんまげ風なヘアスタイルをした個性豊かな方です。狩猟時期になると猪や鹿などを捕獲し、自宅には数え切れないほどの銃があるとか?',
+  '頭の切れがバツグンで実績のある監督さんです。小さなお子さんからお年寄りの方まで、多くの人に愛されているただ一人の女性指導員です。ただいま彼氏募集中です。（もの凄く面食いなので、自信のある方アタックしてみたら？）',
+  '髪の長さが1ｍ以上もある長身のお兄さんです。いつもＰＣ画面に向かって作業をしていますが、話しかけると話好きの真面目な方です。こちらも独身ですので、どなたか紹介してあげて～（面食いではないと思います）',
+  '高齢ですが、とても70歳代とは思えぬ筋肉マンです。射撃場には手作りの懸垂があります。親切丁寧に教えてくださいます。女性には特に優しいですよ。撃った鳥をミンチにして作ったつくねはとても美味しいですよ。',
+];
+
+/** 先頭の文字だけの案内（当時のページによくあった形） */
+const sitePages = [
+  { href: '/', label: 'Home' },
+  { href: '/shooting-range', label: '射撃場' },
+  { href: '/competitions', label: '競技会' },
+  { href: '/projects', label: '年間予定' },
+  { href: '/links', label: 'リンク' },
+];
+
+/**
+ * 役員一覧の役職の欄の幅（全角の文字数）。表の無かった頃のように、全角の空白で桁をそろえる。
+ * 区切りの線も全角の「－」にする（罫線の「─」は欧文の等幅書体だと半角の幅で描かれ、桁がずれる）
+ */
+const roleWidth = Math.max(...boardMembers.map((member) => member.role.length));
+const padRole = (role: string) => role + '　'.repeat(roleWidth - role.length + 1);
+
+const externalNote = <span className="sr-only">（外部サイト、新しいタブで開きます）</span>;
+
 export default function AboutPage() {
   return (
     <CernBackground>
-      <header>
-        <nav>
-          <ul>
-            <li>
-              <Link href="/">Home</Link>
-            </li>
-            {' | '}
-            <li>
-              <Link href="/shooting-range">射撃場</Link>
-            </li>
-            {' | '}
-            <li>
-              <Link href="/competitions">競技会</Link>
-            </li>
-            {' | '}
-            <li>
-              <Link href="/projects">年間予定</Link>
-            </li>
-            {' | '}
-            <li>
-              <Link href="/links">リンク</Link>
-            </li>
-          </ul>
-        </nav>
-      </header>
+      <nav aria-label="サイト内のページ">
+        <p>
+          {sitePages.map((page, index) => (
+            <Fragment key={page.href}>
+              {index > 0 && <span aria-hidden="true"> | </span>}
+              <Link href={page.href}>{page.label}</Link>
+            </Fragment>
+          ))}
+        </p>
+      </nav>
+
+      <hr />
 
       <h1>横須賀市ライフル射撃協会について</h1>
 
       <p>
-        横須賀市ライフル射撃協会は、神奈川県横須賀市を拠点に活動するライフル射撃の競技団体です。
-        競技射撃の普及と発展、および会員の技術向上を目指して活動しています。
+        横須賀市ライフル射撃協会は、神奈川県横須賀市のライフル射撃の競技団体です。1957年（昭和32年）に発足し、いまは
+        <Link href="/shooting-range">くりはま花の国エアライフル射撃場</Link>を拠点に、
+        <Link href="/competitions">競技会</Link>の開催とライフル射撃教室を行っています。
       </p>
 
-      <div style={{ margin: '2em 0' }}>
-        <Image src={rifleShootingImage} alt="横須賀市ライフル射撃協会 - 神奈川県のライフル射撃団体" sizes="320px" />
-      </div>
+      <p>このページには、次のことを載せています。</p>
+
+      <dl>
+        <dt>
+          <a href="#history">協会の沿革</a>
+        </dt>
+        <dd>射撃協会としての発足から、屋内エアライフル射撃場の設置と改修まで</dd>
+        <dt>
+          <a href="#officers">役員一覧</a>
+        </dt>
+        <dd>会長・理事長ほか{boardMembers.length}名</dd>
+        <dt>
+          <a href="#staff">射撃場のスタッフ</a>
+        </dt>
+        <dd>射撃場で会えるスタッフの紹介</dd>
+        <dt>
+          <a href="#related">関連リンク</a>
+        </dt>
+        <dd>上部団体と横須賀市スポーツ協会</dd>
+      </dl>
+
+      <figure>
+        <Image src={rangeEntranceImage} alt="くりはま花の国エアライフル射撃場の入口" unoptimized />
+        <figcaption>射撃場の入口（GIF 320×240・37KB）</figcaption>
+      </figure>
 
       <hr />
 
-      <h2>協会の沿革</h2>
+      <h2 id="history">協会の沿革</h2>
 
       <h3>1. 創立の経緯</h3>
 
@@ -102,7 +139,7 @@ export default function AboutPage() {
         当時、中央競技団体としてはすでに「
         <a href="http://www.riflesports.jp/" target="_blank" rel="noopener noreferrer">
           日本ライフル射撃協会
-          <span className="sr-only">（外部サイト、新しいタブで開きます）</span>
+          {externalNote}
         </a>
         」および「日本クレー射撃協会」が設立されていたが、本市においては市内の諸猟友会を中心に構成され、
         会長には大久保吉雄氏が就任し、理事・役員には射撃競技経験者および猟友会関係者の中から選出された。
@@ -119,7 +156,7 @@ export default function AboutPage() {
         昭和40年、すでに独立していた上部組織である日本ライフル射撃協会および
         <a href="https://kraofficial.web.fc2.com/" target="_blank" rel="noopener noreferrer">
           神奈川県ライフル射撃協会
-          <span className="sr-only">（外部サイト、新しいタブで開きます）</span>
+          {externalNote}
         </a>
         に倣い、「横須賀市ライフル射撃協会」として独立・発足した。
       </p>
@@ -164,121 +201,45 @@ export default function AboutPage() {
 
       <hr />
 
-      <h2>役員一覧</h2>
+      <h2 id="officers">役員一覧</h2>
 
-      <table>
-        <thead>
-          <tr>
-            <th>役職</th>
-            <th>氏名</th>
-          </tr>
-        </thead>
-        <tbody>
-          {boardMembers.map((member, idx) => (
-            <tr key={idx}>
-              <td>{member.role}</td>
-              <td>{member.name}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <pre>
+        {padRole('役職')}氏名{'\n'}
+        <span aria-hidden="true">{`${'－'.repeat(roleWidth)}　${'－'.repeat(6)}`}</span>
+        {boardMembers.map((member) => `\n${padRole(member.role)}${member.name}`).join('')}
+      </pre>
 
       <hr />
 
-      <h2>射撃場のスタッフ</h2>
+      <h2 id="staff">射撃場のスタッフ</h2>
 
-      <dl>
-        <dt>
-          <Image
-            src="/images/DSCF002211.jpg"
-            width={150}
-            height={112}
-            sizes="150px"
-            loading="lazy"
-            alt="神奈川県射撃協会会長のプロフィール写真"
-            style={{ marginTop: '1em' }}
-          />
-        </dt>
-        <dd>
-          神奈川県射撃協会会長他、胸にたくさんのバッヂをつけています。
-          射撃界では「暴れん坊」と呼ばれているらしいが神経細やかな方です。
-          前から見るとカウボーイ、後ろからみると江戸時代のちょんまげ風なヘアスタイルをした個性豊かな方です。
-          狩猟時期になると猪や鹿などを捕獲し、自宅には数え切れないほどの銃があるとか?
-        </dd>
-
-        <dt>
-          <Image
-            src="/images/DSCF00241.jpg"
-            width={150}
-            height={112}
-            sizes="150px"
-            loading="lazy"
-            alt="女性指導員のプロフィール写真"
-            style={{ marginTop: '1em' }}
-          />
-        </dt>
-        <dd>
-          頭の切れがバツグンで実績のある監督さんです。
-          小さなお子さんからお年寄りの方まで、多くの人に愛されているただ一人の女性指導員です。
-          ただいま彼氏募集中です。（もの凄く面食いなので、自信のある方アタックしてみたら？）
-        </dd>
-
-        <dt>
-          <Image
-            src="/images/DSCF00201.jpg"
-            width={150}
-            height={112}
-            sizes="150px"
-            loading="lazy"
-            alt="スタッフのプロフィール写真"
-            style={{ marginTop: '1em' }}
-          />
-        </dt>
-        <dd>
-          髪の長さが1ｍ以上もある長身のお兄さんです。
-          いつもＰＣ画面に向かって作業をしていますが、話しかけると話好きの真面目な方です。
-          こちらも独身ですので、どなたか紹介してあげて～（面食いではないと思います）
-        </dd>
-
-        <dt>
-          <Image
-            src="/images/DSCF00181.jpg"
-            width={150}
-            height={112}
-            sizes="150px"
-            loading="lazy"
-            alt="ベテランスタッフのプロフィール写真"
-            style={{ marginTop: '1em' }}
-          />
-        </dt>
-        <dd>
-          高齢ですが、とても70歳代とは思えぬ筋肉マンです。 射撃場には手作りの懸垂があります。
-          親切丁寧に教えてくださいます。女性には特に優しいですよ。
-          撃った鳥をミンチにして作ったつくねはとても美味しいですよ。
-        </dd>
-      </dl>
+      <ul>
+        {staffProfiles.map((profile) => (
+          <li key={profile.slice(0, 16)}>{profile}</li>
+        ))}
+      </ul>
 
       <hr />
 
-      <h2>関連リンク</h2>
+      <h2 id="related">関連リンク</h2>
 
       <ul>
         <li>
           <a href="http://www.riflesports.jp/" target="_blank" rel="noopener noreferrer">
             日本ライフル射撃協会
-            <span className="sr-only">（外部サイト、新しいタブで開きます）</span>
+            {externalNote}
           </a>
         </li>
         <li>
           <a href="https://kraofficial.web.fc2.com/" target="_blank" rel="noopener noreferrer">
             神奈川県ライフル射撃協会
-            <span className="sr-only">（外部サイト、新しいタブで開きます）</span>
+            {externalNote}
           </a>
         </li>
         <li>
           <a href="http://yokosuka-sports.jp/" target="_blank" rel="noopener noreferrer">
             横須賀市スポーツ協会
-            <span className="sr-only">（外部サイト、新しいタブで開きます）</span>
+            {externalNote}
           </a>
         </li>
       </ul>
