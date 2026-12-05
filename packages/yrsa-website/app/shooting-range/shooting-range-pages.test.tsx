@@ -691,6 +691,26 @@ describe('shooting range competitions page', () => {
     );
   });
 
+  it('gives the same ways to apply and addresses as the details of each competition', () => {
+    render(<CompetitionsPage />);
+    const table = within(screen.getByRole('region', { name: '申込方法・資料' })).getAllByRole('table')[0]!;
+    const rankList = within(table).getByRole('row', { name: /冬季ランクリスト/ });
+    // 令和8年度の要項は申込フォーム・メール・FAX だけを挙げる。電話番号を申込先に並べない
+    expect(rankList).toHaveTextContent('申込フォーム・メール・FAX');
+    expect(rankList).toHaveTextContent('FAX：046-833-6990');
+    expect(rankList).toHaveTextContent('メール：yokosukarifle@gmail.com');
+    expect(rankList).not.toHaveTextContent('電話：');
+    expect(rankList).toHaveTextContent('電話での申込は受け付けていません');
+    expect(rankList).toHaveTextContent('令和8年度の要項「18. 参加申込」による');
+    expect(within(rankList).getByRole('link', { name: /申込フォーム/ })).toHaveAttribute(
+      'href',
+      'https://forms.gle/E1pTSoqR4feEPApH8',
+    );
+    const monthly = within(table).getByRole('row', { name: /月例会/ });
+    expect(monthly).toHaveTextContent('電話：046-833-6990');
+    expect(within(monthly).getByRole('link', { name: '046-833-6990' })).toHaveAttribute('href', 'tel:046-833-6990');
+  });
+
   it('says which documents of this year are published and which are still to come, instead of a dash', () => {
     render(<CompetitionsPage />);
     const series = screen.getByRole('region', { name: '申込方法・資料' });
