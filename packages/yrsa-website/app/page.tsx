@@ -8,7 +8,6 @@ import { getOpengraphImageUrl } from '@/lib/server';
 import heroImage from './_assets/hero.gif';
 import rifleShootingImage from './_assets/rifle-shooting.jpg';
 import { GoogleCalendar } from './_components';
-import styles from './page.module.css';
 
 export const metadata: Metadata = {
   title: 'ライフル射撃・射撃場なら横須賀市ライフル射撃協会【神奈川県】',
@@ -71,33 +70,6 @@ export default function HomePage() {
 
       {/* メインコンテナ */}
       <div className="mx-auto max-w-4xl p-4">
-        {/* 営業再開のお知らせ */}
-        <section aria-labelledby="closure-notice-title" className="mb-6 border-4 border-red-700 bg-yellow-50 shadow-lg">
-          <h2
-            id="closure-notice-title"
-            className="bg-red-700 px-4 py-3 text-center text-xl font-bold text-white md:text-2xl"
-          >
-            【重要】射撃場営業再開のお知らせ
-          </h2>
-          <div className="space-y-4 p-4 text-center text-red-950 md:p-6">
-            <p className="leading-relaxed">
-              休場していたくりはま花の国エアライフル射撃場は、2026年10月17日（土）から営業を再開いたします。
-            </p>
-            <div className="border-2 border-red-700 bg-white p-3">
-              <p className="font-bold">営業再開日</p>
-              <p className="mt-1 text-2xl font-bold text-red-800 md:text-3xl">
-                <time dateTime="2026-10-17">2026年10月17日（土）</time>
-              </p>
-            </div>
-            <p className="leading-relaxed font-bold">
-              <time dateTime="2026-10-24">10月24日（土）</time>の月例会は、通常通り開催予定です。
-            </p>
-            <p className="text-sm leading-relaxed">
-              休場期間中はご不便をおかけしました。皆さまのご利用をお待ちしております。
-            </p>
-          </div>
-        </section>
-
         {/* ウェルカムヘッダー */}
         <div className="mb-6 border-4 border-double border-purple-600 bg-gradient-to-r from-pink-200 via-yellow-100 to-cyan-200 p-4 text-center shadow-lg">
           <h1
@@ -110,11 +82,9 @@ export default function HomePage() {
             ★☆★ 横須賀市ライフル射撃協会へようこそ ★☆★
           </p>
           <p className="mt-2 text-sm text-purple-700">神奈川県横須賀市のくりはま花の国エアライフル射撃場を拠点に活動</p>
-          <div className="mt-2 flex justify-center gap-1" aria-hidden="true">
-            <span className="inline-block animate-spin">🎯</span>
-            <span className="inline-block animate-bounce">🔫</span>
-            <span className="inline-block animate-spin">🎯</span>
-          </div>
+          <p className="mt-2 text-pink-500" aria-hidden="true">
+            ﾟ+｡:.ﾟヽ(*´∀`)ﾉﾟ.:｡+ﾟ
+          </p>
         </div>
 
         {/* Hero Banner */}
@@ -127,163 +97,6 @@ export default function HomePage() {
             priority
           />
         </div>
-
-        {/* マーキー */}
-        <div className="mb-6 overflow-hidden border-2 border-red-400 bg-yellow-100 py-2">
-          <div className={`whitespace-nowrap ${styles.marquee}`}>
-            <span className="mx-4 text-red-600" style={{ fontFamily: 'Comic Sans MS, cursive' }}>
-              📢 重要：くりはま花の国エアライフル射撃場は、2026年10月17日（土）から営業を再開いたします。 📢
-            </span>
-          </div>
-        </div>
-
-        {/* 三県大口径古敷谷大会のご案内 */}
-        <section
-          aria-labelledby="competition-notice-title"
-          className="mb-6 border-4 border-orange-600 bg-orange-50 shadow-lg"
-        >
-          <h2
-            id="competition-notice-title"
-            className="bg-orange-700 px-4 py-2 text-center text-lg font-bold text-white md:text-xl"
-          >
-            三県大口径古敷谷大会のご案内
-          </h2>
-          <div className="space-y-3 p-4 text-sm leading-relaxed text-gray-900 md:p-6">
-            <p>各位</p>
-            <p>お世話になっております。</p>
-            <p>
-              <time dateTime="2026-12-12">令和8年12月12日（土）</time>
-              に、千葉県射撃場にて「三県大口径古敷谷大会」が開催されます。
-            </p>
-            <p>
-              参加を希望される方は、
-              <strong className="text-red-800">
-                <time dateTime="2026-12-02">12月2日（水）</time>まで
-              </strong>
-              にメールにてお知らせください。
-            </p>
-            <p>皆様のご参加をお待ちしております。</p>
-            <h3 className="border-b-2 border-orange-600 pt-2 font-bold">大会概要</h3>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-              <dt className="font-bold">日時</dt>
-              <dd>
-                <time dateTime="2026-12-12T08:00:00+09:00">令和8年12月12日（土）午前8時集合</time>
-              </dd>
-              <dt className="font-bold">会場</dt>
-              <dd>千葉県射撃場（千葉県市原市古敷谷2620）</dd>
-              <dt className="font-bold">種目</dt>
-              <dd>P40、ベンチレスト40、クラウンマッチ</dd>
-              <dt className="font-bold">参加費</dt>
-              <dd>6,000円（弁当・参加賞付き）</dd>
-              <dt className="font-bold">申込締切</dt>
-              <dd className="font-bold text-red-800">
-                <time dateTime="2026-12-02">令和8年12月2日（水）</time>
-              </dd>
-              <dt className="font-bold">申込先</dt>
-              <dd className="min-w-0 break-words">
-                横須賀市ライフル射撃協会
-                <br />
-                <a href="mailto:yokosukarifle@gmail.com" className="text-blue-600 underline hover:text-red-600">
-                  yokosukarifle@gmail.com
-                </a>
-              </dd>
-            </dl>
-            <p>よろしくお願いいたします。</p>
-          </div>
-        </section>
-
-        {/* 故 岡田榮三元会長をしのぶ会のご案内 */}
-        <section
-          aria-labelledby="memorial-gathering-notice-title"
-          className="mb-6 border-4 border-gray-600 bg-white shadow-lg"
-        >
-          <h2
-            id="memorial-gathering-notice-title"
-            className="bg-gray-700 px-4 py-2 text-center text-lg font-bold text-white md:text-xl"
-          >
-            故 岡田榮三元会長をしのぶ会のご案内
-          </h2>
-          <div className="space-y-3 p-4 text-sm leading-relaxed text-gray-900 md:p-6">
-            <p className="text-right">令和8年10月31日</p>
-            <p>関係者各位</p>
-            <p className="text-right">
-              発起人代表
-              <br />
-              群馬県ライフル射撃協会 有志一同
-              <br />
-              神奈川県ライフル射撃協会 廣田眞作
-            </p>
-            <p>謹啓 秋冷の候、皆様におかれましてはご健勝のことと拝察申し上げます。</p>
-            <p className="indent-4">
-              さて、群馬県ライフル射撃協会会長として長年にわたりご尽力され、関東ブロックをはじめライフル射撃競技の発展に多大なご貢献をされた岡田榮三様が、令和8年5月31日、73歳でご逝去されました。
-            </p>
-            <p className="indent-4">
-              ご葬儀はご家族のご意向により、会員の皆様にはご参列いただく機会がございませんでした。つきましては、故
-              岡田榮三元会長をしのび、そのご功績に感謝するとともに、皆様と故人の思い出を語り合う会を下記のとおり開催いたします。
-            </p>
-            <p className="indent-4">ご多用のところ恐縮ではございますが、ご出席賜りますようお願い申し上げます。</p>
-            <p className="indent-4">
-              なお、お食事および献花の準備の都合上、ご出席の際は必ず事前にお申し込みくださいますようお願いいたします。
-            </p>
-            <p className="text-right">謹白</p>
-            <p className="text-center font-bold">記</p>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-              <dt className="font-bold">日時</dt>
-              <dd>
-                <time dateTime="2026-12-06">令和8年12月6日（日）</time> 午前11時から
-              </dd>
-              <dt className="font-bold">会場</dt>
-              <dd>群馬県ライフル射撃場</dd>
-              <dt className="font-bold">所在地</dt>
-              <dd>〒370-3505 群馬県北群馬郡榛東村大字上野原字吾妻山2番17</dd>
-              <dt className="font-bold">会費</dt>
-              <dd>5,000円</dd>
-              <dt className="font-bold">申込締切</dt>
-              <dd>
-                <time dateTime="2026-11-20">令和8年11月20日（金）</time>
-              </dd>
-              <dt className="font-bold">申込先</dt>
-              <dd>
-                神奈川県ライフル射撃協会・横須賀市ライフル射撃協会
-                <br />
-                E-mail：
-                <a href="mailto:yokosukarifle@gmail.com" className="text-blue-600 underline hover:text-red-600">
-                  yokosukarifle@gmail.com
-                </a>
-                <br />
-                TEL／FAX：046-833-6990
-              </dd>
-            </dl>
-            <h3 className="border-b-2 border-gray-600 pt-2 font-bold">会費振込先</h3>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <h4 className="font-bold">ゆうちょ銀行からお振り込みの場合</h4>
-                <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-1">
-                  <dt>記号：</dt>
-                  <dd>10280</dd>
-                  <dt>番号：</dt>
-                  <dd>79647111</dd>
-                  <dt>口座名義：</dt>
-                  <dd>特定非営利活動法人 神奈川県ライフル射撃協会</dd>
-                </dl>
-              </div>
-              <div>
-                <h4 className="font-bold">他の金融機関からお振り込みの場合</h4>
-                <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-1">
-                  <dt>銀行名：</dt>
-                  <dd>ゆうちょ銀行</dd>
-                  <dt>店名：</dt>
-                  <dd>〇二八店（ゼロニハチ店）</dd>
-                  <dt>口座番号：</dt>
-                  <dd>7964711</dd>
-                  <dt>口座名義：</dt>
-                  <dd>トクヒ）カナガワケンライフルシヤゲキキョウカイ</dd>
-                </dl>
-              </div>
-            </div>
-            <p className="text-right">以上</p>
-          </div>
-        </section>
 
         {/* 2カラムレイアウト */}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -370,42 +183,6 @@ export default function HomePage() {
                     横須賀市在住・在学の小学5年生～中学1年生の方は補助が出ますので別途お問い合わせください。
                   </dd>
                 </dl>
-              </div>
-            </section>
-
-            {/* 三県大口径長瀞大会 */}
-            <section className="border-4 border-orange-400 bg-orange-50">
-              <h2
-                className="bg-gradient-to-r from-orange-400 to-orange-600 px-3 py-1 font-bold text-white"
-                style={{ fontFamily: 'Comic Sans MS, cursive' }}
-              >
-                🔫 三県大口径長瀞大会のご案内 🔫
-              </h2>
-              <div className="p-3 text-sm">
-                <ul className="space-y-1">
-                  <li>
-                    <span className="font-bold">日時：</span>令和８年９月５日 (土) 午前８時集合
-                  </li>
-                  <li>
-                    <span className="font-bold">会場：</span>埼玉県長瀞総合射撃場（0494-66-1111）
-                  </li>
-                  <li>
-                    <span className="font-bold">種目：</span>60発伏射・40発ベンチレスト・クラウンマッチ
-                  </li>
-                  <li>
-                    <span className="font-bold">参加費：</span>
-                    60発伏射：7,500円・40発ベンチレスト：7,000円・クラウンマッチ：7,000円
-                  </li>
-                  <li>
-                    <span className="font-bold">その他：</span>弁当・参加賞付き
-                  </li>
-                  <li>
-                    <span className="font-bold">申込先：</span>横須賀市ライフル射撃協会 (yokosukarifle@gmail.com)
-                  </li>
-                  <li>
-                    <span className="font-bold">申込締切：</span>8月26日 (水)
-                  </li>
-                </ul>
               </div>
             </section>
 
