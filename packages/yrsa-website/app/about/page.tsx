@@ -3,15 +3,18 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import rifleShootingImage from '@/app/_assets/rifle-shooting.jpg';
+import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import { CernBackground } from './_components';
 
 export const metadata: Metadata = {
-  title: '協会案内 | 横須賀市ライフル射撃協会【神奈川県】',
+  // テンプレートのサイト名を付けず、この文言をそのまま使う
+  title: { absolute: '協会案内 | 横須賀市ライフル射撃協会【神奈川県】' },
   description:
     '神奈川県横須賀市のライフル射撃団体。1957年創立。くりはま花の国エアライフル射撃場を拠点に活動。競技射撃の普及と技術向上を目指す。',
   keywords: ['ライフル射撃', '射撃協会', '横須賀市', '神奈川県', '射撃団体', 'くりはま花の国'],
+  alternates: pageAlternates('/about'),
   openGraph: {
     images: [
       {

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 
+import { pageAlternates } from '@/lib/metadata';
 import { getRifleClassFiscalYears } from '@/lib/rifle-shooting-class';
 import { getOpengraphImageUrl } from '@/lib/server';
 
@@ -8,8 +9,9 @@ import iconShootingClassImage from '../../_assets/icon-shooting-class.gif';
 import { Win95Window, Win95Button } from '../../_components';
 
 export const metadata: Metadata = {
-  title: 'ライフル射撃教室 大会結果 | 横須賀市ライフル射撃協会',
+  title: 'ライフル射撃教室 大会結果',
   description: 'ライフル射撃教室の大会結果一覧。年度別に結果を閲覧できます。',
+  alternates: pageAlternates('/competitions/rifle-shooting-class/results'),
   openGraph: {
     images: [
       {

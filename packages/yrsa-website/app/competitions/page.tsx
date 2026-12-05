@@ -3,6 +3,7 @@ import type { StaticImageData } from 'next/image';
 import Image from 'next/image';
 import Link from 'next/link';
 
+import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import headerDecorationImage from './_assets/header-decoration.gif';
@@ -17,7 +18,7 @@ import iconYoungStarImage from './_assets/icon-young-star.gif';
 import { Win95Window, Win95Button } from './_components';
 
 export const metadata: Metadata = {
-  title: '競技会・大会 | 横須賀市ライフル射撃協会',
+  title: '競技会・大会',
   description:
     '横須賀市ライフル射撃協会が主催・共催する競技会一覧。月例会（G4）、冬季ランクリスト、大口径射撃大会、狩猟銃射撃大会、ライフル射撃教室など。',
   keywords: [
@@ -32,6 +33,7 @@ export const metadata: Metadata = {
     'ビームライフル',
     'ランクリスト',
   ],
+  alternates: pageAlternates('/competitions'),
   openGraph: {
     title: '競技会・大会',
     description: '月例会、ランクリスト、大口径、狩猟銃、射撃教室など競技会情報。',

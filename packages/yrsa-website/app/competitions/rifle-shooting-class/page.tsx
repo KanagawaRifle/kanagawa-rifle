@@ -2,14 +2,16 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 
 import { Breadcrumb, EventSchema } from '@/components';
+import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import iconShootingClassImage from '../_assets/icon-shooting-class.gif';
 import { Win95Window, Win95Button } from '../_components';
 
 export const metadata: Metadata = {
-  title: 'ライフル射撃教室 | 横須賀市ライフル射撃協会',
+  title: 'ライフル射撃教室',
   description: 'ライフル射撃教室・キッズ大会のご案内。中学2年生まで参加可能。',
+  alternates: pageAlternates('/competitions/rifle-shooting-class'),
   openGraph: {
     images: [
       {

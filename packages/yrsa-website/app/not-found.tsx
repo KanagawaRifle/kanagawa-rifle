@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: 'ページが見つかりません | 横須賀市ライフル射撃協会',
+  title: 'ページが見つかりません',
   description: 'お探しのページは見つかりませんでした。',
 };
 

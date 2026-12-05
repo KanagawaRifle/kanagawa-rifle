@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
 
 import { Breadcrumb, EventSchema } from '@/components';
+import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import { Win95Window, Win95Button } from '../_components';
 
 export const metadata: Metadata = {
-  title: '狩猟銃射撃大会 | 横須賀市ライフル射撃協会',
+  title: '狩猟銃射撃大会',
   description:
     '狩猟銃射撃大会の情報ページ。空気銃狩猟の安全思想の啓発と銃の安全な取り扱いの習熟と、射撃技術の向上を目的としています。',
+  alternates: pageAlternates('/competitions/hunting'),
   openGraph: {
     images: [
       {

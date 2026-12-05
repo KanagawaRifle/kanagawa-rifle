@@ -2,14 +2,16 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 
 import { Breadcrumb, EventSchema } from '@/components';
+import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import iconMonthlyImage from '../_assets/icon-monthly.gif';
 import { Win95Window, Win95Button } from '../_components';
 
 export const metadata: Metadata = {
-  title: '月例会（G4） | 横須賀市ライフル射撃協会',
+  title: '月例会（G4）',
   description: '月例会（G4）の大会要項。くりはま花の国エアライフル射撃場にて毎月開催。',
+  alternates: pageAlternates('/competitions/monthly'),
   openGraph: {
     images: [
       {

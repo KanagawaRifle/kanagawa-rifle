@@ -9,6 +9,7 @@ import {
   formatDateJapanese,
   type ResultRecord,
 } from '@/lib/competitions';
+import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import iconMonthlyImage from '../../../_assets/icon-monthly.gif';
@@ -21,8 +22,9 @@ interface PageProps {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { year } = await params;
   return {
-    title: `${year}年度 月例会（G4）結果 | 横須賀市ライフル射撃協会`,
+    title: `${year}年度 月例会（G4）結果`,
     description: `${year}年度の月例会（G4）大会結果一覧。`,
+    alternates: pageAlternates(`/competitions/monthly/results/${year}`),
     openGraph: {
       images: [
         {

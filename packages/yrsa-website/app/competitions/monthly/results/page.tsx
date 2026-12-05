@@ -2,14 +2,16 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 
 import { getFiscalYears } from '@/lib/competitions';
+import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import iconMonthlyImage from '../../_assets/icon-monthly.gif';
 import { Win95Window, Win95Button, ApiDocsModal } from '../../_components';
 
 export const metadata: Metadata = {
-  title: '月例会（G4）結果 | 横須賀市ライフル射撃協会',
+  title: '月例会（G4）結果',
   description: '月例会（G4）の大会結果一覧。年度別に結果を閲覧できます。',
+  alternates: pageAlternates('/competitions/monthly/results'),
   openGraph: {
     images: [
       {

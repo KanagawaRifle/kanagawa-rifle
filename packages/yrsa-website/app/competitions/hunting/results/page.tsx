@@ -3,13 +3,15 @@ import path from 'path';
 
 import type { Metadata } from 'next';
 
+import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import { Win95Window, Win95Button } from '../../_components';
 
 export const metadata: Metadata = {
-  title: '狩猟銃射撃大会結果 | 横須賀市ライフル射撃協会',
+  title: '狩猟銃射撃大会結果',
   description: '狩猟銃射撃大会の結果一覧。平成25年度〜平成28年度の全結果を掲載。',
+  alternates: pageAlternates('/competitions/hunting/results'),
   openGraph: {
     images: [
       {

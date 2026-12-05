@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { Header, Footer, GoogleAnalytics } from '@/components';
 import { siteConfig } from '@/lib/config';
+import { feedUrl } from '@/lib/metadata';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.baseUrl),
@@ -57,16 +58,14 @@ export const metadata: Metadata = {
       },
     ],
   },
+  // タイトル・説明・画像は指定しない。各ページの OGP（なければタイトルと説明）から Next.js が補う
   twitter: {
     card: 'summary_large_image',
-    title: 'ライフル射撃・射撃場なら横須賀市ライフル射撃協会【神奈川県】',
-    description: '神奈川県のライフル射撃・射撃場なら横須賀市ライフル射撃協会へ。射撃体験・競技会開催中。',
-    images: ['/images/og-cover.jpg'],
   },
+  // canonical はページごとに pageAlternates で指定する。ここで指定すると全ページがトップページを指す
   alternates: {
-    canonical: siteConfig.baseUrl,
     types: {
-      'application/rss+xml': `${siteConfig.baseUrl}/feed.xml`,
+      'application/rss+xml': feedUrl,
     },
   },
 };
