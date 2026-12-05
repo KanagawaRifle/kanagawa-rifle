@@ -49,25 +49,6 @@ html {
   html:has([data-range-action-bar]) {
     scroll-padding-bottom: 5rem;
   }
-
-  /*
-   * 射撃場のページの狭い画面では、協会のヘッダーを低くし、施設名の下の「本日の利用案内」を最初の画面に入れる。
-   * ヘッダーの見た目（色・書体・ボタン）は変えず、キャッチの一行を隠し、メニューを横に流れる1行にする。
-   */
-  html:has([data-range-action-bar]) [data-header-tagline] {
-    display: none;
-  }
-
-  html:has([data-range-action-bar]) [data-header-menu] {
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    padding-block: 0.25rem;
-    overflow-x: auto;
-  }
-
-  html:has([data-range-action-bar]) [data-header-menu] > li {
-    flex-shrink: 0;
-  }
 }
 
 /*
