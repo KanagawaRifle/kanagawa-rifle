@@ -5,8 +5,8 @@ import { infoBody, infoLabel, infoRow } from '../_lib/styles';
 export interface InfoItem {
   /** 項目名（例: お支払い） */
   label: string;
-  /** 短い答え（例: 現金のみ） */
-  answer: string;
+  /** 短い答え（例: 現金のみ）。金額などを途中で折り返さないときは span で囲んで渡す */
+  answer: React.ReactNode;
   children?: React.ReactNode;
 }
 

@@ -39,8 +39,13 @@ import { createRangeMetadata } from '../_lib/metadata';
 import { rangePages } from '../_lib/pages';
 import { inlineLink, noteList, subHeading } from '../_lib/styles';
 
-const title = '料金・営業時間・ビームライフル体験【くりはま花の国エアライフル射撃場】';
-const description = `${shootingRange.name}（神奈川県横須賀市）の料金・営業時間・利用方法。大人1時間${formatYen(hourlyFees[0].resident)}（市内）から、${openingHoursLabel}、${openingHours.closedDay.replace('毎週', '')}休場。予約不要、お支払いは現金のみ。銃の所持許可がなくても${openingHours.beamRifle.eligibility}ならビームライフルで射撃体験ができます。`;
+/**
+ * ビームライフル体験は体験のページ（beam-rifle/page.tsx）の題にあるので、ここの題には入れない（同じ語で2ページが検索結果を取り合わない）
+ *
+ * 料金は市外の料金を先に出す（市内の料金だけを「〜から」と書くと、市外から来る人には実際の額の半分に見える）。
+ */
+const title = '料金・営業時間・利用方法【くりはま花の国エアライフル射撃場】';
+const description = `${shootingRange.name}（神奈川県横須賀市）の料金・営業時間・利用方法。大人1時間${formatYen(hourlyFees[0].nonResident)}（横須賀市内の方は${formatYen(hourlyFees[0].resident)}）、${openingHoursLabel}、${openingHours.closedDay.replace('毎週', '')}休場。予約不要、お支払いは現金のみ。銃の所持許可がなくても${openingHours.beamRifle.eligibility}ならビームライフルで射撃体験ができます。`;
 
 export const metadata = createRangeMetadata({
   path: rangePages.guide.href,
