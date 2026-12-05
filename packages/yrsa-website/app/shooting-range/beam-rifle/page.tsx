@@ -1,7 +1,7 @@
-import { ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 
 import { FAQSchema, type FAQItem } from '@/components';
+import { ExternalLinkIcon } from '@/components/icons';
 import {
   airGunPermit,
   beamRifleExperience,
@@ -300,7 +300,7 @@ function RelatedItem({
       {external ? (
         <a href={href} target="_blank" rel="noopener noreferrer" className={`${textLink} text-sm`}>
           {label}
-          <ExternalLink aria-hidden="true" className="h-4 w-4 shrink-0" />
+          <ExternalLinkIcon className="h-4 w-4 shrink-0" />
           <span className="sr-only">（新しいタブで開きます）</span>
         </a>
       ) : (

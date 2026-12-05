@@ -1,5 +1,4 @@
-import { Navigation, Phone } from 'lucide-react';
-
+import { NavigationIcon, PhoneIcon } from '@/components/icons';
 import { shootingRange, shootingRangeDirectionsUrl } from '@/lib/shooting-range';
 
 const actionClass =
@@ -25,7 +24,7 @@ export function RangeActionBar() {
           href={`tel:${shootingRange.telephone}`}
           className={`${actionClass} border-range-800 text-range-900 border bg-white`}
         >
-          <Phone aria-hidden="true" className="h-4 w-4" />
+          <PhoneIcon className="h-4 w-4" />
           電話する
         </a>
         <a
@@ -34,7 +33,7 @@ export function RangeActionBar() {
           rel="noopener noreferrer"
           className={`${actionClass} bg-range-800 text-white`}
         >
-          <Navigation aria-hidden="true" className="h-4 w-4" />
+          <NavigationIcon className="h-4 w-4" />
           経路を調べる
           <span className="sr-only">（Google マップが新しいタブで開きます）</span>
         </a>

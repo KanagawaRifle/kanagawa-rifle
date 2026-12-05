@@ -35,6 +35,7 @@ YRSA_VALIDATION_BUILD=1 npm run -w @acme/yrsa-website build
 各ページのナビゲーション名と見出しは `app/shooting-range/_lib/pages.ts` で管理しています。
 射撃場ページの色は `app/globals.css` の `--color-range-*`（`bg-range-800` など）で、カレンダーの CSS も同じ色に揃えています。濃い緑の上で目印にする金色（`--color-range-gold`）は、表示中のページの下線と体験の案内のボタンにだけ使います。
 書体は `--font-range`（`font-range`）で、端末の日本語書体だけを使います。
+lucide-react 1.x のアイコンは `"use client"` のコンポーネントで、サーバーコンポーネントで使ってもブラウザにコードが送られます。射撃場のページと、全ページに出るヘッダー・フッター・パンくずでは、同じ形の SVG を `components/icons.tsx` から使ってください。
 
 射撃場のページは、施設概要（`/shooting-range`）、利用案内・料金（`/guide`）、ビームライフル射撃体験（`/beam-rifle`）、アクセス（`/access`）の4つです。
 ビームライフル体験の質問は体験のページに、それ以外の質問は利用案内のページに載せ、同じ質問を2ページに載せないでください。
@@ -53,6 +54,7 @@ YRSA_VALIDATION_BUILD=1 npm run -w @acme/yrsa-website build
 構造化データの祝日・年末年始の営業時間は、ビルドした日から400日分を出します。配布のたびにビルドし直すので、長く配布しないときは古くなる点に注意してください。
 
 構造化データの写真は `hero-2x.jpg` と、その中央を 16:9・4:3・1:1 に切り出した `hero-16x9.jpg`・`hero-4x3.jpg`・`hero-1x1.jpg` です。写真を差し替えたら切り出し直してください。
+幅 640px 未満の画面では、`hero-2x.jpg` の中央を 2:1 に切り出した `hero-narrow.avif`・`hero-narrow.webp` を表示します（見えない左右を送らない）。これも写真を差し替えたら作り直してください。
 
 ## 配布
 
