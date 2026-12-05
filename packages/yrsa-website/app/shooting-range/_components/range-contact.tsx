@@ -1,5 +1,4 @@
-import { ExternalLink } from 'lucide-react';
-
+import { ExternalLinkIcon } from '@/components/icons';
 import {
   formatDate,
   infoUpdatedAt,
@@ -29,7 +28,7 @@ export function RangeContact() {
             </address>
             <a href={shootingRangeMapUrl} target="_blank" rel="noopener noreferrer" className={`${linkClass} text-sm`}>
               地図を開く
-              <ExternalLink aria-hidden="true" className="ml-0.5 inline h-3.5 w-3.5 align-[-2px]" />
+              <ExternalLinkIcon className="ml-0.5 inline h-3.5 w-3.5 align-[-2px]" />
               <span className="sr-only">（新しいタブで開きます）</span>
             </a>
           </div>

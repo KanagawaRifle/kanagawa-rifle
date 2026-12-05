@@ -63,8 +63,9 @@ const adultFee = hourlyFees[0];
 const childFee = hourlyFees[2];
 /** ビームライフル体験1時間の大人・市内の合計（hourlyFees の先頭が大人） */
 const beamRifleFrom = beamRifleTotals[0]!.resident;
-/** 640px 未満では画面の端から端まで広げ、高さ半分に切り抜くため、写真（3.25:1）は画面幅の 1.625 倍で描かれる */
-const heroSizes = '(min-width: 896px) 864px, (min-width: 640px) calc(100vw - 2rem), 163vw';
+/** 640px 以上の写真の表示幅。640px 未満は 2:1 に切り出した写真（narrow）を画面の端から端まで出す */
+const heroSizes = '(min-width: 896px) 864px, calc(100vw - 2rem)';
+const narrowMedia = '(max-width: 639px)';
 /**
  * 冒頭の紹介文。見出しが施設名なので名前は繰り返さず、公認・射座数など表にある事実も書かない
  *
@@ -90,6 +91,18 @@ const experienceFacts = [
 function HeroPhoto() {
   return (
     <picture className="block bg-stone-200">
+      <source
+        media={narrowMedia}
+        type="image/avif"
+        srcSet={`${shootingRange.heroImage.narrow.avif} ${shootingRange.heroImage.narrow.width}w`}
+        sizes="100vw"
+      />
+      <source
+        media={narrowMedia}
+        type="image/webp"
+        srcSet={`${shootingRange.heroImage.narrow.webp} ${shootingRange.heroImage.narrow.width}w`}
+        sizes="100vw"
+      />
       <source
         type="image/avif"
         srcSet={`${shootingRange.heroImage.avif} 640w, ${shootingRange.heroImage.avif2x} 1280w`}

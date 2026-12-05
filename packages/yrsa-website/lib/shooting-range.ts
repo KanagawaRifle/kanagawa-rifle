@@ -36,6 +36,16 @@ export const shootingRange = {
     webp: '/images/shooting-range/hero.webp',
     webp2x: '/images/shooting-range/hero-2x.webp',
     jpg2x: '/images/shooting-range/hero-2x.jpg',
+    /**
+     * 幅 640px 未満で見せる 2:1 の写真（hero-2x.jpg の中央 788×394 を切り出した。2026-12-05 作成）
+     *
+     * 狭い画面では写真を 2:1 に切り抜いて表示するので、見えない左右を送らない。hero-2x.avif と同じ画質で 4 割ほど小さい。
+     */
+    narrow: {
+      avif: '/images/shooting-range/hero-narrow.avif',
+      webp: '/images/shooting-range/hero-narrow.webp',
+      width: 788,
+    },
     /** 検索結果の表示枠に合わせて hero-2x.jpg の中央を切り出した写真（構造化データ用） */
     crops: [
       '/images/shooting-range/hero-16x9.jpg',

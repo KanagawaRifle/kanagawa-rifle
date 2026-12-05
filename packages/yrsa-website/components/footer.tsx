@@ -1,5 +1,6 @@
-import { ChevronUp } from 'lucide-react';
 import Link from 'next/link';
+
+import { ChevronUpIcon } from './icons';
 
 export function Footer() {
   return (
@@ -184,14 +185,14 @@ export function Footer() {
         href="#AppHeader"
         className="font-retro block bg-gradient-to-b from-orange-300 to-orange-500 py-2 text-center font-bold text-white transition-all text-shadow-sm hover:from-orange-400 hover:to-orange-600 focus:ring-2 focus:ring-white focus:outline-none focus:ring-inset"
       >
-        <ChevronUp className="inline-block motion-safe:animate-bounce" aria-hidden="true" />
+        <ChevronUpIcon className="inline-block motion-safe:animate-bounce" />
         <span className="ml-1">
           <span aria-hidden="true">↑↑↑ </span>
           トップへGO！
           <span className="sr-only">（ページの先頭へ戻る）</span>
           <span aria-hidden="true"> ↑↑↑</span>
         </span>
-        <ChevronUp className="inline-block motion-safe:animate-bounce" aria-hidden="true" />
+        <ChevronUpIcon className="inline-block motion-safe:animate-bounce" />
       </a>
     </footer>
   );

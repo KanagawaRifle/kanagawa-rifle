@@ -1,6 +1,6 @@
-import { ExternalLink, Navigation, Phone } from 'lucide-react';
 import Link from 'next/link';
 
+import { ExternalLinkIcon, NavigationIcon, PhoneIcon } from '@/components/icons';
 import {
   accessSummary,
   facility,
@@ -97,7 +97,7 @@ export default function ShootingRangeAccessPage() {
               rel="noopener noreferrer"
               className={`${primaryAction} flex-1`}
             >
-              <Navigation aria-hidden="true" className="h-4 w-4" />
+              <NavigationIcon className="h-4 w-4" />
               Google マップで経路を調べる
               <span className="sr-only">（新しいタブで開きます）</span>
             </a>
@@ -107,12 +107,12 @@ export default function ShootingRangeAccessPage() {
               rel="noopener noreferrer"
               className={`${secondaryAction} flex-1`}
             >
-              <ExternalLink aria-hidden="true" className="h-4 w-4" />
+              <ExternalLinkIcon className="h-4 w-4" />
               大きな地図で見る
               <span className="sr-only">（新しいタブで開きます）</span>
             </a>
             <a href={`tel:${shootingRange.telephone}`} className={`${secondaryAction} flex-1`}>
-              <Phone aria-hidden="true" className="h-4 w-4" />
+              <PhoneIcon className="h-4 w-4" />
               <span>電話する（{shootingRange.telephone}）</span>
             </a>
           </div>

@@ -1,7 +1,8 @@
-import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 
 import { siteConfig } from '@/lib/config';
+
+import { ChevronRightIcon } from './icons';
 
 export interface BreadcrumbItem {
   name: string;
@@ -60,7 +61,7 @@ export function Breadcrumb({ items, current }: BreadcrumbProps) {
               <Link href={item.href} className="text-blue-600 hover:text-blue-800 hover:underline">
                 {item.name}
               </Link>
-              <ChevronRight className="mx-1 h-4 w-4 text-gray-400" aria-hidden="true" />
+              <ChevronRightIcon className="mx-1 h-4 w-4 text-gray-400" />
             </li>
           ))}
           <li>

@@ -1,5 +1,7 @@
 'use client';
 
+// tailwind-merge（cn）はクラスの衝突がないこの部品では不要。ブラウザに送るコードを減らすため clsx だけを使う
+import { clsx } from 'clsx';
 import Link from 'next/link';
 import { startTransition, useEffect, useState } from 'react';
 
@@ -13,7 +15,6 @@ import {
   weekdayLabel,
 } from '@/lib/range-days';
 import { beamRifleHoursLabel, formatTime, openingHours, openingHoursLabel } from '@/lib/shooting-range';
-import { cn } from '@/lib/utils';
 
 /** 表示を更新する間隔。開場状況は分単位で変わる */
 const TICK_MS = 30_000;
@@ -149,19 +150,19 @@ export function RangeStatusPanel({ headingLevel = 2, scheduleHref }: RangeStatus
       </div>
 
       <div className="min-h-[6.75rem] px-4 py-3">
-        <p className={cn('text-xl font-bold', toneText[text.tone])}>{text.headline}</p>
+        <p className={clsx('text-xl font-bold', toneText[text.tone])}>{text.headline}</p>
         <p className="mt-1 text-sm text-stone-800 tabular-nums">{text.detail}</p>
         <p className="mt-0.5 text-sm text-stone-600 tabular-nums">{text.beam}</p>
       </div>
 
       {days ? (
-        <ol aria-label="今日から1週間の開場日" className={cn(stripClass, 'border-t border-stone-300')} role="list">
+        <ol aria-label="今日から1週間の開場日" className={clsx(stripClass, 'border-t border-stone-300')} role="list">
           {days.map((day, index) => {
             const closed = Boolean(day.closure);
             return (
               <li
                 key={day.date}
-                className={cn(
+                className={clsx(
                   'flex flex-col items-center justify-center gap-0.5 border-l border-stone-300 text-center first:border-l-0',
                   // 休場日は施設のカレンダーと同じく灰色で塗る。今日は施設の色の枠で囲む
                   closed && 'bg-stone-200',
@@ -172,14 +173,14 @@ export function RangeStatusPanel({ headingLevel = 2, scheduleHref }: RangeStatus
                   {formatMonthDay(day.date)}
                   {day.holiday && `・${day.holiday}`}
                 </span>
-                <span aria-hidden="true" className={cn('text-xs', weekdayColor(day))}>
+                <span aria-hidden="true" className={clsx('text-xs', weekdayColor(day))}>
                   {weekdayLabel(day.date)}
                   {day.holiday && '・祝'}
                 </span>
                 <span aria-hidden="true" className="text-base font-bold text-stone-900 tabular-nums">
                   {Number(day.date.slice(8))}
                 </span>
-                <span className={cn('text-xs font-bold', closed ? 'text-red-700' : 'text-stone-700')}>
+                <span className={clsx('text-xs font-bold', closed ? 'text-red-700' : 'text-stone-700')}>
                   {closed ? '休場' : '開場'}
                 </span>
               </li>
@@ -188,7 +189,7 @@ export function RangeStatusPanel({ headingLevel = 2, scheduleHref }: RangeStatus
         </ol>
       ) : (
         // 日付が分かるまでの空の枠。高さを揃えて、表示が切り替わったときに下の内容がずれないようにする
-        <div aria-hidden="true" className={cn(stripClass, 'border-t border-stone-300')} />
+        <div aria-hidden="true" className={clsx(stripClass, 'border-t border-stone-300')} />
       )}
 
       <p className="border-t border-stone-300 px-4 py-2 text-xs leading-relaxed text-stone-700">
