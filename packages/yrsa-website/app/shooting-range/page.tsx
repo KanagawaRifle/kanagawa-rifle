@@ -120,7 +120,9 @@ function HeroPhoto() {
         height={shootingRange.heroImage.height}
         loading="eager"
         fetchPriority="high"
-        className="aspect-[2/1] w-full object-cover sm:aspect-auto sm:h-auto"
+        // 640px 以上では縦横比を指定せず、width・height 属性の比で写真が届く前から高さを取っておく
+        // （aspect-auto を指定すると属性の比が消え、写真が届いたときに下の内容が押し下げられる）
+        className="w-full object-cover max-sm:aspect-[2/1] sm:h-auto"
       />
     </picture>
   );
