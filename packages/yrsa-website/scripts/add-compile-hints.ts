@@ -1,4 +1,4 @@
-import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -10,6 +10,14 @@ import { pathToFileURL } from 'node:url';
  * コンパイルされ、ハイドレーションの前に長いタスクができる。対応しないブラウザはただのコメントとして読み飛ばす。
  */
 export const COMPILE_HINT = '//# allFunctionsCalledOnLoad\n';
+
+/**
+ * ブラウザに送る JavaScript の置き場所（プロジェクトからの相対パス）
+ *
+ * 1つ目は next build の出力。2つ目は Vercel のアダプターが next build の中（onBuildComplete）で作る配布用の
+ * コピーで、Vercel ではこちらが配布される。手元のビルドには無いので、無ければ飛ばす。
+ */
+export const STATIC_DIRECTORIES = ['.next/static', '.next/output/static/_next/static'] as const;
 
 /** ブラウザに送る JavaScript のファイルの先頭にコンパイルヒントを付け、付けたファイルの数を返す */
 export async function addCompileHints(directory: string): Promise<number> {
@@ -27,11 +35,29 @@ export async function addCompileHints(directory: string): Promise<number> {
   return count;
 }
 
+const isDirectory = async (directory: string) => (await stat(directory).catch(() => null))?.isDirectory() ?? false;
+
+/**
+ * ビルドの出力にコンパイルヒントを付け、置き場所ごとの数を返す
+ *
+ * next build の出力（1つ目）が無いのは設定の誤りなので失敗させる。
+ */
+export async function addCompileHintsToBuild(projectDirectory: string): Promise<Record<string, number>> {
+  const [required, ...optional] = STATIC_DIRECTORIES;
+  const counts: Record<string, number> = { [required]: await addCompileHints(path.join(projectDirectory, required)) };
+  for (const directory of optional) {
+    const absolute = path.join(projectDirectory, directory);
+    if (await isDirectory(absolute)) counts[directory] = await addCompileHints(absolute);
+  }
+  return counts;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const directory = path.resolve(process.argv[2] ?? '.next/static/chunks');
-  addCompileHints(directory)
-    .then((count) => {
-      console.log(`Added V8 compile hints to ${count} JavaScript files in ${path.relative(process.cwd(), directory)}`);
+  addCompileHintsToBuild(process.cwd())
+    .then((counts) => {
+      for (const [directory, count] of Object.entries(counts)) {
+        console.log(`Added V8 compile hints to ${count} JavaScript files in ${directory}`);
+      }
     })
     .catch((error: unknown) => {
       console.error(error);
