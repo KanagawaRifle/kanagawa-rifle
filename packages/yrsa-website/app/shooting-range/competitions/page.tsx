@@ -71,9 +71,12 @@ export default function ShootingRangeCompetitionsPage() {
         </RangeSection>
 
         <RangeSection id="series" title="申込方法・資料">
-          {/* 幅 360px でも横に流さずに収まるよう、最小幅を付けない */}
+          {/*
+            幅 360px でも横に流さずに収まるよう、最小幅を付けない。
+            文節で折り返し、文節が列より長いとき（「ランクリスト（G3）の」など）だけ途中で折り返す（無いと表が画面の幅を超える）
+          */}
           <div>
-            <table className="w-full border-collapse border-t border-stone-300 text-sm [word-break:auto-phrase]">
+            <table className="w-full border-collapse border-t border-stone-300 text-sm [overflow-wrap:anywhere] [word-break:auto-phrase]">
               <caption className="sr-only">大会ごとの申込方法・締切・資料</caption>
               <thead>
                 <tr className="bg-range-50 text-left">
