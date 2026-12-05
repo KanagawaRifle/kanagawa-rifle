@@ -50,7 +50,8 @@ export const metadata = createRangeMetadata({
     'ビームライフル体験',
     '射撃体験',
   ],
-  ogImage: { title: '射撃場案内', subtitle: shootingRange.name },
+  // 共有画像の上の白い帯に施設名が入るので、ここには所在地を書く（lib/server/opengraph.tsx の射撃場のテーマ）
+  ogImage: { title: '射撃場案内', subtitle: '神奈川県横須賀市・くりはま花の国' },
 });
 
 const jsonLd = {

@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og';
 
 import { siteConfig } from '@/lib/config';
+import { shootingRange } from '@/lib/shooting-range';
 
 /**
  * OGP 画像のテーマ
@@ -626,12 +627,14 @@ function renderWin95Theme(title: string, subtitle: string | undefined, titleFont
 }
 
 /**
- * モダン風テーマ（射撃場ページ）
- * - クリーンなカードデザイン
- * - エメラルドグリーン
- * - 微細なシャドウ
+ * 射撃場ページのテーマ（テーマ名は共有済みの URL を変えないため modern のまま）
+ *
+ * ページの頭と同じ組み方にする: 白い帯に協会名・施設名・電話番号、その下の濃い緑の帯にページの名前。
+ * 射撃場のページの決まり（README）に合わせ、グラデーション・影・角丸のカード・飾りの図形は使わない。
+ * 色は app/globals.css の --color-range-*。
  */
 function renderModernTheme(title: string, subtitle: string | undefined, titleFontSize: number): React.ReactElement {
+  const range = { 100: '#dfeae3', 200: '#bfd4c6', 700: '#235640', 800: '#1b4333', 900: '#132f25' };
   return (
     <div
       style={{
@@ -639,147 +642,72 @@ function renderModernTheme(title: string, subtitle: string | undefined, titleFon
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'linear-gradient(135deg, #064e3b 0%, #047857 50%, #059669 100%)',
+        background: range[900],
         fontFamily: 'sans-serif',
-        position: 'relative',
-        overflow: 'hidden',
       }}
     >
-      {/* 装飾パターン */}
+      {/* 白い帯（サイトのヘッダーと同じ並び） */}
       <div
         style={{
-          position: 'absolute',
-          top: '-50%',
-          right: '-20%',
-          width: '800px',
-          height: '800px',
-          borderRadius: '50%',
-          background: 'rgba(255, 255, 255, 0.03)',
           display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '28px 72px',
+          background: '#ffffff',
+          borderBottom: `6px solid ${range[800]}`,
         }}
-      />
-      <div
-        style={{
-          position: 'absolute',
-          bottom: '-30%',
-          left: '-10%',
-          width: '600px',
-          height: '600px',
-          borderRadius: '50%',
-          background: 'rgba(255, 255, 255, 0.02)',
-          display: 'flex',
-        }}
-      />
+      >
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <div style={{ display: 'flex', fontSize: '24px', color: '#44403c' }}>{siteConfig.name}</div>
+          <div style={{ display: 'flex', marginTop: '4px', fontSize: '38px', fontWeight: 'bold', color: range[900] }}>
+            {shootingRange.name}
+          </div>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+          <div style={{ display: 'flex', fontSize: '34px', fontWeight: 'bold', color: range[800] }}>
+            {shootingRange.telephone}
+          </div>
+          <div style={{ display: 'flex', fontSize: '20px', color: '#44403c' }}>射撃場直通</div>
+        </div>
+      </div>
 
-      {/* カード */}
+      {/* 濃い緑の帯（ページの見出し） */}
       <div
         style={{
           display: 'flex',
           flexDirection: 'column',
-          alignItems: 'center',
           justifyContent: 'center',
-          padding: '60px 80px',
-          maxWidth: '85%',
-          background: 'rgba(255, 255, 255, 0.95)',
-          borderRadius: '24px',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+          flexGrow: 1,
+          padding: '0 72px',
         }}
       >
-        {/* バッジ */}
         <div
           style={{
             display: 'flex',
-            padding: '8px 20px',
-            background: 'linear-gradient(135deg, #059669, #047857)',
-            borderRadius: '100px',
-            marginBottom: '24px',
-          }}
-        >
-          <div
-            style={{
-              fontSize: '14px',
-              color: '#ffffff',
-              fontWeight: '600',
-              letterSpacing: '0.05em',
-              display: 'flex',
-            }}
-          >
-            {siteConfig.name}
-          </div>
-        </div>
-
-        {/* タイトル */}
-        <div
-          style={{
             fontSize: `${titleFontSize}px`,
             fontWeight: 'bold',
-            color: '#064e3b',
-            textAlign: 'center',
+            color: '#ffffff',
             lineHeight: 1.2,
-            display: 'flex',
           }}
         >
           {title}
         </div>
-
-        {/* サブタイトル */}
         {subtitle && (
-          <div
-            style={{
-              fontSize: '24px',
-              color: '#047857',
-              marginTop: '20px',
-              textAlign: 'center',
-              display: 'flex',
-            }}
-          >
-            {subtitle}
-          </div>
+          <div style={{ display: 'flex', marginTop: '20px', fontSize: '32px', color: range[100] }}>{subtitle}</div>
         )}
-
-        {/* 装飾ライン */}
-        <div
-          style={{
-            display: 'flex',
-            marginTop: '32px',
-            width: '80px',
-            height: '4px',
-            background: 'linear-gradient(90deg, #059669, #34d399)',
-            borderRadius: '2px',
-          }}
-        />
       </div>
 
-      {/* フッター */}
       <div
         style={{
-          position: 'absolute',
-          bottom: '32px',
           display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
+          margin: '0 72px',
+          padding: '20px 0 28px',
+          borderTop: '1px solid rgba(255, 255, 255, 0.2)',
+          fontSize: '22px',
+          color: range[200],
         }}
       >
-        <div
-          style={{
-            width: '8px',
-            height: '8px',
-            borderRadius: '50%',
-            background: '#34d399',
-            display: 'flex',
-          }}
-        />
-        <div
-          style={{
-            fontSize: '16px',
-            color: 'rgba(255, 255, 255, 0.8)',
-            display: 'flex',
-          }}
-        >
-          {siteConfig.baseUrl.replace('https://', '')}
-        </div>
+        {siteConfig.baseUrl.replace('https://', '')}/shooting-range
       </div>
     </div>
   );

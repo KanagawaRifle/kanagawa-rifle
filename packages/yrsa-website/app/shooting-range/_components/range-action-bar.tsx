@@ -17,7 +17,7 @@ export function RangeActionBar() {
       // globals.css がこの属性を目印に、スクロールの下側へボタン列の高さ分の余白を取る
       data-range-action-bar
       aria-label="射撃場への連絡・経路"
-      className="sticky bottom-0 z-30 border-t border-stone-300 bg-white/95 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur sm:hidden"
+      className="sticky bottom-0 z-30 border-t border-stone-300 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:hidden"
     >
       <div className="flex gap-2">
         <a
