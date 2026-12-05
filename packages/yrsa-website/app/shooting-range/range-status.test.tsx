@@ -84,7 +84,9 @@ describe('RangeStatusPanel', () => {
     mockCalendar({ annual: [allDayItem('冬季ランクリスト競技会', '2026-12-05', '2026-12-06')] });
     setJapanTime('2026-12-06T10:00');
     const panel = await renderPanel();
-    expect(panel).toHaveTextContent('開場日');
+    // 見出しも月の表のマスと同じ「確認中」にし、「開場日」とは書かない
+    expect(panel).toHaveTextContent('12月6日（日）確認中');
+    expect(panel).not.toHaveTextContent('開場日');
     expect(todayText(panel, '一般練習')).toContain('確認中');
     // 一般練習とビーム体験の理由が同じなので、一度だけ書く
     expect(panel).toHaveTextContent('冬季ランクリスト競技会のため確認中。射撃場へお問い合わせください');
@@ -109,6 +111,41 @@ describe('RangeStatusPanel', () => {
     expect(dialog).toHaveTextContent('利用不可');
     expect(dialog).not.toHaveTextContent('通常どおり');
     expect(dialog).toHaveTextContent('一般利用への影響：一般練習・ビーム体験とも終日不可');
+  });
+
+  it('heads the day 読み込み中, not 開場日, until the calendar arrives, and then shows the competition', async () => {
+    // 2026-12-06 の再現例。大会で終日使えない日に、読み込み中だけ「開場日」と出ていた
+    const fetchMock = mockCalendar({
+      annual: [allDayItem('月例会', '2026-12-26', '2026-12-26', '一般練習：終日不可<br>ビーム体験：終日不可')],
+    });
+    const respond = fetchMock.getMockImplementation()!;
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    fetchMock.mockImplementation(async (input) => {
+      await released;
+      return respond(input);
+    });
+    setJapanTime('2026-12-26T10:00');
+    render(<RangeStatusPanel calendarHref="#days" />);
+    const panel = screen.getByRole('region', { name: '本日の利用案内' });
+    await waitFor(() => expect(panel).toHaveTextContent('12月26日（土）読み込み中'));
+    expect(panel).not.toHaveTextContent('開場日');
+    expect(panel).not.toHaveTextContent('利用できます');
+    expect(panel).toHaveTextContent('予定表の読み込み中は、利用の可否が未確定です');
+    expect(panel).toHaveTextContent('予定表（大会・臨時休場）を読み込んでいます。');
+
+    release();
+    await waitFor(() => expect(panel).toHaveTextContent('12月26日（土）利用不可'));
+    expect(panel).not.toHaveTextContent('読み込み中');
+  });
+
+  it('heads a day with limited hours 制限あり, as the month calendar does', async () => {
+    mockCalendar({
+      main: [allDayItem('講習会', '2026-12-12', '2026-12-12', 'ビーム体験：午前のみ休止<br>一般練習：通常どおり')],
+    });
+    setJapanTime('2026-12-12T10:00');
+    const panel = await renderPanel();
+    expect(panel).toHaveTextContent('12月12日（土）制限あり');
   });
 
   it('suspends the beam rifle in the morning only, as written on the calendar', async () => {
@@ -136,6 +173,9 @@ describe('RangeStatusPanel', () => {
     render(<RangeStatusPanel calendarHref="#days" />);
     const panel = screen.getByRole('region', { name: '本日の利用案内' });
     await waitFor(() => expect(panel).toHaveTextContent('予定表を読み込めませんでした'));
+    // 開いているかは予定表がないと決められないので、見出しは「開場日」ではなく「未確認」
+    expect(panel).toHaveTextContent('12月6日（日）未確認');
+    expect(panel).not.toHaveTextContent('開場日');
     expect(todayText(panel, '一般練習')).toContain('予定を確認できません');
     expect(todayText(panel, '一般練習')).not.toContain('利用できます');
     expect(within(panel).getAllByRole('link', { name: '046-833-6990' })[0]).toHaveAttribute('href', 'tel:046-833-6990');

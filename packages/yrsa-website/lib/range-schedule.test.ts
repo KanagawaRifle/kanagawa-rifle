@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  dayHeadline,
   dayShortLabel,
   describeService,
   describeServiceNow,
@@ -337,6 +338,29 @@ describe('getDayStatus', () => {
     // 通常の休場日は、予定表を読めなくても休場と分かる
     expect(getDayStatus('2026-12-07', { state: 'error' }).facility).toMatchObject({ open: false, reason: '月曜休場' });
     expect(describe2('2026-12-06', { state: 'loading' }).general).toBe('予定を確認しています');
+  });
+});
+
+describe('dayHeadline', () => {
+  // 2026-12-08 は火曜日（開場日）、2026-12-07 は月曜日（定休日）
+  it('uses the same word as the month calendar, and 開場日 only when both are as usual', () => {
+    expect(dayHeadline(getDayStatus('2026-12-08', ready()))).toBe('開場日');
+    expect(dayHeadline(getDayStatus('2026-12-07', ready()))).toBe('休場日');
+    const allDayOff = allDay('月例会', '2026-12-08', '2026-12-08', '一般練習：終日不可\nビーム体験：終日不可');
+    expect(dayHeadline(getDayStatus('2026-12-08', ready(allDayOff)))).toBe('利用不可');
+    const morningOff = allDay('講習会', '2026-12-08', '2026-12-08', 'ビーム体験：午前のみ休止\n一般練習：通常どおり');
+    expect(dayHeadline(getDayStatus('2026-12-08', ready(morningOff)))).toBe('制限あり');
+    expect(dayHeadline(getDayStatus('2026-12-08', ready(allDay('冬季ランクリスト', '2026-12-08'))))).toBe('確認中');
+    // 射撃教室の日は混雑の注意だけで、一般利用はできる
+    expect(dayHeadline(getDayStatus('2026-12-08', ready(allDay('射撃教室', '2026-12-08'))))).toBe('開場日');
+  });
+
+  it('does not call an open day 開場日 before the calendar is read or when it cannot be read', () => {
+    expect(dayHeadline(getDayStatus('2026-12-08', { state: 'loading' }))).toBe('読み込み中');
+    expect(dayHeadline(getDayStatus('2026-12-08', { state: 'error' }))).toBe('未確認');
+    // 通常の休場日は予定表がなくても休場日
+    expect(dayHeadline(getDayStatus('2026-12-07', { state: 'loading' }))).toBe('休場日');
+    expect(dayHeadline(getDayStatus('2026-12-30', { state: 'error' }))).toBe('休場日');
   });
 });
 
