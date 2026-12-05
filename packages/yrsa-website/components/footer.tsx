@@ -183,10 +183,14 @@ export function Footer() {
       <a
         href="#AppHeader"
         className="font-retro block bg-gradient-to-b from-orange-300 to-orange-500 py-2 text-center font-bold text-white transition-all text-shadow-sm hover:from-orange-400 hover:to-orange-600 focus:ring-2 focus:ring-white focus:outline-none focus:ring-inset"
-        aria-label="ページの先頭へ戻る"
       >
         <ChevronUp className="inline-block motion-safe:animate-bounce" aria-hidden="true" />
-        <span className="ml-1">↑↑↑ トップへGO！ ↑↑↑</span>
+        <span className="ml-1">
+          <span aria-hidden="true">↑↑↑ </span>
+          トップへGO！
+          <span className="sr-only">（ページの先頭へ戻る）</span>
+          <span aria-hidden="true"> ↑↑↑</span>
+        </span>
         <ChevronUp className="inline-block motion-safe:animate-bounce" aria-hidden="true" />
       </a>
     </footer>
