@@ -1,4 +1,5 @@
 import { addDays, type DateKey } from './japanese-holidays';
+import { shootingRange } from './shooting-range';
 
 /**
  * 射撃場で開く大会・教室の、申込先・締切・資料
@@ -31,6 +32,17 @@ export const documentStatusLabels = {
 export const documentLabels = { details: '要項', startLists: '射座割', results: '成績' } as const;
 export type DocumentKey = keyof typeof documentLabels;
 
+/** 申込先の電話・FAX・メール */
+export interface ApplicationContacts {
+  telephone?: string;
+  fax?: string;
+  email?: string;
+}
+
+/** 射撃場直通の電話・FAX（協会の申込もここで受ける）と協会のメール */
+const rangeTelephone = shootingRange.telephone;
+const associationEmail = shootingRange.email;
+
 export interface CompetitionSeries {
   key: string;
   name: string;
@@ -42,7 +54,13 @@ export interface CompetitionSeries {
   application?: {
     methods: string;
     form?: string;
+    /** 申込先。methods に挙げた方法の宛先だけを書く（挙げていない方法の宛先を書くと、受け付けると読まれる） */
+    contacts?: ApplicationContacts;
     deadline?: { daysBefore: number; label: string };
+    /** 申込方法・締切の根拠（要項の項目など） */
+    source?: string;
+    /** 申込方法に添える注意（電話では受けない、など） */
+    note?: string;
   };
   /** 申込状況の一覧（受付名簿・参加者名簿） */
   entryList?: { url: string; label: string };
@@ -63,9 +81,11 @@ export const competitionSeries: readonly CompetitionSeries[] = [
     name: '月例会（G4）',
     titlePattern: /月例会/,
     href: '/competitions/monthly',
+    // 月例会のページ（/competitions/monthly）の「お申込」による
     application: {
       methods: '申込フォーム・電話・FAX・メール',
       form: monthlyForm,
+      contacts: { telephone: rangeTelephone, fax: rangeTelephone, email: associationEmail },
       deadline: { daysBefore: 3, label: '開催日の3日前まで' },
     },
     entryList: { url: monthlyEntries, label: '参加者名簿' },
@@ -76,11 +96,16 @@ export const competitionSeries: readonly CompetitionSeries[] = [
     name: '冬季ランクリスト（G3）',
     titlePattern: /ランクリスト/,
     href: '/competitions/rank-list',
-    // 令和8年度の要項「18. 参加申込」による
+    // 令和8年度の要項「18. 参加申込」による。要項は申込フォーム・メール・FAX だけを挙げ、電話は挙げていない
+    // （令和7年度の要項も同じ）。問い合わせ先（21項）もメールと FAX だけ。電話では正式に受けていない（協会に確認、2026-12-06）
     application: {
       methods: '申込フォーム・メール・FAX',
       form: rankListForm,
+      contacts: { email: associationEmail, fax: rangeTelephone },
       deadline: { daysBefore: 14, label: '期日の2週間前までに必着' },
+      source: '令和8年度の要項「18. 参加申込」',
+      // 協会に確認（2026-12-06）: 電話での申込は正式には受けていない
+      note: '電話での申込は受け付けていません',
     },
   },
   {
@@ -88,7 +113,10 @@ export const competitionSeries: readonly CompetitionSeries[] = [
     name: 'キッズ大会',
     titlePattern: /キッズ/,
     href: '/competitions/rifle-shooting-class',
-    application: { methods: '電話・FAX・メール' },
+    application: {
+      methods: '電話・FAX・メール',
+      contacts: { telephone: rangeTelephone, fax: rangeTelephone, email: associationEmail },
+    },
     results: '/competitions/rifle-shooting-class/results',
   },
   {
@@ -108,9 +136,26 @@ export const competitionSeries: readonly CompetitionSeries[] = [
     name: 'ライフル射撃教室',
     titlePattern: /射撃教室|アカデミー/,
     href: '/competitions/rifle-shooting-class',
-    application: { methods: '電話・メール' },
+    application: { methods: '電話・メール', contacts: { telephone: rangeTelephone, email: associationEmail } },
   },
 ];
+
+/** 申込先の1項目（FAX は押して送れないのでリンクにしない） */
+export interface ContactEntry {
+  label: string;
+  value: string;
+  href?: string;
+}
+
+/** 申込先を電話・FAX・メールの順に並べる */
+export function contactEntries(contacts: ApplicationContacts | undefined): ContactEntry[] {
+  if (!contacts) return [];
+  const entries: ContactEntry[] = [];
+  if (contacts.telephone) entries.push({ label: '電話', value: contacts.telephone, href: `tel:${contacts.telephone}` });
+  if (contacts.fax) entries.push({ label: 'FAX', value: contacts.fax });
+  if (contacts.email) entries.push({ label: 'メール', value: contacts.email, href: `mailto:${contacts.email}` });
+  return entries;
+}
 
 /** 予定のタイトルから大会・教室を見分ける */
 export function matchSeries(title: string): CompetitionSeries | undefined {

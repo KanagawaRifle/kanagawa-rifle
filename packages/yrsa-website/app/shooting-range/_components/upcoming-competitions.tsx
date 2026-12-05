@@ -20,6 +20,7 @@ import {
 } from '@/lib/range-schedule';
 import { formatDate, shootingRange } from '@/lib/shooting-range';
 
+import { ApplicationContacts } from './application-contacts';
 import { useRangeSchedule } from '../_lib/schedule-client';
 import { compactLink, inlineLink } from '../_lib/styles';
 import { useJapanNow } from '../_lib/use-japan-now';
@@ -120,6 +121,7 @@ export function UpcomingCompetitions() {
                 <dt className="text-range-700 font-bold">申込方法</dt>
                 <dd>
                   {series.application ? series.application.methods : '大会の案内でご確認ください'}
+                  <ApplicationContacts contacts={series.application?.contacts} />
                   {series.application?.form && (
                     // 申込方法の文（「…・FAX」）に続けて読めないよう、リンクは次の行に置く
                     <span className="block">

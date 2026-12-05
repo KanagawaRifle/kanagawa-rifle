@@ -69,6 +69,15 @@ describe('UpcomingCompetitions', () => {
     expect(results).toHaveAttribute('href', '/competitions/rank-list/results/2026');
     expect(results).not.toHaveAttribute('target');
     expect(within(january).getByRole('link', { name: /受付名簿/ })).toBeVisible();
+    // 要項に挙げた申込先（メール・FAX）だけを出し、電話は申込先に出さない
+    expect(january).toHaveTextContent('申込フォーム・メール・FAX');
+    expect(january).toHaveTextContent('FAX：046-833-6990');
+    expect(within(january).getByRole('link', { name: 'yokosukarifle@gmail.com' })).toHaveAttribute(
+      'href',
+      'mailto:yokosukarifle@gmail.com',
+    );
+    expect(january).not.toHaveTextContent('電話：');
+    expect(monthly).toHaveTextContent('電話：046-833-6990');
     expect(january).toHaveTextContent('1月9日（土） 一般練習・ビーム体験とも確認中');
 
     expect(competition(/12月5日（土）〜12月6日（日）/)).toHaveTextContent('締切済み');

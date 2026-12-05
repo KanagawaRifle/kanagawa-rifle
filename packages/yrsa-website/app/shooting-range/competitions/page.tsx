@@ -9,6 +9,7 @@ import {
   youthPrograms,
 } from '@/lib/shooting-range';
 
+import { ApplicationContacts } from '../_components/application-contacts';
 import { JsonLd } from '../_components/json-ld';
 import { PageToc } from '../_components/page-toc';
 import { RangeHeader } from '../_components/range-header';
@@ -101,6 +102,13 @@ export default function ShootingRangeCompetitionsPage() {
                       {series.application?.methods}
                       {series.application?.deadline && (
                         <span className="mt-1 block font-bold">締切：{series.application.deadline.label}</span>
+                      )}
+                      <ApplicationContacts contacts={series.application?.contacts} className="mt-1" />
+                      {series.application?.note && (
+                        <span className="mt-1 block text-xs text-stone-800">{series.application.note}。</span>
+                      )}
+                      {series.application?.source && (
+                        <span className="mt-1 block text-xs text-stone-700">（{series.application.source}による）</span>
                       )}
                       {series.application?.form && (
                         <a

@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 
 import {
+  competitionSeries,
+  contactEntries,
   type DocumentKey,
   documentLabels,
   documentStatusLabels,
@@ -33,6 +35,15 @@ export const metadata: Metadata = {
     ],
   },
 };
+
+/**
+ * 申込方法・申込先・締切。射撃場の大会・教室のページと同じデータ（lib/competition-series.ts）から書く
+ *
+ * 令和8年度の要項（18. 参加申込）は申込フォーム・メール・FAX だけを挙げるので、電話での申込は案内しない。
+ */
+const application = competitionSeries.find((series) => series.key === 'rank-list')!.application!;
+const contacts = contactEntries(application.contacts);
+const entryList = rankListFiscalYears[0]!.entryList;
 
 /** 表のボタンの文字（射座割は「射座」と短く書く） */
 const buttonLabels: Record<DocumentKey, string> = { details: '要項', startLists: '射座', results: '成績' };
@@ -90,23 +101,33 @@ export default function RankListPage() {
           <h2 className="w95-group-title">参加ご希望の方はくりはま花の国射撃場まで！！</h2>
           <p>申込フォームからのお申し込みが便利です</p>
           <div>
-            <Win95Button href="https://forms.gle/E1pTSoqR4feEPApH8" variant="primary" external>
+            <Win95Button href={application.form!} variant="primary" external>
               申込フォーム
             </Win95Button>
           </div>
-          <p>電話・FAX・メールでもお申し込みいただけます</p>
+          <p>{contacts.map((contact) => contact.label).join('・')}でもお申し込みいただけます</p>
           <div className="w95-field">
-            <p className="font-bold">TEL／FAX：046-833-6990</p>
-            <p className="font-bold">
-              メール：<a href="mailto:yokosukarifle@gmail.com">yokosukarifle@gmail.com</a>
-            </p>
+            {contacts.map((contact) => (
+              <p key={contact.label} className="font-bold">
+                {contact.label}：{contact.href ? <a href={contact.href}>{contact.value}</a> : contact.value}
+              </p>
+            ))}
           </div>
           <p className="text-xs">
-            ※毎週月曜（祭日の週は翌日）は射場閉館日の為、電話での受付はできません
-            <br />
-            （メール及びFAXでは受付可能です）
+            ※申込方法は{application.source}によります。{application.note}。
           </p>
-          <p className="font-bold">申込締切：各大会の期日の2週間前までに必着（令和8年度の要項による）</p>
+          {entryList && (
+            <p>
+              申込状況は
+              <a href={entryList.url} target="_blank" rel="noopener noreferrer">
+                {entryList.label}
+                <span className="sr-only">（新しいタブで開きます）</span>
+              </a>
+              でご確認ください
+            </p>
+          )}
+          <p className="font-bold">申込締切：各大会の{application.deadline!.label}（令和8年度の要項による）</p>
+          <p>キャンセルは、期日の前日までにご連絡ください。</p>
           <p className="font-bold">参加費は当日受付でお支払いください。</p>
           <p className="font-bold text-[#800000]">注意： 射座入りは開始時間の25分前です。</p>
         </section>

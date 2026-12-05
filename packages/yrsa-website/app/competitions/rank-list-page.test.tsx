@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { rankListFiscalYears } from '@/lib/competition-series';
+import { competitionSeries, rankListFiscalYears } from '@/lib/competition-series';
 
 import RankListPage from './rank-list/page';
 
@@ -53,5 +53,27 @@ describe('rank list page', () => {
   it('states the application deadline from this year’s details', () => {
     render(<RankListPage />);
     expect(screen.getByText(/申込締切：各大会の期日の2週間前までに必着/)).toBeVisible();
+  });
+
+  it('offers only the ways to apply that this year’s details list: the form, email and fax, not the phone', () => {
+    const { container } = render(<RankListPage />);
+    const application = competitionSeries.find((series) => series.key === 'rank-list')!.application!;
+    // 射撃場の大会・教室のページと同じデータから書く
+    expect(screen.getByRole('link', { name: /申込フォーム/ })).toHaveAttribute('href', application.form);
+    expect(screen.getByText('FAX・メールでもお申し込みいただけます')).toBeVisible();
+    expect(screen.getByText(/FAX：046-833-6990/)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'yokosukarifle@gmail.com' })).toHaveAttribute(
+      'href',
+      'mailto:yokosukarifle@gmail.com',
+    );
+    // 電話での申込は正式には受けていない（協会に確認）。電話番号を申込先に並べず、受け付けないと書く
+    expect(container).not.toHaveTextContent(/電話：|TEL/);
+    expect(container).toHaveTextContent('電話での申込は受け付けていません');
+    expect(container).toHaveTextContent('令和8年度の要項「18. 参加申込」');
+    // 申込の前に受付名簿で申込状況を確かめられる（要項と申込フォームの案内）
+    expect(screen.getByRole('link', { name: /受付名簿/ })).toHaveAttribute(
+      'href',
+      rankListFiscalYears[0]!.entryList!.url,
+    );
   });
 });
