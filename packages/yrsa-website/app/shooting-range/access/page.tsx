@@ -1,205 +1,193 @@
-import { MapPin } from 'lucide-react';
-import type { Metadata } from 'next';
+import { ExternalLink, Navigation, Phone } from 'lucide-react';
+import Link from 'next/link';
 
-import { Breadcrumb } from '@/components';
-import { getOpengraphImageUrl } from '@/lib/server';
+import {
+  accessSummary,
+  facility,
+  parkingSummary,
+  shootingRange,
+  shootingRangeAddress,
+  shootingRangeDirectionsUrl,
+  shootingRangeMapUrl,
+  shootingRangePlaceSchema,
+  shootingRangeWebPageSchema,
+} from '@/lib/shooting-range';
+import { cn } from '@/lib/utils';
 
-export const metadata: Metadata = {
-  title: 'アクセス | 神奈川県横須賀市の射撃場【くりはま花の国】',
-  description:
-    '神奈川県横須賀市の射撃場「くりはま花の国エアライフル射撃場」へのアクセス方法。京急久里浜駅からバス約5分、駐車場完備。',
-  openGraph: {
-    images: [
-      {
-        url: getOpengraphImageUrl({
-          title: 'アクセス',
-          subtitle: '交通案内・駐車場',
-          theme: 'modern',
-        }),
-        width: 1200,
-        height: 630,
-      },
-    ],
-  },
-};
+import { FactRow, FactTable } from '../_components/fact-table';
+import { JsonLd } from '../_components/json-ld';
+import { RangeHeader } from '../_components/range-header';
+import { RangeSection } from '../_components/range-section';
+import { createRangeMetadata } from '../_lib/metadata';
+import { rangePages } from '../_lib/pages';
+import { inlineLink, primaryAction, secondaryAction } from '../_lib/styles';
+
+const title = 'アクセス・駐車場【くりはま花の国エアライフル射撃場】';
+const description = `${shootingRange.name}（${shootingRangeAddress}）への行き方。${accessSummary.transit}、${accessSummary.busStopWalk}。お車は横浜横須賀道路 佐原ICから。射撃場専用の無料駐車場（${parkingSummary}）あり。`;
+
+export const metadata = createRangeMetadata({
+  path: rangePages.access.href,
+  title,
+  description,
+  ogImage: { title: 'アクセス', subtitle: '交通案内・駐車場' },
+});
 
 const jsonLd = {
   '@context': 'https://schema.org',
-  '@type': 'WebPage',
-  name: 'アクセス | くりはま花の国エアライフル射撃場',
-  description: 'くりはま花の国エアライフル射撃場へのアクセス方法をご案内します。',
-  url: 'https://yokosuka-rifle.jp/shooting-range/access',
-  breadcrumb: {
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      {
-        '@type': 'ListItem',
-        position: 1,
-        name: 'ホーム',
-        item: 'https://yokosuka-rifle.jp/',
+  '@graph': [
+    shootingRangeWebPageSchema({ path: rangePages.access.href, name: title, description }),
+    {
+      ...shootingRangePlaceSchema(),
+      parkingFacility: {
+        '@type': 'ParkingFacility',
+        name: facility.parking.name,
+        isAccessibleForFree: true,
+        totalSpaces: facility.parking.regular + facility.parking.accessible,
       },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name: '射撃場',
-        item: 'https://yokosuka-rifle.jp/shooting-range',
-      },
-      {
-        '@type': 'ListItem',
-        position: 3,
-        name: 'アクセス',
-        item: 'https://yokosuka-rifle.jp/shooting-range/access',
-      },
-    ],
-  },
-  mainEntity: {
-    '@type': 'Place',
-    name: 'くりはま花の国エアライフル射撃場',
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: '神明町1番地',
-      addressLocality: '横須賀市',
-      addressRegion: '神奈川県',
-      postalCode: '239-0832',
-      addressCountry: 'JP',
     },
-    geo: {
-      '@type': 'GeoCoordinates',
-      latitude: 35.221668,
-      longitude: 139.70727,
-    },
-    hasMap: 'https://www.google.com/maps?q=35.221668,139.70727',
-    publicAccess: true,
-    parkingFacility: {
-      '@type': 'ParkingFacility',
-      name: '第2駐車場',
-      isAccessibleForFree: true,
-      totalSpaces: 8,
-    },
-  },
+  ],
 };
+
+const mapEmbedUrl =
+  'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3259.3896962305!2d139.7098156!3d35.2216028!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x6018160a9d95ef45%3A0xee17e2df6fda3bcb!2z44GP44KK44Gv44G-6Iqx44Gu5Zu944Ko44Ki44Op44Kk44OV44Or5bCE5pKD5aC0!5e0!3m2!1sja!2sjp!4v1705050269951!5m2!1sja!2sjp';
+
+interface Step {
+  title: string;
+  description?: string;
+  /** 次の地点までの所要時間 */
+  duration?: string;
+}
+
+const carRoute: Step[] = [
+  { title: '佐原IC（横浜横須賀道路）', description: '県道27号を久里浜方面へ', duration: '約1分' },
+  { title: '佐原交差点を右折', description: '久里浜港方面へ直進', duration: '約10〜15分' },
+  { title: '「くりはま花の国」の看板を右折', description: '海側に近い方の交差点' },
+  { title: shootingRange.name, description: '右折してすぐ右側' },
+];
+
+const transitRoute: Step[] = [
+  { title: '京急久里浜駅', description: '京浜急行電鉄久里浜線', duration: '徒歩1分' },
+  {
+    title: '京急久里浜駅バス停（2番乗り場）',
+    description: '久7系統 東京湾フェリー行き',
+    duration: 'バス約5分',
+  },
+  { title: 'JVCケンウッド前バス停', description: '下車', duration: '徒歩6分' },
+  { title: shootingRange.name },
+];
 
 export default function ShootingRangeAccessPage() {
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <div className="space-y-8">
-        {/* パンくずリスト */}
-        <Breadcrumb items={[{ name: '射撃場', href: '/shooting-range' }]} current="アクセス" />
+      <JsonLd data={jsonLd} />
+      <RangeHeader current="access" eyebrow={shootingRange.name} />
 
-        {/* 地図 */}
-        <section>
-          <h2 className="mb-4 border-l-4 border-emerald-600 pl-3 text-xl font-bold text-gray-800">所在地</h2>
-          <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
-            <div className="relative h-0 w-full overflow-hidden rounded-t-lg" style={{ paddingTop: '56.25%' }}>
-              <iframe
-                className="absolute top-0 left-0 h-full w-full rounded-t-lg"
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3259.3896962305!2d139.70727!3d35.221668!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x6018160a9d95ef45%3A0xee17e2df6fda3bcb!2z44GP44KK44Gv44G-6Iqx44Gu5Zu944Ko44Ki44Op44Kk44OV44Or5bCE5pKD5aC0!5e0!3m2!1sja!2sjp!4v1705050269951!5m2!1sja!2sjp"
-                title="くりはま花の国エアライフル射撃場の地図"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                style={{ border: 0 }}
-              ></iframe>
-            </div>
-            <div className="flex items-center gap-2 border-t border-gray-200 bg-gray-50 px-4 py-3">
-              <MapPin aria-hidden="true" className="h-4 w-4 text-emerald-600" />
-              <address className="text-sm text-gray-700 not-italic">〒239-0832 神奈川県横須賀市神明町1番地</address>
-            </div>
+      <div className="container mx-auto max-w-4xl space-y-12 px-4 py-6 sm:py-8">
+        <RangeSection id="location" title="所在地">
+          <address className="text-base text-stone-900 not-italic">
+            〒{shootingRange.address.postalCode} {shootingRangeAddress}
+          </address>
+          <p className="mt-1 text-sm text-stone-600">公園「{shootingRange.park}」の中にあります。</p>
+          {/* 経路検索は地図より先に出し、狭い画面でもスクロールせずに押せるようにする */}
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+            <a
+              href={shootingRangeDirectionsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${primaryAction} flex-1`}
+            >
+              <Navigation aria-hidden="true" className="h-4 w-4" />
+              Google マップで経路を調べる
+              <span className="sr-only">（新しいタブで開きます）</span>
+            </a>
+            <a
+              href={shootingRangeMapUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${secondaryAction} flex-1`}
+            >
+              <ExternalLink aria-hidden="true" className="h-4 w-4" />
+              大きな地図で見る
+              <span className="sr-only">（新しいタブで開きます）</span>
+            </a>
+            <a href={`tel:${shootingRange.telephone}`} className={`${secondaryAction} flex-1`}>
+              <Phone aria-hidden="true" className="h-4 w-4" />
+              <span>電話する（{shootingRange.telephone}）</span>
+            </a>
           </div>
-        </section>
+          <iframe
+            className="mt-4 aspect-[4/3] w-full rounded-sm border border-stone-300 sm:aspect-video"
+            src={mapEmbedUrl}
+            title={`${shootingRange.name}の地図`}
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+          />
+        </RangeSection>
 
-        {/* 自動車 */}
-        <section>
-          <h2 className="mb-4 border-l-4 border-emerald-600 pl-3 text-xl font-bold text-gray-800">
-            お車でお越しの場合
-          </h2>
-          <div className="rounded-lg border border-gray-200 bg-white">
-            <div className="p-4">
-              <div className="space-y-0">
-                {/* ルート */}
-                <RouteStep title="佐原IC（横浜横須賀道路）" description="県道27号を久里浜方面へ" duration="約1分" />
-                <RouteStep title="佐原交差点を右折" description="久里浜港方面へ直進" duration="約10〜15分" />
-                <RouteStep title="「くりはま花の国」の看板を右折" description="海側に近い方の交差点" duration="" />
-                <RouteStep title="くりはま花の国エアライフル射撃場" description="右折してすぐ右側" duration="" isLast />
-              </div>
-            </div>
-            <div className="border-t border-gray-200 bg-gray-50 px-4 py-3">
-              <p className="text-sm text-gray-600">
-                <span className="font-medium">駐車場：</span>
-                普通車用7台・障害者用1台（無料）
-              </p>
-            </div>
+        <RangeSection id="by-car" title="お車でお越しの場合">
+          <RouteSteps label="佐原ICからの道順" steps={carRoute} />
+          <div className="mt-5">
+            <FactTable caption="駐車場">
+              <FactRow label={facility.parking.name}>{parkingSummary}（無料）</FactRow>
+              <FactRow label="満車のとき">{facility.parking.overflow}をご利用ください</FactRow>
+            </FactTable>
           </div>
-        </section>
+        </RangeSection>
 
-        {/* 公共交通機関 */}
-        <section>
-          <h2 className="mb-4 border-l-4 border-emerald-600 pl-3 text-xl font-bold text-gray-800">
-            公共交通機関でお越しの場合
-          </h2>
-          <div className="rounded-lg border border-gray-200 bg-white p-4">
-            <div className="space-y-0">
-              <RouteStep title="京急久里浜駅" description="京浜急行電鉄久里浜線" duration="徒歩1分" icon="train" />
-              <RouteStep
-                title="京急久里浜駅バス停（2番乗り場）"
-                description="久7系統 東京湾フェリー行き"
-                duration="約5分"
-                icon="bus"
-              />
-              <RouteStep title="JVCケンウッド前バス停" description="下車" duration="徒歩6分" icon="bus" />
-              <RouteStep title="くりはま花の国エアライフル射撃場" description="" duration="" isLast />
-            </div>
-          </div>
-        </section>
+        <RangeSection id="by-train" title="電車・バスでお越しの場合">
+          <RouteSteps label="京急久里浜駅からの道順" steps={transitRoute} />
+          <p className="mt-4 text-sm text-stone-700">
+            ※バスの時刻は
+            <a href={accessSummary.busTimetableUrl} target="_blank" rel="noopener noreferrer" className={inlineLink}>
+              京浜急行バスの時刻・運賃検索
+              <span className="sr-only">（新しいタブで開きます）</span>
+            </a>
+            で、出発地を「京急久里浜駅」、到着地を「JVCケンウッド前」としてお調べください。
+          </p>
+        </RangeSection>
 
-        {/* 補足情報 */}
-        <section className="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
-          <h3 className="mb-2 font-medium text-emerald-800">ご来場の際のお願い</h3>
-          <ul className="list-disc space-y-1 pl-5 text-sm text-emerald-700">
-            <li>くりはま花の国は広い公園です。射撃場へは第2駐車場が便利です。</li>
-            <li>公共交通機関をご利用の場合、時刻表を事前にご確認ください。</li>
-          </ul>
-        </section>
+        <RangeSection id="in-park" title="公園内の場所">
+          <p className="leading-relaxed text-stone-800">
+            {`射撃場（エアライフル場）は、アーチェリー場を抜けた先にあります。公園の中からは、${accessSummary.inPark}。利用券はアーチェリー場手前の事務所の券売機でお求めください。`}
+          </p>
+          <p className="mt-3 text-sm text-stone-700">
+            ※利用券の購入から受付までの手順は、
+            <Link href={`${rangePages.guide.href}#flow`} className={inlineLink}>
+              ご利用の流れ
+            </Link>
+            をご覧ください。
+          </p>
+        </RangeSection>
       </div>
     </>
   );
 }
 
-function RouteStep({
-  title,
-  description,
-  duration,
-  isLast = false,
-}: {
-  title: string;
-  description: string;
-  duration: string;
-  icon?: 'train' | 'bus';
-  isLast?: boolean;
-}) {
+/** 地点を枠で囲んで縦に並べ、所要時間は地点のあいだの下向きの三角に添える（施設の交通案内と同じ読み方） */
+function RouteSteps({ label, steps }: { label: string; steps: Step[] }) {
   return (
-    <div className="relative flex gap-3 pb-6 last:pb-0">
-      {/* 縦線 */}
-      {!isLast && (
-        <div aria-hidden="true" className="absolute top-6 left-[11px] h-[calc(100%-12px)] w-0.5 bg-emerald-300" />
-      )}
-      {/* 丸印 */}
-      <div
-        aria-hidden="true"
-        className="relative z-10 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border-2 border-emerald-600 bg-white"
-      >
-        <div className="h-2 w-2 rounded-full bg-emerald-600" />
-      </div>
-      {/* コンテンツ */}
-      <div className="flex-1 pt-0.5">
-        <p className="font-medium text-gray-800">{title}</p>
-        {description && <p className="text-sm text-gray-600">{description}</p>}
-        {duration && (
-          <span className="mt-1 inline-block rounded bg-emerald-100 px-2 py-0.5 text-xs text-emerald-700">
-            {duration}
-          </span>
-        )}
-      </div>
-    </div>
+    <ol aria-label={label} className="max-w-xl">
+      {steps.map((step, index) => {
+        const isLast = index === steps.length - 1;
+        return (
+          <li key={step.title}>
+            <div
+              className={cn(
+                'px-4 py-2.5',
+                isLast ? 'border-range-800 bg-range-50 border-2' : 'border border-stone-300 bg-white',
+              )}
+            >
+              <p className="font-bold text-stone-900">{step.title}</p>
+              {step.description && <p className="text-sm text-stone-700">{step.description}</p>}
+            </div>
+            {!isLast && (
+              <p className="flex min-h-10 items-center gap-3 pl-5 text-sm text-stone-700 tabular-nums before:border-x-[9px] before:border-t-[10px] before:border-x-transparent before:border-t-stone-400">
+                {step.duration}
+              </p>
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }

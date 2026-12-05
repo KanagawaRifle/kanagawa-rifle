@@ -111,6 +111,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/shooting-range/beam-rifle" className="text-blue-600 underline hover:text-red-600">
+                  ビームライフル射撃体験
+                </Link>
+              </li>
+              <li>
                 <Link href="/shooting-range/access" className="text-blue-600 underline hover:text-red-600">
                   射撃場へのアクセス
                 </Link>

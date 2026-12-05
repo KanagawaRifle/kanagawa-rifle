@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { GoogleCalendar } from './_components/google-calendar';
 import { TerminalCalendar } from './projects/_components/terminal-calendar';
+import { LazyModernCalendar } from './shooting-range/_components/lazy-modern-calendar';
 import { ModernCalendar } from './shooting-range/_components/modern-calendar';
 
 const state = vi.hoisted(() => ({ options: {} as CalendarOptions }));
@@ -63,5 +64,34 @@ describe.each([
     expect(screen.getByRole('link', { name: link })).toHaveAttribute('href', 'https://example.test/event');
     fireEvent.click(screen.getAllByRole('button', { name: close })[0]!);
     expect(screen.queryByText('Spring meeting')).not.toBeInTheDocument();
+  });
+});
+
+describe('shooting range calendar on narrow screens', () => {
+  it('starts with the event list and keeps the month view available', () => {
+    const { matchMedia } = window;
+    window.matchMedia = (query: string) =>
+      ({ matches: query === '(max-width: 639px)', media: query }) as MediaQueryList;
+    try {
+      render(<ModernCalendar />);
+    } finally {
+      window.matchMedia = matchMedia;
+    }
+    expect(state.options.initialView).toBe('listMonth');
+    expect(state.options.headerToolbar).toMatchObject({ right: 'dayGridMonth,listMonth' });
+  });
+
+  it('starts with the month grid on wider screens', () => {
+    render(<ModernCalendar />);
+    expect(state.options.initialView).toBe('dayGridMonth');
+  });
+});
+
+describe('shooting range calendar loading', () => {
+  it('reserves space with a status message until the calendar arrives', async () => {
+    render(<LazyModernCalendar />);
+    expect(screen.getByRole('status')).toHaveTextContent('カレンダーを読み込んでいます');
+    expect(await screen.findByLabelText('calendar fixture')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });
