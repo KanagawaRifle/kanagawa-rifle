@@ -120,7 +120,7 @@ export default function AboutPage() {
         <dt>
           <a href="#related">関連リンク</a>
         </dt>
-        <dd>上部団体と横須賀市スポーツ協会</dd>
+        <dd>日本・神奈川県のライフル射撃協会と横須賀市スポーツ協会</dd>
       </dl>
 
       <figure>

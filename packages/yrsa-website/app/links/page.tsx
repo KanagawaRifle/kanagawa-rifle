@@ -44,7 +44,6 @@ const groups: { id: string; title: string; links: LinkItem[] }[] = [
         href: 'https://kraofficial.web.fc2.com/',
         image: '/images/links/kanagawa-rifle.org.png',
         title: '神奈川県ライフル射撃協会',
-        description: '本協会の上部団体',
       },
       {
         href: 'https://www.tokyo-rifle.org/',
