@@ -217,8 +217,9 @@ function EventItem({ item, date, today }: { item: DayEvent; date: DateKey; today
 export function DayDetails({ day, schedule, today }: { day: DayStatus; schedule: ScheduleSnapshot; today?: DateKey }) {
   return (
     <div className="space-y-4">
+      {/* 太字にしない。すぐ下の一般練習・ビーム体験の欄が太字で、この行だけ太字だと見出しに見える */}
       <p className="text-sm">
-        <span className="font-bold text-stone-900">
+        <span className="text-stone-900">
           {day.facility.open ? dayHeadline(day) : `休場日（${day.facility.reason}）`}
         </span>
         {day.holiday && <span className="ml-2 text-stone-700">{day.holiday}</span>}
