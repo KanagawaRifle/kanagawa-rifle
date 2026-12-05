@@ -1,16 +1,41 @@
-import { Clock, Calendar, ChevronRight } from 'lucide-react';
-import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 
-import { Breadcrumb } from '@/components';
-import { siteConfig } from '@/lib/config';
-import { getOpengraphImageUrl } from '@/lib/server';
+import {
+  accessSummary,
+  beamRifleHoursLabel,
+  certifications,
+  facility,
+  formatTime,
+  formatYen,
+  hourlyFees,
+  openingHours,
+  openingHoursLabel,
+  parkingSummary,
+  rangeHistory,
+  shootingRange,
+  shootingRangePlaceSchema,
+  shootingRangeWebPageSchema,
+  visitInfo,
+} from '@/lib/shooting-range';
 
-export const metadata: Metadata = {
-  title: '射撃場【神奈川県横須賀市】くりはま花の国エアライフル射撃場',
-  description:
-    '神奈川県横須賀市の射撃場。くりはま花の国エアライフル射撃場は初心者から上級者まで利用可能。ビームライフル体験あり。日本ライフル射撃協会公認。営業時間8:30-21:00。',
+import { FactRow, FactTable } from './_components/fact-table';
+import { JsonLd } from './_components/json-ld';
+import { RangeHeader } from './_components/range-header';
+import { RangeSection } from './_components/range-section';
+import { RangeStatusPanel } from './_components/range-status';
+import { createRangeMetadata } from './_lib/metadata';
+import { rangePages } from './_lib/pages';
+import { infoBody, infoLabel, infoRow, inlineLink, listLink, listLinkLabel, textLink } from './_lib/styles';
+
+const closedWeekday = openingHours.closedDay.replace('毎週', '');
+const title = '射撃場【神奈川県横須賀市】くりはま花の国エアライフル射撃場';
+const description = `神奈川県横須賀市の市営エアライフル射撃場。日本ライフル射撃協会公認、${facility.distance}・${facility.lanes}。銃の所持許可がなくても${openingHours.beamRifle.eligibility}ならビームライフルで射撃体験ができます。予約不要、${openingHoursLabel}、${closedWeekday}休場。${accessSummary.transit}。`;
+
+export const metadata = createRangeMetadata({
+  path: rangePages.overview.href,
+  title,
+  description,
   keywords: [
     '射撃場',
     '神奈川県 射撃場',
@@ -21,305 +46,172 @@ export const metadata: Metadata = {
     'ビームライフル体験',
     '射撃体験',
   ],
-  openGraph: {
-    images: [
-      {
-        url: getOpengraphImageUrl({
-          title: '射撃場案内',
-          subtitle: 'くりはま花の国エアライフル射撃場',
-          theme: 'modern',
-        }),
-        width: 1200,
-        height: 630,
-      },
-    ],
-  },
-};
+  ogImage: { title: '射撃場案内', subtitle: shootingRange.name },
+});
 
 const jsonLd = {
   '@context': 'https://schema.org',
-  '@type': 'SportsActivityLocation',
-  '@id': `${siteConfig.baseUrl}/shooting-range#place`,
-  name: 'くりはま花の国エアライフル射撃場',
-  alternateName: '久里浜エアライフル射撃場',
-  description:
-    '神奈川県横須賀市に所在する横須賀市営のエアライフル射撃場。日本ライフル射撃協会公認射撃場。エアライフル・エアピストル・ビームライフル・ビームピストルの練習・競技会が可能。',
-  url: `${siteConfig.baseUrl}/shooting-range`,
-  telephone: '046-833-6990',
-  email: siteConfig.email,
-  address: {
-    '@type': 'PostalAddress',
-    streetAddress: '神明町1番地',
-    addressLocality: '横須賀市',
-    addressRegion: '神奈川県',
-    postalCode: '239-0832',
-    addressCountry: 'JP',
-  },
-  geo: {
-    '@type': 'GeoCoordinates',
-    latitude: 35.221668,
-    longitude: 139.70727,
-  },
-  hasMap: 'https://www.google.com/maps?q=35.221668,139.70727',
-  openingHoursSpecification: [
-    {
-      '@type': 'OpeningHoursSpecification',
-      dayOfWeek: ['Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
-      opens: '08:30',
-      closes: '21:00',
-    },
+  '@graph': [
+    shootingRangeWebPageSchema({ path: rangePages.overview.href, name: title, description }),
+    shootingRangePlaceSchema(),
   ],
-  priceRange: '¥500-¥3500',
-  currenciesAccepted: 'JPY',
-  paymentAccepted: 'Cash',
-  amenityFeature: [
-    {
-      '@type': 'LocationFeatureSpecification',
-      name: '駐車場',
-      value: '普通車用7台・障害者用1台（無料）',
-    },
-    {
-      '@type': 'LocationFeatureSpecification',
-      name: '射座数',
-      value: '8射座',
-    },
-    {
-      '@type': 'LocationFeatureSpecification',
-      name: '射撃距離',
-      value: '10m',
-    },
-    {
-      '@type': 'LocationFeatureSpecification',
-      name: '標的',
-      value: '電子標的（Meyton）、ビーム標的（興東電子）',
-    },
-  ],
-  isAccessibleForFree: false,
-  publicAccess: true,
-  smokingAllowed: false,
-  image: `${siteConfig.baseUrl}/images/shooting-range/hero.jpg`,
 };
+
+const adultFee = hourlyFees[0];
+const childFee = hourlyFees[2];
+/** 640px 未満では高さ半分に切り抜くため、写真（3.25:1）は表示幅の 1.625 倍で描かれる */
+const heroSizes = '(min-width: 896px) 864px, (min-width: 640px) calc(100vw - 2rem), calc((100vw - 2rem) * 1.625)';
+/** 冒頭の紹介文。末尾の「ビームライフルで射撃を体験できます」は体験のページへのリンクにする */
+const intro = `${shootingRange.name}（${shootingRange.alternateName}）は、横須賀市の公園「${shootingRange.park}」の中にある市営のライフル射撃場です。日本ライフル射撃協会の公認射撃場で、エアライフル・エアピストルの練習や競技会に使われています。銃の所持許可をお持ちでない方も、`;
+
+const events = [
+  { href: '/competitions/monthly', name: '月例会（G4）', note: '毎月開催の射撃大会' },
+  { href: '/competitions/rifle-shooting-class', name: 'ライフル射撃教室', note: '初心者向け射撃教室' },
+  { href: '/competitions/rank-list', name: '冬季ランクリスト（G3）', note: '全国ランキング大会' },
+];
 
 export default function ShootingRangePage() {
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <div className="space-y-8">
-        {/* パンくずリスト */}
-        <Breadcrumb items={[]} current="射撃場" />
+      <JsonLd data={jsonLd} />
+      <RangeHeader current="overview" />
 
-        {/* ヒーロー画像 */}
-        <div className="overflow-hidden rounded-lg border border-gray-200">
-          <picture>
+      <div className="container mx-auto max-w-4xl space-y-12 px-4 py-6 sm:py-8">
+        <div className="space-y-5">
+          <p className="leading-loose text-stone-800">
+            {intro}
+            <Link href={rangePages.beamRifle.href} className={inlineLink}>
+              ビームライフルで射撃を体験
+            </Link>
+            できます。
+          </p>
+          {/* 要点の文章を先に置き、写真はその下。写真は最初の画面に入るので遅延読み込みせず優先して取得する */}
+          <picture className="block overflow-hidden rounded-sm bg-stone-100">
             <source
-              srcSet="/images/shooting-range/hero.webp, /images/shooting-range/hero-2x.webp 2x"
               type="image/webp"
+              srcSet={`${shootingRange.heroImage.webp} 640w, ${shootingRange.heroImage.webp2x} 1280w`}
+              sizes={heroSizes}
             />
             <Image
-              src="/images/shooting-range/hero.jpg"
-              alt="神奈川県横須賀市の射撃場 - くりはま花の国エアライフル射撃場の外観"
-              width={800}
-              height={450}
-              className="w-full object-cover"
-              priority
+              src={shootingRange.heroImage.jpg}
+              alt={shootingRange.heroImage.alt}
+              width={shootingRange.heroImage.width}
+              height={shootingRange.heroImage.height}
+              loading="eager"
+              fetchPriority="high"
+              className="aspect-[2/1] w-full object-cover sm:aspect-auto sm:h-auto"
             />
           </picture>
         </div>
 
-        {/* 射撃場の紹介 */}
-        <section className="rounded-lg border border-gray-200 bg-white p-4">
-          <p className="text-sm leading-relaxed text-gray-700">
-            くりはま花の国エアライフル射撃場は、神奈川県横須賀市にある公営のライフル射撃場です。
-            日本ライフル射撃協会公認の射撃場として、エアライフル・エアピストルの本格的な射撃練習から、
-            初心者向けのビームライフル体験まで幅広くご利用いただけます。
-          </p>
-        </section>
+        <div className="grid gap-6 md:grid-cols-2 md:items-start">
+          <RangeStatusPanel scheduleHref={`${rangePages.guide.href}#schedule`} />
 
-        {/* お知らせ */}
-        <section className="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
-          <div className="flex items-center gap-2">
-            <span className="flex-shrink-0 rounded bg-emerald-600 px-2 py-0.5 text-xs font-bold whitespace-nowrap text-white">
-              お知らせ
-            </span>
-            <p className="text-sm text-gray-700">
-              大会等で利用できない日がございます。ご来場前にスケジュールをご確認ください。
-            </p>
-          </div>
-        </section>
+          <RangeSection id="quick-info" title="基本情報" hideTitle>
+            <dl className="border-t border-stone-300 text-sm">
+              <Fact label="開場時間" value={openingHoursLabel}>
+                最終受付 {formatTime(openingHours.lastEntry)}・ビームライフル体験の受付 {beamRifleHoursLabel}
+              </Fact>
+              <Fact label="休場日" value={openingHours.closedDay}>
+                {openingHours.closedDayNote}・{openingHours.yearEndClosure}
+                <Link href={`${rangePages.guide.href}#schedule`} className={inlineLink}>
+                  予定を見る
+                </Link>
+              </Fact>
+              <Fact label="利用料金（1時間）" value={`大人 ${formatYen(adultFee.resident)}〜`}>
+                小中学生は市内{formatYen(childFee.resident)}。現金のみ
+                <Link href={`${rangePages.guide.href}#fees`} className={inlineLink}>
+                  料金表
+                </Link>
+              </Fact>
+              <Fact label="アクセス" value={accessSummary.transit}>
+                無料駐車場あり（{parkingSummary}）
+                <Link href={rangePages.access.href} className={inlineLink}>
+                  行き方
+                </Link>
+              </Fact>
+              <Fact
+                label="電話"
+                value={
+                  <a href={`tel:${shootingRange.telephone}`} className={inlineLink}>
+                    {shootingRange.telephone}
+                  </a>
+                }
+              >
+                射撃場直通（FAX も同じ番号）
+              </Fact>
+            </dl>
+          </RangeSection>
+        </div>
 
-        {/* クイック情報 */}
-        <section aria-labelledby="quick-info-heading">
-          <h2 id="quick-info-heading" className="sr-only">
-            基本情報
-          </h2>
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="flex items-center gap-4 rounded-lg border border-gray-200 bg-white p-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100">
-                <Clock aria-hidden="true" className="h-6 w-6 text-emerald-600" />
-              </div>
-              <div>
-                <p className="text-sm text-gray-600">開場時間</p>
-                <p className="text-lg font-bold text-gray-800">8:30 - 21:00</p>
-                <p className="text-xs text-gray-600">最終受付 20:00</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-4 rounded-lg border border-gray-200 bg-white p-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100">
-                <Calendar aria-hidden="true" className="h-6 w-6 text-emerald-600" />
-              </div>
-              <div>
-                <p className="text-sm text-gray-600">休場日</p>
-                <p className="text-lg font-bold text-gray-800">毎週月曜日</p>
-                <p className="text-xs text-gray-600">祝日の場合は翌日</p>
-              </div>
-            </div>
-          </div>
-        </section>
+        <RangeSection id="facility" title="施設概要">
+          <FactTable caption="射撃場の施設情報">
+            <FactRow label="射座数">{facility.lanes}</FactRow>
+            <FactRow label="射撃距離">{facility.distance}</FactRow>
+            <FactRow label="標的">
+              {facility.targets.map((target, index) => (
+                <span key={target}>
+                  {index > 0 && <br />}
+                  {target}
+                </span>
+              ))}
+            </FactRow>
+            <FactRow label="ビームピストル">{facility.beamPistol.lanes}射座（銃の貸し出しはありません）</FactRow>
+            <FactRow label="使用可能な銃">
+              {facility.guns}
+              <br />
+              <span className="text-stone-700">※BB弾を使うトイガン（玩具）は使えません</span>
+            </FactRow>
+            <FactRow label="形式">{facility.structure}</FactRow>
+            <FactRow label="空調">{facility.airConditioning}</FactRow>
+            <FactRow label="ペレット・標的紙">射撃場で頒布しています</FactRow>
+            <FactRow label="駐車場">
+              {facility.parking.name}：{parkingSummary}（無料）
+              <br />
+              満車のときは{facility.parking.overflow}
+            </FactRow>
+            <FactRow label="バリアフリー">{visitInfo.wheelchair}</FactRow>
+            <FactRow label="沿革">{rangeHistory}</FactRow>
+            <FactRow label="公認・指定">
+              {certifications.map((certification, index) => (
+                <span key={certification}>
+                  {index > 0 && <br />}
+                  {certification}
+                </span>
+              ))}
+            </FactRow>
+          </FactTable>
+        </RangeSection>
 
-        {/* 施設概要 */}
-        <section>
-          <h2 className="mb-4 border-l-4 border-emerald-600 pl-3 text-xl font-bold text-gray-800">施設概要</h2>
-          <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
-            <table className="w-full min-w-[320px]">
-              <caption className="sr-only">射撃場の施設情報</caption>
-              <tbody className="divide-y divide-gray-200">
-                <tr>
-                  <th scope="row" className="w-1/3 bg-gray-50 px-4 py-3 text-left text-sm font-medium text-gray-700">
-                    射座数
-                  </th>
-                  <td className="px-4 py-3 text-sm text-gray-800">8射座</td>
-                </tr>
-                <tr>
-                  <th scope="row" className="bg-gray-50 px-4 py-3 text-left text-sm font-medium text-gray-700">
-                    射撃距離
-                  </th>
-                  <td className="px-4 py-3 text-sm text-gray-800">10m</td>
-                </tr>
-                <tr>
-                  <th scope="row" className="bg-gray-50 px-4 py-3 text-left text-sm font-medium text-gray-700">
-                    標的
-                  </th>
-                  <td className="px-4 py-3 text-sm text-gray-800">
-                    電子標的（Meyton）
-                    <br />
-                    ビーム標的（興東電子）
-                  </td>
-                </tr>
-                <tr>
-                  <th scope="row" className="bg-gray-50 px-4 py-3 text-left text-sm font-medium text-gray-700">
-                    使用可能な銃
-                  </th>
-                  <td className="px-4 py-3 text-sm text-gray-800">空気銃</td>
-                </tr>
-                <tr>
-                  <th scope="row" className="bg-gray-50 px-4 py-3 text-left text-sm font-medium text-gray-700">
-                    形式
-                  </th>
-                  <td className="px-4 py-3 text-sm text-gray-800">覆道式</td>
-                </tr>
-                <tr>
-                  <th scope="row" className="bg-gray-50 px-4 py-3 text-left text-sm font-medium text-gray-700">
-                    駐車場
-                  </th>
-                  <td className="px-4 py-3 text-sm text-gray-800">普通車用7台・障害者用1台</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        {/* 公認情報 */}
-        <section>
-          <h2 className="mb-4 border-l-4 border-emerald-600 pl-3 text-xl font-bold text-gray-800">公認・指定</h2>
-          <div className="rounded-lg border border-gray-200 bg-white p-4">
-            <ul className="space-y-2">
-              <li className="flex items-center gap-2">
-                <span aria-hidden="true" className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-emerald-600"></span>
-                <span className="text-sm text-gray-700">神奈川県公安委員会指令第10号（平成11年5月2日）</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <span aria-hidden="true" className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-emerald-600"></span>
-                <span className="text-sm text-gray-700">日本ライフル射撃協会公認射撃場 第305号（平成12年2月19日）</span>
-              </li>
-            </ul>
-          </div>
-        </section>
-
-        {/* 関連リンク */}
-        <section>
-          <h2 className="mb-4 border-l-4 border-emerald-600 pl-3 text-xl font-bold text-gray-800">ご利用にあたって</h2>
-          <div className="grid gap-3 md:grid-cols-2">
-            <Link
-              href="/shooting-range/guide"
-              className="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-4 transition-all hover:border-emerald-300 hover:bg-emerald-50 focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:outline-none"
-            >
-              <div>
-                <p className="font-medium text-gray-800">利用案内</p>
-                <p className="text-sm text-gray-600">料金・営業時間・ご利用方法</p>
-              </div>
-              <ChevronRight aria-hidden="true" className="h-5 w-5 text-gray-400" />
-            </Link>
-            <Link
-              href="/shooting-range/access"
-              className="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-4 transition-all hover:border-emerald-300 hover:bg-emerald-50 focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:outline-none"
-            >
-              <div>
-                <p className="font-medium text-gray-800">アクセス</p>
-                <p className="text-sm text-gray-600">交通案内・駐車場</p>
-              </div>
-              <ChevronRight aria-hidden="true" className="h-5 w-5 text-gray-400" />
-            </Link>
-          </div>
-        </section>
-
-        {/* 競技会・射撃教室 */}
-        <section>
-          <h2 className="mb-4 border-l-4 border-emerald-600 pl-3 text-xl font-bold text-gray-800">
-            射撃場で開催される競技会・教室
-          </h2>
-          <div className="rounded-lg border border-gray-200 bg-white p-4">
-            <p className="mb-3 text-sm text-gray-700">
-              当射撃場では、ライフル射撃の競技会や教室を定期的に開催しています。
-            </p>
-            <ul className="mb-4 space-y-2">
-              <li className="flex items-center gap-2">
-                <span aria-hidden="true" className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-emerald-600"></span>
-                <Link
-                  href="/competitions/monthly"
-                  className="text-sm text-emerald-700 hover:text-emerald-900 hover:underline"
-                >
-                  月例会（G4）- 毎月開催の射撃大会
+        <RangeSection id="events" title="この射撃場で開く競技会・教室">
+          <ul className="divide-y divide-stone-300 border-y border-stone-300" role="list">
+            {events.map((event) => (
+              <li key={event.href}>
+                <Link href={event.href} className={listLink}>
+                  <span className={listLinkLabel}>{event.name}</span>
+                  <span className="ml-2 text-sm text-stone-700">{event.note}</span>
                 </Link>
               </li>
-              <li className="flex items-center gap-2">
-                <span aria-hidden="true" className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-emerald-600"></span>
-                <Link
-                  href="/competitions/rifle-shooting-class"
-                  className="text-sm text-emerald-700 hover:text-emerald-900 hover:underline"
-                >
-                  ライフル射撃教室 - 初心者向け射撃教室
-                </Link>
-              </li>
-              <li className="flex items-center gap-2">
-                <span aria-hidden="true" className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-emerald-600"></span>
-                <Link
-                  href="/competitions/rank-list"
-                  className="text-sm text-emerald-700 hover:text-emerald-900 hover:underline"
-                >
-                  冬季ランクリスト（G3）- 全国ランキング大会
-                </Link>
-              </li>
-            </ul>
-            <Link
-              href="/competitions"
-              className="inline-flex items-center gap-1 text-sm font-medium text-emerald-600 hover:text-emerald-800 hover:underline"
-            >
-              すべての競技会を見る
-              <ChevronRight aria-hidden="true" className="h-4 w-4" />
-            </Link>
-          </div>
-        </section>
+            ))}
+          </ul>
+          <Link href="/competitions" className={`${textLink} mt-3 text-sm`}>
+            すべての競技会を見る
+          </Link>
+        </RangeSection>
       </div>
     </>
+  );
+}
+
+/** 基本情報の1行。項目名を左に、答えと補足を右に置く（表の形）。dl の中の div には dt と dd しか置けない */
+function Fact({ label, value, children }: { label: string; value: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className={infoRow}>
+      <dt className={infoLabel}>{label}</dt>
+      <dd className={infoBody}>
+        <span className="block text-base leading-snug font-bold text-stone-900 tabular-nums">{value}</span>
+        <span className="mt-0.5 block text-stone-700 [&_a]:ml-1 [&_a]:whitespace-nowrap">{children}</span>
+      </dd>
+    </div>
   );
 }

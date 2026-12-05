@@ -3,7 +3,9 @@
 import jaLocale from '@fullcalendar/core/locales/ja';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import googleCalendarPlugin from '@fullcalendar/google-calendar';
+import listPlugin from '@fullcalendar/list';
 import FullCalendar from '@fullcalendar/react';
+import { CalendarDays, MapPin } from 'lucide-react';
 import { useState } from 'react';
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -57,15 +59,24 @@ function formatDateRange(start: Date | null, end: Date | null, allDay: boolean):
   return `${startStr} 〜 ${formatDate(end, allDay)}`;
 }
 
+/** 幅の狭い画面では月表示の文字が潰れるため、予定の一覧表示から始める */
+const NARROW_SCREEN_QUERY = '(max-width: 639px)';
+
+function getInitialView(): 'dayGridMonth' | 'listMonth' {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 'dayGridMonth';
+  return window.matchMedia(NARROW_SCREEN_QUERY).matches ? 'listMonth' : 'dayGridMonth';
+}
+
 export function ModernCalendar() {
   const [selectedEvent, setSelectedEvent] = useState<EventDetail | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [initialView] = useState(getInitialView);
 
   return (
     <div className={styles.wrapper}>
       <FullCalendar
-        plugins={[dayGridPlugin, googleCalendarPlugin]}
-        initialView="dayGridMonth"
+        plugins={[dayGridPlugin, listPlugin, googleCalendarPlugin]}
+        initialView={initialView}
         googleCalendarApiKey={env.GOOGLE_CALENDAR_API_KEY}
         eventSources={[
           {
@@ -79,8 +90,9 @@ export function ModernCalendar() {
         headerToolbar={{
           left: 'prev,next today',
           center: 'title',
-          right: 'dayGridMonth',
+          right: 'dayGridMonth,listMonth',
         }}
+        views={{ listMonth: { buttonText: 'リスト' } }}
         height="auto"
         contentHeight="auto"
         aspectRatio={1.5}
@@ -109,42 +121,32 @@ export function ModernCalendar() {
       />
 
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-md rounded-lg border border-gray-200 bg-white p-0 shadow-lg">
-          {/* ヘッダー */}
-          <div className="rounded-t-lg bg-emerald-700 px-4 py-3">
-            <DialogTitle className="flex items-center gap-2 text-base font-semibold text-white">
-              <span aria-hidden="true">📅</span>
-              <span className="truncate">{selectedEvent?.title}</span>
-            </DialogTitle>
+        <DialogContent className="max-w-md rounded-sm border border-stone-300 bg-white p-0 shadow-lg">
+          <div className="border-range-800 border-b-2 px-4 pt-4 pb-3">
+            <DialogTitle className="text-base font-bold text-stone-900">{selectedEvent?.title}</DialogTitle>
           </div>
 
           <DialogDescription asChild>
-            <div className="space-y-3 p-4 text-sm text-gray-700">
+            <div className="space-y-3 p-4 text-sm text-stone-700">
               {selectedEvent?.start && (
                 <div className="flex items-start gap-2">
-                  <span className="shrink-0" aria-hidden="true">
-                    🗓️
-                  </span>
-                  <div>
-                    <p className="font-semibold text-gray-800">
-                      {formatDateRange(selectedEvent.start, selectedEvent.end, selectedEvent.allDay)}
-                    </p>
-                  </div>
+                  <CalendarDays aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-stone-500" />
+                  <p className="font-medium text-stone-900">
+                    {formatDateRange(selectedEvent.start, selectedEvent.end, selectedEvent.allDay)}
+                  </p>
                 </div>
               )}
 
               {selectedEvent?.location && (
                 <div className="flex items-start gap-2">
-                  <span className="shrink-0" aria-hidden="true">
-                    📍
-                  </span>
-                  <p className="text-gray-700">{selectedEvent.location}</p>
+                  <MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-stone-500" />
+                  <p>{selectedEvent.location}</p>
                 </div>
               )}
 
               {selectedEvent?.description && (
                 <div
-                  className="mt-3 rounded border border-gray-200 bg-gray-50 p-3 text-sm leading-relaxed [&_a]:text-emerald-600 [&_a]:underline [&_a:hover]:text-emerald-800 [&_li]:my-1 [&_ul]:list-disc [&_ul]:pl-4"
+                  className="[&_a]:text-range-700 [&_a:hover]:text-range-900 mt-3 border-t border-stone-200 pt-3 text-sm leading-relaxed [&_a]:underline [&_li]:my-1 [&_ul]:list-disc [&_ul]:pl-4"
                   // Sanitize HTML to prevent XSS attacks from calendar event descriptions
                   dangerouslySetInnerHTML={{
                     __html: sanitizeHtml(selectedEvent.description),
@@ -158,14 +160,15 @@ export function ModernCalendar() {
                     href={selectedEvent.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-md border border-emerald-600 bg-white px-4 py-2 text-sm font-medium text-emerald-600 transition-colors hover:bg-emerald-50"
+                    className="hover:border-range-700 hover:text-range-800 focus-visible:ring-range-600 rounded-sm border border-stone-400 bg-white px-4 py-2 text-sm font-medium text-stone-900 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                   >
                     Google カレンダーで開く
                   </a>
                 )}
                 <button
+                  type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-700"
+                  className="bg-range-800 hover:bg-range-900 focus-visible:ring-range-600 rounded-sm px-4 py-2 text-sm font-medium text-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                 >
                   閉じる
                 </button>

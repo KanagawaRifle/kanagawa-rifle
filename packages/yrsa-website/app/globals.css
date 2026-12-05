@@ -21,8 +21,37 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* 射撃場ページ（app/shooting-range 以下）の色。bg-range-800 などで使う */
+@theme {
+  --color-range-50: #f2f6f3;
+  --color-range-100: #dfeae3;
+  --color-range-200: #bfd4c6;
+  --color-range-600: #2d6a4f;
+  --color-range-700: #235640;
+  --color-range-800: #1b4333;
+  --color-range-900: #132f25;
+
+  /*
+   * 射撃場ページの書体（font-range）。端末に入っている日本語の書体だけを使い、Web フォントは読み込まない。
+   * Windows はユニバーサルデザイン書体の BIZ UDPGothic を、Android は Noto Sans CJK JP を使う。
+   */
+  --font-range:
+    'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'BIZ UDPGothic', 'Noto Sans JP', 'Noto Sans CJK JP', meiryo,
+    sans-serif;
+}
+
 html {
   font-size: 16px;
+}
+
+/*
+ * 射撃場のページでは、幅 640px 未満で画面の下端に「電話・経路」のボタン列が残る（range-action-bar.tsx）。
+ * Tab キーで移動した先やページ内リンクの移動先がボタン列に隠れないよう、スクロールの下側に余白を取る（WCAG 2.4.11）。
+ */
+@media (width < 40rem) {
+  html:has([data-range-action-bar]) {
+    scroll-padding-bottom: 5rem;
+  }
 }
 
 body {

@@ -1,0 +1,370 @@
+import { siteConfig } from '@/lib/config';
+
+import { specialOpeningHours, toJapanTime, yearEndClosure } from './range-days';
+
+/**
+ * くりはま花の国エアライフル射撃場の基本情報
+ *
+ * 射撃場ページの表示と構造化データ（JSON-LD）の両方がここを参照する。
+ * 営業時間・料金・連絡先を変えるときは、このファイルだけを書き換え、infoUpdatedAt も更新する。
+ */
+export const shootingRange = {
+  name: 'くりはま花の国エアライフル射撃場',
+  alternateName: '久里浜エアライフル射撃場',
+  park: 'くりはま花の国',
+  /** 射撃場直通の電話・FAX（046-833-8300 はアーチェリー場、046-833-8282 は公園の管理棟） */
+  telephone: '046-833-6990',
+  email: siteConfig.email,
+  address: {
+    postalCode: '239-0832',
+    region: '神奈川県',
+    locality: '横須賀市',
+    street: '神明町1番地',
+  },
+  /**
+   * Google マップに登録された射撃場の位置と place_id（2026-12-05 に Google マップで確認）
+   *
+   * 緯度経度だけで経路検索すると、近くの別の事業所が目的地になる。地図・経路の URL は名前と place_id で指す。
+   */
+  geo: { latitude: 35.2216028, longitude: 139.7098156 },
+  googlePlaceId: 'ChIJRe-VnQoWGGARyzvab9_iF-4',
+  heroImage: {
+    jpg: '/images/shooting-range/hero.jpg',
+    webp: '/images/shooting-range/hero.webp',
+    webp2x: '/images/shooting-range/hero-2x.webp',
+    jpg2x: '/images/shooting-range/hero-2x.jpg',
+    /** 検索結果の表示枠に合わせて hero-2x.jpg の中央を切り出した写真（構造化データ用） */
+    crops: [
+      '/images/shooting-range/hero-16x9.jpg',
+      '/images/shooting-range/hero-4x3.jpg',
+      '/images/shooting-range/hero-1x1.jpg',
+    ],
+    width: 640,
+    height: 197,
+    alt: 'くりはま花の国エアライフル射撃場の射場。1番から8番までの射座に標的が並ぶ',
+  },
+} as const;
+
+/**
+ * 射撃場がある公園「くりはま花の国」の外部ページ
+ *
+ * 構造化データで公園を同定するために使う（2026年12月に表示を確認）。どれも公園全体のページで、射撃場だけのページではない。
+ */
+export const parkLinks = {
+  /** 指定管理者が運営する公園の公式サイト */
+  official: 'https://www.kanagawaparks.com/kurihama/',
+  wikipedia: 'https://ja.wikipedia.org/wiki/%E3%81%8F%E3%82%8A%E3%81%AF%E3%81%BE%E8%8A%B1%E3%81%AE%E5%9B%BD',
+} as const;
+
+/** 「神奈川県横須賀市神明町1番地」の形の住所 */
+export const shootingRangeAddress = `${shootingRange.address.region}${shootingRange.address.locality}${shootingRange.address.street}`;
+
+const encodedName = encodeURIComponent(shootingRange.name);
+
+/** 地図で射撃場を開く URL（Google Maps URLs の search） */
+export const shootingRangeMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodedName}&query_place_id=${shootingRange.googlePlaceId}`;
+
+/** 射撃場までの経路検索を開く URL（スマートフォンでは地図アプリが開く） */
+export const shootingRangeDirectionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodedName}&destination_place_id=${shootingRange.googlePlaceId}`;
+
+/**
+ * 掲載情報の更新日（YYYY-MM-DD）
+ *
+ * ページの表示、構造化データの dateModified、サイトマップの lastmod に使う。
+ * 2026-12-05 に指定管理者の案内（https://www.kanagawaparks.com/kurihama/facility/sports.html）と照合した。
+ */
+export const infoUpdatedAt = '2026-12-05';
+
+/** 2026-12-05 → 2026年12月5日 */
+export function formatDate(date: string): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return `${year}年${month}月${day}日`;
+}
+
+/** 年末年始の休場期間の表示（例: 年末年始（12月29日〜1月3日）） */
+const yearEndClosureLabel = `年末年始（${yearEndClosure.start.month}月${yearEndClosure.start.day}日〜${yearEndClosure.end.month}月${yearEndClosure.end.day}日）`;
+
+/**
+ * 営業時間（時刻は HH:MM）
+ *
+ * 休場日の判定（祝日・年末年始）は lib/range-days.ts にある。
+ */
+export const openingHours = {
+  opens: '08:30',
+  closes: '21:00',
+  lastEntry: '20:00',
+  openDays: ['Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+  closedDay: '毎週月曜日',
+  /** 月曜日が祝日なら営業し、祝日明けの最初の平日を休場にする（協会に確認、2026-12-05） */
+  closedDayNote: '祝日の場合は翌平日',
+  yearEndClosure: yearEndClosureLabel,
+  /** 初心者のビームライフル体験の受付時間。係員が説明・指導する */
+  beamRifle: { opens: '09:00', closes: '15:00', eligibility: '小学5年生以上' },
+  /** 団体で利用できる時間 */
+  group: { opens: '08:30', closes: '17:00' },
+  /** 一般利用が混み合う時間 */
+  busy: '毎週火曜日・木曜日の17:00〜20:00はアカデミーの開催があるため、一般利用の混雑が予想されます。',
+} as const;
+
+/**
+ * 1時間あたりの施設利用料金（円）。市内料金は横須賀市内在住・在勤・在学の方に適用する
+ *
+ * rental はビームライフルのレンタル料の区分（beamRifleRental のキー）。
+ */
+export const hourlyFees = [
+  { category: '大人', resident: 300, nonResident: 600, rental: 'general' },
+  { category: '高校生', resident: 200, nonResident: 400, rental: 'student' },
+  { category: '小中学生', resident: 0, nonResident: 400, rental: 'student' },
+] as const;
+
+/** 料金改定日（表示用） */
+export const feeRevisionDate = '2026年4月1日';
+
+/** 臨時休場を知らせる公園のサイトの呼び名 */
+export const parkSiteLabel = 'くりはま花の国のホームページ';
+
+/**
+ * ご来場の前の案内（協会に確認、2026-12-05）
+ *
+ * 利用案内のページ・よくある質問で共有する。
+ */
+export const visitInfo = {
+  ticket: '利用券は1時間単位です',
+  payment: 'お支払いは券売機で、現金のみです',
+  beginner: 'ビームライフル体験は1時間で、係員が説明・指導します',
+  /** 対象の学年（openingHours.beamRifle.eligibility）は使う側で添える */
+  children: '小学生だけでもご利用いただけます。保護者の付き添いもできます',
+  observation: '見学できます',
+  dress: '服装の指定はありません。外履きのままお入りいただけます',
+  food: '場内で飲食できます',
+  wheelchair: '車椅子のまま射座まで移動して、射撃できます',
+  reservation: '通常のご利用に予約は不要です',
+  closure: `荒天などで臨時に休場するときは、${parkSiteLabel}と当ホームページでお知らせします`,
+} as const;
+
+/** 障害者の料金減免 */
+export const disabilityDiscount = '障害者手帳をお持ちの方は半額になります';
+
+/** ビームライフルのレンタル料（円）。施設利用料とは別にかかる */
+export const beamRifleRental = { general: 870, student: 530 } as const;
+
+/** ビームライフル体験（1時間）の合計額（施設利用料＋レンタル料）。券売機は現金のみなので、持参する額の目安に使う */
+export const beamRifleTotals = hourlyFees.map((fee) => ({
+  category: fee.category,
+  resident: fee.resident + beamRifleRental[fee.rental],
+  nonResident: fee.nonResident + beamRifleRental[fee.rental],
+}));
+
+/** ビームライフル体験でできること（協会に確認、2026-12-05） */
+export const beamRifleExperience = {
+  seated: '初めての方やお子さまは、座って銃を台に載せて撃てます',
+  score: '撃つたびに、当たった位置と得点が画面に表示されます',
+  record: '得点の記録を紙で受け取り、持ち帰れます',
+} as const;
+
+/**
+ * 空気銃（エアライフル・エアピストル）を撃つための資格
+ *
+ * 年齢や手数料は改正で変わるため書き写さず、神奈川県警察の手続きの案内へリンクする（2026-12-05 に表示を確認）。
+ */
+export const airGunPermit = {
+  requirement:
+    'エアライフル・エアピストルを撃つには、銃刀法に基づく空気銃の所持許可、または年少射撃資格の認定が必要です',
+  procedure: '手続きは警察で行います',
+  policeGuide: {
+    label: '神奈川県警察「銃砲刀剣類関係」の手続き',
+    url: 'https://www.police.pref.kanagawa.jp/tetsuzuki/eigyokankei/jutoho/list/',
+  },
+} as const;
+
+/** 施設の仕様 */
+export const facility = {
+  lanes: '8射座',
+  distance: '10m',
+  targets: ['電子標的（Meyton）', 'ビーム標的（興東電子）'],
+  /** ビームピストル用の射座。銃の貸し出しはない */
+  beamPistol: { lanes: 1, note: 'ビームピストル用1射座（銃の貸し出しはありません）' },
+  guns: '空気銃',
+  structure: '覆道式',
+  airConditioning: '冷暖房あり',
+  /** 所持許可をお持ちの方向けの消耗品（協会に確認、2026-12-05。販売ではなく頒布） */
+  supplies: 'ペレット・標的紙を頒布しています',
+  /** 射撃場専用の駐車場。台数が少ないため、満車のときは overflow を案内する */
+  parking: { name: '射撃場専用駐車場', regular: 7, accessible: 1, overflow: '第2駐車場' },
+} as const;
+
+/**
+ * 行き方の要約。概要ページ・よくある質問・説明文で共有する
+ *
+ * 道順の詳細はアクセスページ（app/shooting-range/access/page.tsx）にある。
+ */
+export const accessSummary = {
+  transit: '京急久里浜駅からバス約5分',
+  busStopWalk: 'JVCケンウッド前バス停から徒歩6分',
+  car: '横浜横須賀道路 佐原ICから久里浜港方面へ',
+  /** 公園の中を歩いて来る場合 */
+  inPark: 'ハーブ園の連絡通路を通ってお越しください',
+  /** 京浜急行バスの時刻・運賃検索（京急バスのサイトからリンクされている検索ページ。2026-12-05 に表示を確認） */
+  busTimetableUrl: 'https://transfer-cloud.navitime.biz/keikyubus',
+} as const;
+
+/**
+ * 公園の管理と、射撃以外の問い合わせ先
+ *
+ * 射撃場のことは shootingRange.telephone、公園や駐車場のことは管理棟に問い合わせる。
+ */
+export const parkManagement = {
+  owner: '横須賀市',
+  /** 指定管理者 */
+  manager: 'くりはまフラワーパートナーズ',
+  office: { name: 'くりはま花の国 管理棟', telephone: '046-833-8282', hours: '8:30〜17:30' },
+} as const;
+
+/** 駐車場の台数表示（例: 普通車用7台・障害者用1台） */
+export const parkingSummary = `普通車用${facility.parking.regular}台・障害者用${facility.parking.accessible}台`;
+
+/** 駐車場の案内文 */
+export const parkingNote = `射撃場専用の駐車場（${parkingSummary}・無料）があります。台数が少ないため、満車のときは${facility.parking.overflow}をご利用ください。`;
+
+/**
+ * 沿革（タウンニュース 2016年5月13日「国際基準のライフル場へ」https://www.townnews.co.jp/0501/2016/05/13/332011.html）
+ *
+ * 跡地の用途（防空壕・雷管抜き場など）は出典で確かめられていないため書かない。
+ */
+export const rangeHistory = '1999年に旧海軍施設の跡地に設置。2016年に改装し、電子標的（Meyton）を導入';
+
+/** 公認・指定 */
+export const certifications = [
+  '神奈川県公安委員会指令第10号（平成11年5月2日）',
+  '日本ライフル射撃協会公認射撃場 第305号（平成12年2月19日）',
+] as const;
+
+/** 046-833-6990 → +81-46-833-6990（構造化データは国番号付きで書く） */
+export function toInternationalPhone(telephone: string): string {
+  return telephone.replace(/^0/, '+81-');
+}
+
+/** 08:30 → 8:30 */
+export function formatTime(time: string): string {
+  return time.replace(/^0(\d)/, '$1');
+}
+
+/** 0 円は「無料」と表示する */
+export function formatYen(amount: number): string {
+  return amount === 0 ? '無料' : `${amount.toLocaleString('ja-JP')}円`;
+}
+
+/** 開場時間の表示（例: 8:30〜21:00） */
+export const openingHoursLabel = `${formatTime(openingHours.opens)}〜${formatTime(openingHours.closes)}`;
+
+/** ビームライフル受付時間の表示（例: 9:00〜15:00） */
+export const beamRifleHoursLabel = `${formatTime(openingHours.beamRifle.opens)}〜${formatTime(openingHours.beamRifle.closes)}`;
+
+const allHourlyFees = hourlyFees.flatMap((fee) => [fee.resident, fee.nonResident]);
+
+/** 構造化データの priceRange（例: ¥0〜¥600） */
+export const priceRange = `¥${Math.min(...allHourlyFees)}〜¥${Math.max(...allHourlyFees)}`;
+
+export const shootingRangeUrl = `${siteConfig.baseUrl}/shooting-range`;
+export const shootingRangePlaceId = `${shootingRangeUrl}#place`;
+
+/** 祝日の月曜日・祝日明けの休場日・年末年始を構造化データに載せる期間（日） */
+const SPECIAL_HOURS_DAYS = 400;
+
+/**
+ * 射撃場の SportsActivityLocation（LocalBusiness）ノード
+ *
+ * @param today 祝日・年末年始の営業時間をこの日から載せる（既定はビルドした日の日本時間）
+ */
+export function shootingRangePlaceSchema(today = toJapanTime(new Date()).date) {
+  return {
+    '@type': 'SportsActivityLocation',
+    '@id': shootingRangePlaceId,
+    name: shootingRange.name,
+    alternateName: shootingRange.alternateName,
+    description:
+      '神奈川県横須賀市に所在する横須賀市営のエアライフル射撃場。日本ライフル射撃協会公認射撃場。エアライフル・エアピストル・ビームライフル・ビームピストルの練習・競技会が可能。',
+    url: shootingRangeUrl,
+    telephone: toInternationalPhone(shootingRange.telephone),
+    email: shootingRange.email,
+    image: [shootingRange.heroImage.jpg2x, ...shootingRange.heroImage.crops].map(
+      (path) => `${siteConfig.baseUrl}${path}`,
+    ),
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: shootingRange.address.street,
+      addressLocality: shootingRange.address.locality,
+      addressRegion: shootingRange.address.region,
+      postalCode: shootingRange.address.postalCode,
+      addressCountry: 'JP',
+    },
+    geo: {
+      '@type': 'GeoCoordinates',
+      latitude: shootingRange.geo.latitude,
+      longitude: shootingRange.geo.longitude,
+    },
+    hasMap: shootingRangeMapUrl,
+    containedInPlace: {
+      '@type': 'Park',
+      name: shootingRange.park,
+      url: parkLinks.official,
+      sameAs: [parkLinks.wikipedia],
+    },
+    openingHoursSpecification: [
+      {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: openingHours.openDays,
+        opens: openingHours.opens,
+        closes: openingHours.closes,
+      },
+      ...specialOpeningHours(today, SPECIAL_HOURS_DAYS, openingHours),
+    ],
+    priceRange,
+    currenciesAccepted: 'JPY',
+    paymentAccepted: 'Cash',
+    amenityFeature: [
+      {
+        '@type': 'LocationFeatureSpecification',
+        name: '駐車場',
+        value: `${facility.parking.name}：${parkingSummary}（無料）`,
+      },
+      { '@type': 'LocationFeatureSpecification', name: '射座数', value: facility.lanes },
+      { '@type': 'LocationFeatureSpecification', name: '射撃距離', value: facility.distance },
+      { '@type': 'LocationFeatureSpecification', name: '標的', value: facility.targets.join('、') },
+      { '@type': 'LocationFeatureSpecification', name: 'ビームライフル貸出', value: true },
+      { '@type': 'LocationFeatureSpecification', name: 'ビームピストル射座', value: facility.beamPistol.lanes },
+      { '@type': 'LocationFeatureSpecification', name: '車椅子のまま射撃可能', value: true },
+      { '@type': 'LocationFeatureSpecification', name: '見学', value: true },
+      { '@type': 'LocationFeatureSpecification', name: '飲食', value: true },
+      { '@type': 'LocationFeatureSpecification', name: '冷暖房', value: true },
+      { '@type': 'LocationFeatureSpecification', name: 'ペレット・標的紙の頒布', value: true },
+    ],
+    isAccessibleForFree: false,
+    publicAccess: true,
+    smokingAllowed: false,
+  };
+}
+
+/** 射撃場の各ページを表す WebPage ノード */
+export function shootingRangeWebPageSchema({
+  path,
+  name,
+  description,
+}: {
+  path: string;
+  name: string;
+  description: string;
+}) {
+  const url = `${siteConfig.baseUrl}${path}`;
+  return {
+    '@type': 'WebPage',
+    '@id': `${url}#webpage`,
+    url,
+    name,
+    description,
+    inLanguage: 'ja',
+    dateModified: infoUpdatedAt,
+    isPartOf: { '@id': `${siteConfig.baseUrl}/#website` },
+    about: { '@id': shootingRangePlaceId },
+  };
+}
