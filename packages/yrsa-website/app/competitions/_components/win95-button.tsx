@@ -2,9 +2,12 @@ import Link from 'next/link';
 
 import { cn } from '@/lib/utils';
 
+import './win95.css';
+
 interface Win95ButtonProps {
   href?: string;
   children: React.ReactNode;
+  /** primary は既定のボタン（外側に黒い縁が付く）。ページの主な操作に1つだけ使う */
   variant?: 'default' | 'primary';
   external?: boolean;
   type?: 'button' | 'submit' | 'reset';
@@ -14,32 +17,10 @@ interface Win95ButtonProps {
   disabled?: boolean;
 }
 
-const baseClasses = cn(
-  // レイアウト
-  'inline-flex items-center justify-center gap-1 px-4 py-1',
-  // タイポグラフィ
-  'text-sm font-bold',
-  // Win95 3D ボーダー
-  'border-2 border-t-white border-r-[#808080] border-b-[#808080] border-l-white',
-  '[box-shadow:inset_-1px_-1px_0_0_#000000,inset_1px_1px_0_0_#dfdfdf]',
-  // アクティブ状態（押下時）
-  'active:border-t-[#808080] active:border-r-white active:border-b-white active:border-l-[#808080]',
-  'active:[box-shadow:inset_1px_1px_0_0_#000000,inset_-1px_-1px_0_0_#dfdfdf]',
-  // フォーカス（キーボードナビゲーション時のみ）
-  'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#000080] focus-visible:ring-offset-1',
-  // トランジション
-  'transition-colors',
-);
-
-const variantClasses = {
-  default: 'bg-[#c0c0c0] text-black hover:bg-[#d4d4d4]',
-  primary: 'bg-[#000080] text-white hover:bg-[#0000aa]',
-};
-
-const disabledClasses = 'opacity-50 cursor-not-allowed';
-
 /**
- * Windows 95 風ボタンコンポーネント
+ * Windows 95 風のボタン
+ *
+ * 色は灰色だけ。押せるものの区別は文字と既定のボタンの黒い縁で示す。
  *
  * @example
  * <Win95Button href="/page">リンク</Win95Button>
@@ -55,7 +36,7 @@ export function Win95Button({
   className,
   disabled = false,
 }: Win95ButtonProps) {
-  const classes = cn(baseClasses, variantClasses[variant], disabled && disabledClasses, className);
+  const classes = cn('w95-button', variant === 'primary' && 'w95-button-default', className);
 
   if (href && !disabled) {
     if (external) {

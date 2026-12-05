@@ -1,66 +1,65 @@
+import Image from 'next/image';
+import Link from 'next/link';
+
 import { cn } from '@/lib/utils';
+
+import './win95.css';
 
 interface Win95WindowProps {
   title: string;
-  icon?: string;
   children: React.ReactNode;
+  /** タイトルバーの閉じるボタンの移動先。省略すると閉じるボタンを出さない */
+  closeHref?: string;
+  /** 閉じるボタンの読み上げ名 */
+  closeLabel?: string;
+  /** 下端のステータスバーの欄。左の欄が残りの幅を取る */
+  status?: React.ReactNode[];
   className?: string;
-  /** セクションとして扱う場合は true */
-  asSection?: boolean;
 }
 
 /**
- * Windows 95 風ウィンドウコンポーネント
+ * Windows 95 風のウィンドウ
+ *
+ * タイトルバーのアイコンは協会のエンブレム。閉じるボタンは一つ上の階層へ戻るリンクにする。
  *
  * @example
- * <Win95Window title="月例会" icon="📅">
+ * <Win95Window title="月例会" closeHref="/competitions" closeLabel="競技会の一覧へ戻る">
  *   <p>コンテンツ</p>
  * </Win95Window>
  */
-export function Win95Window({ title, icon = '📅', children, className, asSection = false }: Win95WindowProps) {
-  const Component = asSection ? 'section' : 'div';
-  const headingId = asSection ? `win95-${title.replace(/\s+/g, '-')}` : undefined;
-
+export function Win95Window({
+  title,
+  children,
+  closeHref,
+  closeLabel = '閉じる',
+  status,
+  className,
+}: Win95WindowProps) {
   return (
-    <Component
-      className={cn(
-        'border-2 border-t-[var(--win95-light,#ffffff)] border-r-[var(--win95-dark,#808080)] border-b-[var(--win95-dark,#808080)] border-l-[var(--win95-light,#ffffff)] bg-[var(--win95-bg,#c0c0c0)]',
-        '[box-shadow:inset_-1px_-1px_0_0_#000000,inset_1px_1px_0_0_#dfdfdf]',
-        className,
-      )}
-      aria-labelledby={headingId}
-    >
-      {/* タイトルバー */}
-      <div className="flex items-center justify-between bg-gradient-to-r from-[var(--win95-navy,#000080)] to-[#1084d0] px-2 py-1">
-        <div className="flex items-center gap-2">
-          {icon && (
-            <span className="text-sm" aria-hidden="true">
-              {icon}
-            </span>
-          )}
-          {asSection ? (
-            <h2
-              id={headingId}
-              className="text-sm font-bold text-white"
-              style={{
-                fontFamily: "'MS Sans Serif', 'Microsoft Sans Serif', 'Segoe UI', sans-serif",
-              }}
-            >
-              {title}
-            </h2>
-          ) : (
-            <span
-              className="text-sm font-bold text-white"
-              style={{
-                fontFamily: "'MS Sans Serif', 'Microsoft Sans Serif', 'Segoe UI', sans-serif",
-              }}
-            >
-              {title}
-            </span>
-          )}
-        </div>
+    <div className={cn('w95-window', className)}>
+      <div className="w95-titlebar">
+        <Image src="/images/og-cover.jpg" alt="" width={16} height={16} className="w95-titlebar-icon" />
+        <span className="w95-titlebar-text">{title}</span>
+        {closeHref && (
+          <Link href={closeHref} className="w95-titlebar-close" aria-label={closeLabel} title={closeLabel}>
+            {/* Windows 95 の×は 8×7 の点で描かれている */}
+            <svg width="8" height="7" viewBox="0 0 8 7" aria-hidden="true" shapeRendering="crispEdges">
+              <path
+                fill="currentColor"
+                d="M0 0h2v1H0zM6 0h2v1H6zM1 1h2v1H1zM5 1h2v1H5zM2 2h4v1H2zM3 3h2v1H3zM2 4h4v1H2zM1 5h2v1H1zM5 5h2v1H5zM0 6h2v1H0zM6 6h2v1H6z"
+              />
+            </svg>
+          </Link>
+        )}
       </div>
-      <div className="p-1">{children}</div>
-    </Component>
+      <div className="w95-body">{children}</div>
+      {status && status.length > 0 && (
+        <div className="w95-statusbar">
+          {status.map((item, index) => (
+            <p key={index}>{item}</p>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

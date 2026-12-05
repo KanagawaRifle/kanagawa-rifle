@@ -6,12 +6,6 @@
 
   /* レトロテーマ用フォントスタック */
   --font-retro: 'Comic Sans MS', 'Comic Neue', 'Chalkboard SE', 'Comic Sans', cursive, system-ui;
-
-  /* Win95 テーマカラー */
-  --win95-bg: #c0c0c0;
-  --win95-dark: #808080;
-  --win95-light: #fff;
-  --win95-navy: #000080;
 }
 
 @theme inline {
@@ -110,22 +104,4 @@ body {
     transform: none;
     animation: none;
   }
-}
-
-/* Windows 95 style scrollbar */
-::-webkit-scrollbar {
-  width: 16px;
-  height: 16px;
-}
-
-::-webkit-scrollbar-track {
-  background: #c0c0c0;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #c0c0c0;
-  border-top: 2px solid #fff;
-  border-right: 2px solid #808080;
-  border-bottom: 2px solid #808080;
-  border-left: 2px solid #fff;
 }
