@@ -4,6 +4,7 @@ import './globals.css';
 import { Header, Footer, GoogleAnalytics } from '@/components';
 import { siteConfig } from '@/lib/config';
 import { feedUrl } from '@/lib/metadata';
+import { shootingRangePlaceSchema } from '@/lib/shooting-range';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.baseUrl),
@@ -108,32 +109,8 @@ const organizationSchema = {
       },
     },
   ],
-  location: {
-    '@type': 'SportsActivityLocation',
-    name: 'くりはま花の国エアライフル射撃場',
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: '神明町1番地',
-      addressLocality: '横須賀市',
-      addressRegion: '神奈川県',
-      postalCode: '239-0832',
-      addressCountry: 'JP',
-    },
-    geo: {
-      '@type': 'GeoCoordinates',
-      latitude: 35.221668,
-      longitude: 139.70727,
-    },
-    telephone: '046-833-6990',
-    openingHoursSpecification: [
-      {
-        '@type': 'OpeningHoursSpecification',
-        dayOfWeek: ['Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
-        opens: '08:30',
-        closes: '21:00',
-      },
-    ],
-  },
+  // 射撃場ページと同じ @id のノード。営業時間などは lib/shooting-range.ts から取る
+  location: shootingRangePlaceSchema(),
 };
 
 const websiteSchema = {

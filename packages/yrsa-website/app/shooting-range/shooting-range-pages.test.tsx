@@ -109,6 +109,10 @@ describe.each(pages)('shooting range $label page', ({ Page, metadata, path, head
     expect(String((metadata.twitter as { title?: unknown }).title)).toContain(String(metadata.title));
   });
 
+  it('lets search results and AI answers quote the page and show a large photo', () => {
+    expect(metadata.robots).toMatchObject({ index: true, 'max-image-preview': 'large', 'max-snippet': -1 });
+  });
+
   it('describes the range with structured data on the site domain only', () => {
     const { container } = render(<Page />);
     const nodes = readJsonLd(container);

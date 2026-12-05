@@ -18,6 +18,7 @@ interface RangeMetadataOptions {
  * 射撃場ページのメタデータ
  *
  * canonical・OGP・Twitter カードをページごとに明示する。
+ * 検索結果や AI の回答に写真と本文を長めに引用できるよう、プレビューの上限は外す。
  */
 export function createRangeMetadata({ path, title, description, keywords, ogImage }: RangeMetadataOptions): Metadata {
   const fullTitle = `${title} | ${siteConfig.name}`;
@@ -32,6 +33,12 @@ export function createRangeMetadata({ path, title, description, keywords, ogImag
     title,
     description,
     ...(keywords && { keywords }),
+    robots: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
     alternates: pageAlternates(path),
     openGraph: {
       type: 'website',
