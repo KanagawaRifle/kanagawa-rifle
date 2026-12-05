@@ -167,6 +167,14 @@ describe('fromGoogleItem', () => {
     expect(htmlToText('一般練習：13:00から<br>ビーム体験&#xFF1A;休止<ul><li><a href="x">申込</a></li></ul>')).toBe(
       '一般練習：13:00から\nビーム体験：休止\n申込',
     );
+    expect(htmlToText('<p class="x">一般練習：休止</p><BR/>ビーム体験：休止<pre>注</pre>')).toBe(
+      '一般練習：休止\nビーム体験：休止注',
+    );
+  });
+
+  it('leaves no piece of a tag in the text, even one that is not closed', () => {
+    expect(htmlToText('<scr<script>ipt>一般練習：休止<script')).toBe('ipt>一般練習：休止');
+    expect(htmlToText('&lt;b&gt; は文字のまま')).toBe('<b> は文字のまま');
   });
 });
 
