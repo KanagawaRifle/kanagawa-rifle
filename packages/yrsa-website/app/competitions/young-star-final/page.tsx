@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 
+import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import iconYoungStarImage from '../_assets/icon-young-star.gif';
 import { Win95Window, Win95Button } from '../_components';
 
 export const metadata: Metadata = {
-  title: 'ヤングスターファイナル（G3） | 横須賀市ライフル射撃協会',
+  title: 'ヤングスターファイナル（G3）',
   description: 'ヤングスターファイナル（G3）の大会要項。毎年2月に開催される小中学生大会。',
+  alternates: pageAlternates('/competitions/young-star-final'),
   openGraph: {
     images: [
       {

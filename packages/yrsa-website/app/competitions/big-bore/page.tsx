@@ -2,14 +2,16 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 
 import { Breadcrumb, EventSchema } from '@/components';
+import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import iconBigBoreImage from '../_assets/icon-big-bore.gif';
 import { Win95Window, Win95Button } from '../_components';
 
 export const metadata: Metadata = {
-  title: '大口径大会 | 横須賀市ライフル射撃協会',
+  title: '大口径大会',
   description: '大口径大会の情報ページ。センターファイアライフル競技について、射撃姿勢やルールを紹介しています。',
+  alternates: pageAlternates('/competitions/big-bore'),
   openGraph: {
     images: [
       {

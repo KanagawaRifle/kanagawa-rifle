@@ -3,13 +3,15 @@ import path from 'path';
 
 import type { Metadata } from 'next';
 
+import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import { Win95Window, Win95Button } from '../../_components';
 
 export const metadata: Metadata = {
-  title: '市民大会結果 | 横須賀市ライフル射撃協会',
+  title: '市民大会結果',
   description: '横須賀市民大会 兼 防衛大学対抗戦の結果一覧。2014年〜2017年の全結果を掲載。',
+  alternates: pageAlternates('/competitions/citizens/results'),
   openGraph: {
     images: [
       {

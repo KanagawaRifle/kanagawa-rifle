@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 
+import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import { LiquidGlassBackground, LiquidGlassPanel, LiquidGlassCard, LiquidGlassPill } from './_components';
 
 export const metadata: Metadata = {
-  title: 'リンクのページ | 横須賀市ライフル射撃協会',
+  title: 'リンクのページ',
   description: 'リンクのページ。神奈川県、横須賀市ライフル射撃協会の公式サイト。',
+  alternates: pageAlternates('/links'),
   openGraph: {
     images: [
       {

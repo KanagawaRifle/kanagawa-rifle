@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 
+import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import heroImage from './_assets/hero.gif';
@@ -28,6 +29,7 @@ export const metadata: Metadata = {
     '月例会',
     '競技会',
   ],
+  alternates: pageAlternates('/'),
   openGraph: {
     title: 'ライフル射撃・射撃場なら横須賀市ライフル射撃協会',
     description: '神奈川県横須賀市のライフル射撃団体。射撃体験・競技会開催中。初心者歓迎。',
@@ -42,6 +44,11 @@ export const metadata: Metadata = {
         height: 630,
       },
     ],
+  },
+  twitter: {
+    title: 'ライフル射撃・射撃場なら横須賀市ライフル射撃協会【神奈川県】',
+    description: '神奈川県のライフル射撃・射撃場なら横須賀市ライフル射撃協会へ。射撃体験・競技会開催中。',
+    images: ['/images/og-cover.jpg'],
   },
 };
 

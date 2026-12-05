@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import { TerminalCalendar } from './_components';
 import styles from './terminal.module.css';
 
 export const metadata: Metadata = {
-  title: '事業計画 | 横須賀市ライフル射撃協会',
+  title: '事業計画',
   description: '横須賀市ライフル射撃協会の年間事業計画と予定表。',
+  alternates: pageAlternates('/projects'),
   openGraph: {
     images: [
       {

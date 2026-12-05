@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 
+import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import iconBigBoreImage from '../../_assets/icon-big-bore.gif';
 import { Win95Window, Win95Button } from '../../_components';
 
 export const metadata: Metadata = {
-  title: '長瀞大会結果 | 横須賀市ライフル射撃協会',
+  title: '長瀞大会結果',
   description: '大口径大会（長瀞大会）の結果一覧。',
+  alternates: pageAlternates('/competitions/big-bore/results'),
   openGraph: {
     images: [
       {

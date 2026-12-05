@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 
+import { pageAlternates } from '@/lib/metadata';
 import {
   getRifleClassResults,
   getRifleClassFiscalYears,
@@ -35,8 +36,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { year } = await params;
   const japaneseEra = toJapaneseEra(parseInt(year));
   return {
-    title: `${japaneseEra}年度 ライフル射撃教室 大会結果 | 横須賀市ライフル射撃協会`,
+    title: `${japaneseEra}年度 ライフル射撃教室 大会結果`,
     description: `${japaneseEra}年度のライフル射撃教室大会結果一覧。`,
+    alternates: pageAlternates(`/competitions/rifle-shooting-class/results/${year}`),
     openGraph: {
       images: [
         {

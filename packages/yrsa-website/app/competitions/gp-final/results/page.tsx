@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 
+import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import { Win95Window, Win95Button } from '../../_components';
 
 export const metadata: Metadata = {
-  title: 'GPファイナル結果 | 横須賀市ライフル射撃協会',
+  title: 'GPファイナル結果',
   description: 'グランプリファイナル（市民大会 兼 防衛大学対抗戦）の結果一覧。',
+  alternates: pageAlternates('/competitions/gp-final/results'),
   openGraph: {
     images: [
       {
