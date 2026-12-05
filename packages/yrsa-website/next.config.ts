@@ -32,6 +32,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // next dev が AGENTS.md を自動生成しないようにする（生成済みのものは次回起動時に Next.js が取り除く）
+  agentRules: false,
   // API ルートを動的に動作させるため output: "export" は使用しない
   // ページは generateStaticParams で静的生成される
   images: {
