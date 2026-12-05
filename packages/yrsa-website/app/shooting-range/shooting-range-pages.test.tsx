@@ -34,6 +34,7 @@ import BeamRiflePage, { metadata as beamRifleMetadata } from './beam-rifle/page'
 import CompetitionsPage, { metadata as competitionsMetadata } from './competitions/page';
 import GuidePage, { metadata as guideMetadata } from './guide/page';
 import ShootingRangeLayout from './layout';
+import NewsPage, { metadata as newsMetadata } from './news/page';
 import OverviewPage, { metadata as overviewMetadata } from './page';
 
 vi.hoisted(() => {
@@ -104,6 +105,14 @@ const pages = [
     heading: 'アクセス・駐車場',
     nav: 'アクセス・駐車場',
   },
+  {
+    label: 'news',
+    Page: NewsPage,
+    metadata: newsMetadata,
+    path: '/shooting-range/news',
+    heading: 'お知らせ',
+    nav: 'お知らせ',
+  },
 ] satisfies { label: string; Page: () => React.ReactNode; metadata: Metadata; [key: string]: unknown }[];
 
 describe.each(pages)('shooting range $label page', ({ Page, metadata, path, heading, nav }) => {
@@ -113,7 +122,7 @@ describe.each(pages)('shooting range $label page', ({ Page, metadata, path, head
     expect(screen.getByRole('heading', { level: 1, name: heading })).toBeVisible();
     const sectionNav = screen.getByRole('navigation', { name: '射撃場のページ' });
     expect(within(sectionNav).getByRole('link', { name: nav })).toHaveAttribute('aria-current', 'page');
-    expect(within(sectionNav).getAllByRole('link')).toHaveLength(5);
+    expect(within(sectionNav).getAllByRole('link')).toHaveLength(6);
   });
 
   it('puts the breadcrumb and the section navigation above the heading', () => {
@@ -186,7 +195,7 @@ describe('shooting range layout', () => {
 
   it('gives search engines the date the range information last changed', () => {
     const rangeEntries = sitemap().filter((entry) => entry.url.includes('/shooting-range'));
-    expect(rangeEntries).toHaveLength(5);
+    expect(rangeEntries).toHaveLength(6);
     for (const entry of rangeEntries) expect(entry.lastModified).toEqual(new Date(infoUpdatedAt));
   });
 
@@ -273,6 +282,11 @@ describe('shooting range overview page', () => {
       'href',
       '/shooting-range/beam-rifle',
     );
+  });
+
+  it('shows the latest notices on the overview', () => {
+    render(<OverviewPage />);
+    expect(screen.getByRole('region', { name: 'お知らせ' })).toHaveAttribute('id', 'news');
   });
 
   it('offers the month calendar on the same page for other days', () => {

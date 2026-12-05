@@ -1,0 +1,149 @@
+import { addDays, type DateKey } from './japanese-holidays';
+import {
+  type DayStatus,
+  describeService,
+  eventKind,
+  eventWindowOn,
+  formatMinutes,
+  getDayStatus,
+  isNotice,
+  noticeTitle,
+  type ScheduleSnapshot,
+  serviceTone,
+} from './range-schedule';
+
+/**
+ * 射撃場のお知らせ
+ *
+ * お知らせも予定表（Google カレンダー）だけから作る。担当者が予定表を書き換えれば、配布なしでお知らせのページに出る。
+ *
+ * - 休場: タイトルに「休場」「定休日」がある予定のうち、通常の休場日（月曜・祝日明け）だけではないもの。年末年始も載せる
+ * - 開場: 「臨時開場」の予定
+ * - 利用への影響: 大会などで一般練習・ビーム体験を止める・制限する予定（可否が確認中のものも載せる。通常どおりなら載せない）
+ * - お知らせ: タイトルが「お知らせ：」で始まる予定。予定の期間（掲載期間）が終わると出なくなる
+ *
+ * 射撃教室と射撃場の外の予定は載せない。予定の最後の日を過ぎたお知らせは載せない。
+ */
+export type NoticeCategory = 'お知らせ' | '休場' | '開場' | '利用への影響';
+
+export interface RangeNotice {
+  key: string;
+  category: NoticeCategory;
+  title: string;
+  startDate: DateKey;
+  endDate: DateKey;
+  /** 一般利用への影響を一文で（お知らせで影響がなければ undefined） */
+  summary?: string;
+  /** 担当者が書いた説明（HTML。表示するときは sanitizeHtml を通す）。お知らせだけに付ける */
+  descriptionHtml?: string;
+  /** 予定を作った日時（お知らせだけ）・最後に更新した日時（ISO 8601） */
+  created?: string;
+  updated?: string;
+}
+
+/** 一般練習・ビーム体験の文（「一般練習：終日利用不可／ビーム体験：終日利用不可」） */
+function serviceSummary(day: DayStatus): string {
+  return (['general', 'beam'] as const)
+    .map(
+      (service) =>
+        `${service === 'general' ? '一般練習' : 'ビーム体験'}：${describeService(service, day[service], day.facility)}`,
+    )
+    .join('／');
+}
+
+/** 範囲の日付（両端を含む） */
+function datesBetween(from: DateKey, to: DateKey): DateKey[] {
+  const dates: DateKey[] = [];
+  for (let date = from; date <= to; date = addDays(date, 1)) dates.push(date);
+  return dates;
+}
+
+const categoryOrder: Record<NoticeCategory, number> = { 休場: 0, 開場: 1, 利用への影響: 2, お知らせ: 3 };
+
+/**
+ * today から until までにかかる予定から、お知らせの一覧を作る（始まりの早い順）
+ *
+ * @param schedule 読み込んだ予定。読み込めていなければ空の一覧
+ */
+export function buildNotices(schedule: ScheduleSnapshot, today: DateKey, until: DateKey): RangeNotice[] {
+  if (schedule.state !== 'ready') return [];
+  const notices: RangeNotice[] = [];
+
+  for (const event of schedule.events) {
+    if (event.endDate < today || event.startDate > until) continue;
+    const kind = eventKind(event);
+    // 期間のうち、今日以降で載せる範囲の日の状況
+    const days = datesBetween(
+      event.startDate < today ? today : event.startDate,
+      event.endDate > until ? until : event.endDate,
+    ).map((date) => getDayStatus(date, schedule));
+    const base = {
+      key: `${event.id}|${event.title}|${event.startDate}`,
+      startDate: event.startDate,
+      endDate: event.endDate,
+      // 掲載日は担当者が「お知らせ：」で載せたものだけに出す（大会などの予定の作成日は、お知らせを載せた日ではない）
+      ...(event.created && isNotice(event) && { created: event.created }),
+      ...(event.updated && { updated: event.updated }),
+    };
+
+    if (isNotice(event)) {
+      notices.push({
+        ...base,
+        category: 'お知らせ',
+        title: noticeTitle(event),
+        ...(kind === 'event' && days[0] && { summary: serviceSummary(days[0]) }),
+        ...(event.descriptionHtml && { descriptionHtml: event.descriptionHtml }),
+      });
+      continue;
+    }
+
+    switch (kind) {
+      case 'closure': {
+        // 通常の休場日（月曜・祝日明け）に重なるだけの予定（繰り返しの定休日など）は載せない。年末年始は載せる
+        const changed = days.some((day) => day.facility.basis === 'changed');
+        if (!changed && !/年末年始/.test(event.title)) break;
+        const window = eventWindowOn(event, event.startDate);
+        notices.push({
+          ...base,
+          category: '休場',
+          title: event.title,
+          summary: window
+            ? `${formatMinutes(window.from)}〜${formatMinutes(window.to)}は休場します`
+            : '射撃場は休場します（一般練習・ビーム体験とも利用できません）',
+        });
+        break;
+      }
+      case 'opening':
+        notices.push({ ...base, category: '開場', title: event.title, summary: '通常の休場日ですが、開場します' });
+        break;
+      case 'event': {
+        const first = days[0];
+        if (!first || !first.facility.open) break;
+        // 大会の日でも一般練習・ビーム体験が通常どおりなら、お知らせにしない
+        const unaffected = days.every((day) =>
+          (['general', 'beam'] as const).every(
+            (service) => serviceTone(service, day[service], day.facility) === 'available',
+          ),
+        );
+        if (unaffected) break;
+        const summaries = [...new Set(days.filter((day) => day.facility.open).map(serviceSummary))];
+        notices.push({
+          ...base,
+          category: '利用への影響',
+          title: event.title,
+          summary: summaries.length > 1 ? `${summaries[0]}（日によって異なります）` : summaries[0],
+        });
+        break;
+      }
+      default:
+        break;
+    }
+  }
+
+  return notices.sort(
+    (a, b) =>
+      a.startDate.localeCompare(b.startDate) ||
+      categoryOrder[a.category] - categoryOrder[b.category] ||
+      a.title.localeCompare(b.title, 'ja'),
+  );
+}

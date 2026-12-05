@@ -91,7 +91,7 @@ const faqGroups: { title: string; items: FAQItem[] }[] = [
       },
       {
         question: '天候などで休場することはありますか？',
-        answer: `${visitInfo.closure}。`,
+        answer: `${visitInfo.closure}。臨時休場や大会による利用の制限は、射撃場のお知らせのページにまとめています。`,
       },
     ],
   },
@@ -262,7 +262,11 @@ const beforeVisit: InfoItem[] = [
           {parkSiteLabel}
           <span className="sr-only">（新しいタブで開きます）</span>
         </a>
-        と当ホームページでお知らせします。
+        と当ホームページの
+        <Link href={rangePages.news.href} className={inlineLink}>
+          お知らせ
+        </Link>
+        でお知らせします。
       </>
     ),
   },

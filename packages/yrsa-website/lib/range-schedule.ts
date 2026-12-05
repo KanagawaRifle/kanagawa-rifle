@@ -72,6 +72,8 @@ export interface ScheduleEvent {
   /** 時刻のある予定の、最初の日の開始と最後の日の終了（0時からの分）。終日の予定にはない */
   startMinutes?: number;
   endMinutes?: number;
+  /** 予定を作った日時（ISO 8601）。お知らせの掲載日に使う */
+  created?: string;
   /** 予定の最終更新（ISO 8601） */
   updated?: string;
   /** Google カレンダーで予定を開く URL */
@@ -87,6 +89,7 @@ export interface GoogleCalendarItem {
   location?: string;
   start?: { date?: string; dateTime?: string };
   end?: { date?: string; dateTime?: string };
+  created?: string;
   updated?: string;
   htmlLink?: string;
 }
@@ -118,6 +121,7 @@ export function fromGoogleItem(item: GoogleCalendarItem): ScheduleEvent | null {
     description: htmlToText(item.description ?? ''),
     descriptionHtml: item.description ?? '',
     location: (item.location ?? '').trim(),
+    ...(item.created && { created: item.created }),
     ...(item.updated && { updated: item.updated }),
     ...(item.htmlLink && { url: item.htmlLink }),
   };
@@ -350,23 +354,42 @@ export function serviceValuesOn(event: ScheduleEvent, date: DateKey): Partial<Re
 
 // ─── 予定の種類 ─────────────────────────────────────────
 
+/** お知らせの予定のタイトルの頭（「お知らせ：駐車場の工事」「【お知らせ】…」） */
+const noticePrefix = /^(?:【お知らせ】|お知らせ[:：]\s*)/;
+
+/** 担当者が「お知らせ」として載せた予定か */
+export function isNotice(event: ScheduleEvent): boolean {
+  return noticePrefix.test(event.title.normalize('NFKC').replace(/^\s+/, ''));
+}
+
+/** お知らせのタイトルから頭の「お知らせ：」を除く */
+export function noticeTitle(event: ScheduleEvent): string {
+  return event.title.replace(/^\s*(?:【お知らせ】|お知らせ[:：]\s*)/, '');
+}
+
 /**
  * 予定の種類
  *
  * - closure: 休場（タイトルに「休場」「定休日」）
  * - opening: 臨時開場
+ * - notice: お知らせ（タイトルが「お知らせ：」で始まり、可否の行がない）。一般利用には影響しない
  * - class: 一般利用を止めない定例の予定（射撃教室）
  * - offsite: 射撃場の外で開く予定（場所が射撃場でない、またはタイトルにほかの射撃場の名前）
  * - event: そのほか（大会など）。説明に可否の行がなければ確認中
+ *
+ * 「お知らせ：臨時休場」のように休場・臨時開場の語があれば、お知らせでも休場・開場として扱う。
+ * お知らせに「一般練習：」などの行があれば、その内容どおりに可否を変える（event として扱う）。
  */
-export type EventKind = 'closure' | 'opening' | 'class' | 'offsite' | 'event';
+export type EventKind = 'closure' | 'opening' | 'notice' | 'class' | 'offsite' | 'event';
 
 export function eventKind(event: ScheduleEvent): EventKind {
   if (/臨時開場/.test(event.title)) return 'opening';
   if (/休場|定休日|休館/.test(event.title)) return 'closure';
+  const hasLines = parseServiceLines(event.description).length > 0;
+  if (isNotice(event)) return hasLines ? 'event' : 'notice';
   if (event.location && !scheduleRules.venuePattern.test(event.location)) return 'offsite';
   if (scheduleRules.otherVenues.some((venue) => event.title.includes(venue))) return 'offsite';
-  if (scheduleRules.classPattern.test(event.title) && parseServiceLines(event.description).length === 0) return 'class';
+  if (scheduleRules.classPattern.test(event.title) && !hasLines) return 'class';
   return 'event';
 }
 

@@ -25,6 +25,7 @@ import { FactRow, FactTable } from './_components/fact-table';
 import { JsonLd } from './_components/json-ld';
 import { RangeCalendar } from './_components/range-calendar';
 import { RangeHeader } from './_components/range-header';
+import { RangeNotices } from './_components/range-notices';
 import { RangeSection } from './_components/range-section';
 import { RangeStatusPanel } from './_components/range-status';
 import { createRangeMetadata } from './_lib/metadata';
@@ -173,6 +174,10 @@ export default function ShootingRangePage() {
           </Link>
           できます。
         </p>
+
+        <RangeSection id="news" title="お知らせ">
+          <RangeNotices limit={3} moreHref={rangePages.news.href} />
+        </RangeSection>
 
         <RangeSection id="quick-info" title="基本情報">
           <dl className="border-range-800 border-t-2 text-sm">

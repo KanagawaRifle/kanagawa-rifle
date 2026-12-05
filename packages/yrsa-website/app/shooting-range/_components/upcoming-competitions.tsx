@@ -13,6 +13,7 @@ import {
   eventKind,
   formatUpdated,
   getDayStatus,
+  isNotice,
   monthOf,
   type ScheduleEvent,
   serviceLabels,
@@ -72,7 +73,8 @@ export function UpcomingCompetitions() {
   }
 
   const events = schedule.events
-    .filter((event) => event.endDate >= today && matchSeries(event.title) && matchSeries(event.title)!.key !== 'class')
+    .filter((event) => event.endDate >= today && !isNotice(event))
+    .filter((event) => matchSeries(event.title) && matchSeries(event.title)!.key !== 'class')
     .filter((event, index, all) => all.findIndex((other) => other.id === event.id) === index)
     .sort((a, b) => a.startDate.localeCompare(b.startDate));
 
