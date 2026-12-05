@@ -342,7 +342,12 @@ export default function ShootingRangePage() {
               <br />
               満車のときは{facility.parking.overflow}
             </FactRow>
-            <FactRow label="バリアフリー">{visitInfo.wheelchair}</FactRow>
+            <FactRow label="バリアフリー">
+              {visitInfo.wheelchair}{' '}
+              <Link href={`${rangePages.access.href}#barrier-free`} className={inlineLink}>
+                詳しく
+              </Link>
+            </FactRow>
             <FactRow label="沿革">{rangeHistory}</FactRow>
             <FactRow label="公認・指定">
               {certifications.map((certification, index) => (

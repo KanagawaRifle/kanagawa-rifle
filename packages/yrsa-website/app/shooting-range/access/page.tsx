@@ -3,8 +3,12 @@ import Link from 'next/link';
 import { ExternalLinkIcon, NavigationIcon, PhoneIcon } from '@/components/icons';
 import {
   accessSummary,
+  arrivalOrder,
+  barrierFree,
+  beamRifleHoursLabel,
   disabilityDiscount,
   facility,
+  overflowWalk,
   parkLinks,
   parkingSummary,
   type RangePhoto,
@@ -16,7 +20,6 @@ import {
   shootingRangePlaceSchema,
   shootingRangeWebPageSchema,
   ticketFlow,
-  visitInfo,
 } from '@/lib/shooting-range';
 import { cn } from '@/lib/utils';
 
@@ -70,7 +73,7 @@ interface Step {
 const carRoute: Step[] = [
   { title: '佐原IC（横浜横須賀道路）', description: '県道27号を久里浜方面へ', duration: '約1分' },
   { title: '佐原交差点を右折', description: '久里浜港方面へ直進', duration: '約10〜15分' },
-  { title: '「くりはま花の国」の看板を右折', description: '海側に近い方の交差点' },
+  { title: '「くりはま花の国」の看板を右折', description: '海側に近い方の交差点', photo: rangePhotos.carSign },
   { title: shootingRange.name, description: '右折してすぐ右側' },
 ];
 
@@ -87,29 +90,44 @@ function ParkLink({ href, children }: { href: string; children: React.ReactNode 
 /**
  * 駐車場から受付までを、来場者が移動する順に並べる
  *
- * 現地の写真がまだないので文章で示す（撮影したい場所: 専用駐車場の入口、第2駐車場からの分かれ道、券売機、射撃場の受付）。
+ * 写真がまだない地点も、説明（description）と写真の説明（rangePhotos の caption）だけで道順が分かるようにする。
+ * 券売機（アーチェリー場の手前の事務所）と受付（アーチェリー場を抜けた先の射撃場）は別の場所なので、順番を取り違えないよう番号で示す。
  */
 const arrivalSteps: Step[] = [
   {
     title: `1. ${facility.parking.name}`,
-    description: `${parkingSummary}・無料です。台数が少ないので、満車のことがあります。`,
+    description: `${parkingSummary}・無料です。台数が少ないので、満車のことがあります。満車のときは2へ。`,
     photo: rangePhotos.parking,
   },
   {
     title: `2. 満車のときは ${facility.parking.overflowName}（${facility.parking.overflowFee}）`,
     description: (
       <>
-        公園の{facility.parking.overflowFee}駐車場です。料金と入庫できる時間は
+        公園の{facility.parking.overflowFee}駐車場です。射撃場までは{overflowWalk.route}、{overflowWalk.distance}・徒歩
+        {overflowWalk.minutes}です（{overflowWalk.source}）。料金と入庫できる時間は
         <ParkLink href={parkLinks.access}>公園の交通アクセス</ParkLink>
         、臨時の運用は
         <ParkLink href={parkLinks.news}>公園のお知らせ</ParkLink>
-        でご確認ください。公園の中から射撃場へは、{accessSummary.inPark}。
+        でご確認ください。公園の中から射撃場へは、{accessSummary.inPark}（{accessSummary.inParkNote}）。
       </>
     ),
     photo: rangePhotos.overflowJunction,
   },
-  { title: '3. 券売機で利用券を買う', description: `${ticketFlow.buy}。`, photo: rangePhotos.ticketMachine },
-  { title: `4. 射撃場の受付`, description: `${ticketFlow.reception}。`, photo: rangePhotos.reception },
+  {
+    title: '3. 券売機で利用券を買う',
+    description: `${ticketFlow.buy}。${ticketFlow.notAtReception}。先にここで買ってから進みます。`,
+    photo: rangePhotos.ticketMachine,
+  },
+  {
+    title: '4. アーチェリー場を抜ける',
+    description: '射撃場（エアライフル場）は、アーチェリー場を抜けた先にあります。',
+    photo: rangePhotos.archeryPath,
+  },
+  {
+    title: `5. 射撃場の受付`,
+    description: `受付で利用券をお渡しください。ビームライフル体験の受付は${beamRifleHoursLabel}です。`,
+    photo: rangePhotos.reception,
+  },
 ];
 
 const transitRoute: Step[] = [
@@ -172,6 +190,10 @@ export default function ShootingRangeAccessPage() {
         </RangeSection>
 
         <RangeSection id="in-park" title="駐車場から受付まで">
+          {/* 写真を見る前に、立ち寄る順番を一行で示す（券売機と受付は別の場所） */}
+          <p className="mb-4 text-sm leading-relaxed font-bold [word-break:auto-phrase] text-stone-900">
+            {arrivalOrder.join(' → ')}
+          </p>
           <RouteSteps label="駐車場から受付までの順路" steps={arrivalSteps} />
           <p className="mt-4 text-sm text-stone-700">
             ※利用券の購入から受付までの手順は、
@@ -211,24 +233,42 @@ export default function ShootingRangeAccessPage() {
         </RangeSection>
 
         <RangeSection id="barrier-free" title="バリアフリー">
-          <FactTable caption="バリアフリーの情報">
+          <FactTable caption="バリアフリーの情報（確認できたもの）">
             <FactRow label="駐車場">
-              {facility.parking.name}に障害者用の区画が{facility.parking.accessible}台あります。
+              {barrierFree.parking}。
+              <span className="mt-1 block text-stone-700">
+                {barrierFree.overflowParking}（<ParkLink href={parkLinks.parkingNotice}>公園のお知らせ</ParkLink>）。
+              </span>
             </FactRow>
-            <FactRow label="射座">{visitInfo.wheelchair}。</FactRow>
+            <FactRow label="公園の中からの道">
+              {barrierFree.parkPath}（台風被害による一部開園中の
+              <ParkLink href={parkLinks.partialOpeningNotice}>公園のお知らせ</ParkLink>
+              、2026年10月19日）。
+            </FactRow>
+            <FactRow label="射座">{barrierFree.lanes}。</FactRow>
             <FactRow label="料金の減免">
               {disabilityDiscount}。対象となる料金（施設利用料・レンタル料）は射撃場にお問い合わせください。
             </FactRow>
           </FactTable>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <PhotoSlot photo={rangePhotos.accessibleParking} />
+            <PhotoSlot photo={rangePhotos.rangeEntrance} />
+          </div>
+          <h3 className="mt-6 text-base font-bold [word-break:auto-phrase] text-stone-900">
+            確認中の項目（来場前にお問い合わせください）
+          </h3>
           <ul className={noteList}>
-            <li>
-              駐車場から射撃場までの段差・通路の幅、車椅子で使えるトイレの有無は、確認でき次第掲載します。来場前に射撃場（
-              <a href={`tel:${shootingRange.telephone}`} className={`${inlineLink} whitespace-nowrap tabular-nums`}>
-                {shootingRange.telephone}
-              </a>
-              ）へお問い合わせください。
-            </li>
+            {barrierFree.unconfirmed.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
           </ul>
+          <p className="mt-3 text-sm leading-relaxed text-stone-800">
+            確認でき次第、このページに掲載します。車椅子でお越しの方や介助が必要な方は、来場前に射撃場（
+            <a href={`tel:${shootingRange.telephone}`} className={`${inlineLink} whitespace-nowrap tabular-nums`}>
+              {shootingRange.telephone}
+            </a>
+            ）へお問い合わせください。
+          </p>
         </RangeSection>
       </div>
     </>

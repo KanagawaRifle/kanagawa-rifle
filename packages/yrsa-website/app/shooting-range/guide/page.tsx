@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { FAQSchema, type FAQItem } from '@/components';
 import {
   accessSummary,
+  barrierFree,
   beamRifleHoursLabel,
   beamRifleRental,
   disabilityDiscount,
@@ -12,9 +13,9 @@ import {
   hourlyFees,
   openingHours,
   openingHoursLabel,
+  parkingNote,
   parkLinks,
   parkSiteLabel,
-  parkingNote,
   shootingRange,
   shootingRangeAddress,
   shootingRangePlaceId,
@@ -142,7 +143,7 @@ const faqGroups: { title: string; items: FAQItem[] }[] = [
       },
       {
         question: '車椅子でも利用できますか？',
-        answer: `はい、${visitInfo.wheelchair}。`,
+        answer: `はい、${visitInfo.wheelchair}。${barrierFree.parking}。${barrierFree.parkPath}。駐車場から射座までの段差や、車椅子で使えるトイレは確認中のため、来場前に射撃場へお問い合わせください。`,
       },
       {
         question: 'ペレットや標的紙は射撃場で手に入りますか？',
@@ -222,7 +223,7 @@ const toc = [
 ];
 
 const flowSteps = [
-  { title: '利用券の購入', body: `${ticketFlow.buy}。` },
+  { title: '利用券の購入', body: `${ticketFlow.buy}。${ticketFlow.notAtReception}。` },
   { title: '受付', body: `${ticketFlow.reception}。` },
   { title: 'お帰りの際', body: `${ticketFlow.leave}。` },
 ];
@@ -254,7 +255,16 @@ const beforeVisit: InfoItem[] = [
   {
     label: '車椅子',
     answer: '射座まで入って射撃できます',
-    children: `射座まで移動できます。${facility.parking.name}に障害者用の区画（${facility.parking.accessible}台）があります。`,
+    children: (
+      <>
+        射座まで移動できます。{facility.parking.name}に障害者用の区画（{facility.parking.accessible}
+        台）があります。段差・トイレなどは
+        <Link href={`${rangePages.access.href}#barrier-free`} className={inlineLink}>
+          バリアフリーの情報
+        </Link>
+        をご覧ください。
+      </>
+    ),
   },
   { label: '冷暖房', answer: 'あり' },
   { label: 'ペレット・標的紙', answer: '射撃場で頒布しています' },
