@@ -29,8 +29,8 @@ import { FaqList } from '../_components/faq-list';
 import { HourlyFeeTable } from '../_components/fee-tables';
 import { InfoList, type InfoItem } from '../_components/info-list';
 import { JsonLd } from '../_components/json-ld';
-import { LazyModernCalendar } from '../_components/lazy-modern-calendar';
 import { PageToc } from '../_components/page-toc';
+import { RangeCalendar } from '../_components/range-calendar';
 import { RangeHeader } from '../_components/range-header';
 import { RangeSection } from '../_components/range-section';
 import { RangeStatusPanel } from '../_components/range-status';
@@ -163,7 +163,7 @@ const faqGroups: { title: string; items: FAQItem[] }[] = [
       },
       {
         question: '駐車場はありますか？',
-        answer: `はい。${parkingNote}`,
+        answer: `はい。${parkingNote}${facility.parking.overflow}は公園の${facility.parking.overflowFee}駐車場です。料金と現在の運用は、くりはま花の国のホームページの交通アクセスとお知らせでご確認ください。`,
       },
     ],
   },
@@ -320,7 +320,7 @@ export default function ShootingRangeGuidePage() {
               </FactTable>
               <p className="mt-3 text-sm text-stone-700">※{openingHours.busy}</p>
             </div>
-            <RangeStatusPanel headingLevel={3} scheduleHref="#schedule" />
+            <RangeStatusPanel headingLevel={3} calendarHref="#schedule" />
           </div>
         </RangeSection>
 
@@ -355,8 +355,10 @@ export default function ShootingRangeGuidePage() {
         </RangeSection>
 
         <RangeSection id="schedule" title="スケジュール">
-          <p className="mb-3 text-sm text-stone-700">大会・教室などの予定です。予定を選ぶと詳細を表示します。</p>
-          <LazyModernCalendar />
+          <p className="mb-3 text-sm leading-relaxed text-stone-700">
+            休場日と、大会の日の一般練習・ビーム体験の可否です。日付を選ぶと、その日の予定と大会の案内を表示します。
+          </p>
+          <RangeCalendar />
         </RangeSection>
 
         <RangeSection id="faq" title="よくある質問">

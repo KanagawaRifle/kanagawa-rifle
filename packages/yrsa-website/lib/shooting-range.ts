@@ -67,6 +67,14 @@ export const parkLinks = {
   /** 指定管理者が運営する公園の公式サイト */
   official: 'https://www.kanagawaparks.com/kurihama/',
   wikipedia: 'https://ja.wikipedia.org/wiki/%E3%81%8F%E3%82%8A%E3%81%AF%E3%81%BE%E8%8A%B1%E3%81%AE%E5%9B%BD',
+  /** 公園の交通アクセス。第1・第2駐車場の台数・料金・入庫時間がある（2026-12-05 に表示を確認） */
+  access: 'https://www.kanagawaparks.com/kurihama/access.html',
+  /**
+   * 公園のお知らせ。2026-12-05 時点で、台風被害による駐車場の変則的な運営と工事の日程をここで案内している
+   *
+   * 駐車場の料金・運用は変わるので、当サイトには書き写さず、ここと access へ直接案内する。
+   */
+  news: 'https://www.kanagawaparks.com/kurihama/news/',
 } as const;
 
 /** 「神奈川県横須賀市神明町1番地」の形の住所 */
@@ -177,6 +185,70 @@ export const beamRifleTotals = hourlyFees.map((fee) => ({
   nonResident: fee.nonResident + beamRifleRental[fee.rental],
 }));
 
+/**
+ * 親子の体験の合計額の例（大人1人と小学生1人が、それぞれ1時間ビームライフルを体験する）
+ *
+ * 料金表（hourlyFees・beamRifleRental）から計算するので、料金を改定しても表と例が食い違わない。
+ */
+export const familyExample = (() => {
+  const adult = beamRifleTotals.find((total) => total.category === '大人')!;
+  const child = beamRifleTotals.find((total) => total.category === '小中学生')!;
+  return {
+    adult,
+    child,
+    resident: adult.resident + child.resident,
+    nonResident: adult.nonResident + child.nonResident,
+  };
+})();
+
+/**
+ * 子どもが射撃に参加する3つの方法（一般体験・定期教室・キッズ大会）
+ *
+ * 対象がそれぞれ違うので、一律の年齢条件にまとめない。出典:
+ * - 一般体験: openingHours.beamRifle（公園の指定管理者の案内と協会に確認、2026-12-05）
+ * - 定期教室: トップページとヘッダーの募集案内（小学4年生〜中学3年生・毎週火曜日・木曜日）、
+ *   年間予定（ジュニアアカデミー練習日、休場日の場合は翌日）。予定表では「射撃教室」と登録している
+ * - キッズ大会: 競技会のページ（/competitions/rifle-shooting-class）のキッズライフル射撃競技会の要項
+ */
+export const youthPrograms = [
+  {
+    key: 'experience',
+    name: 'ビームライフル体験（一般体験）',
+    target: openingHours.beamRifle.eligibility,
+    schedule: `開場日の${formatTime(openingHours.beamRifle.opens)}〜${formatTime(openingHours.beamRifle.closes)}に受付（大会などで休止する日があります）`,
+    application: '予約・申込は不要。当日、券売機で利用券をお求めください',
+  },
+  {
+    key: 'class',
+    name: 'ライフル射撃教室（ジュニアアカデミー）',
+    target: '小学4年生〜中学3年生',
+    schedule: '毎週火曜日・木曜日、17:00〜20:00の間の1時間程度（休場日の場合は翌日）',
+    application: '電話またはメールでお申し込みください',
+    note: '横須賀市在住・在学の小学5年生〜中学1年生には補助があります。お問い合わせください',
+  },
+  {
+    key: 'kids',
+    name: 'キッズ大会（キッズライフル射撃競技会）',
+    target: '中学2年生まで',
+    schedule: '開催日は予定表でお知らせします',
+    application: '電話・FAX・メールでお申し込みください',
+  },
+] as const;
+
+/**
+ * 予定表（Google カレンダー）の読み方の決まり。lib/range-schedule.ts が使う
+ *
+ * - classPattern: 一般利用を止めない定例の予定（射撃教室）。タイトルで見分け、混雑の注意だけを添える
+ * - venuePattern: 場所（location）にこれが含まれていれば射撃場の予定。場所が空なら射撃場の予定とみなす
+ * - otherVenues: タイトルにこれが含まれていれば、射撃場の外で開く予定（例: 三県大口径長瀞大会）
+ */
+export const scheduleRules = {
+  classPattern: /射撃教室|アカデミー/,
+  classNote: '17:00〜20:00は射撃教室のため混雑が予想されます',
+  venuePattern: /くりはま|久里浜|花の国|神明町|エアライフル射撃場/,
+  otherVenues: ['長瀞', '伊勢原', '千葉県射撃場'],
+} as const;
+
 /** ビームライフル体験でできること（協会に確認、2026-12-05） */
 export const beamRifleExperience = {
   seated: '初めての方やお子さまは、座って銃を台に載せて撃てます',
@@ -211,8 +283,19 @@ export const facility = {
   airConditioning: '冷暖房あり',
   /** 所持許可をお持ちの方向けの消耗品（協会に確認、2026-12-05。販売ではなく頒布） */
   supplies: 'ペレット・標的紙を頒布しています',
-  /** 射撃場専用の駐車場。台数が少ないため、満車のときは overflow を案内する */
-  parking: { name: '射撃場専用駐車場', regular: 7, accessible: 1, overflow: '第2駐車場' },
+  /**
+   * 射撃場専用の駐車場。台数が少ないため、満車のときは overflow を案内する
+   *
+   * 第2駐車場は公園の有料駐車場（公園の交通アクセスのページで確認、2026-12-05）。料金・運用は parkLinks の案内へつなぐ。
+   */
+  parking: {
+    name: '射撃場専用駐車場',
+    regular: 7,
+    accessible: 1,
+    overflow: '第2駐車場',
+    overflowName: 'くりはま花の国 第2駐車場',
+    overflowFee: '有料',
+  },
 } as const;
 
 /**

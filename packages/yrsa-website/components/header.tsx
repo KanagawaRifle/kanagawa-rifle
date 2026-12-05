@@ -72,7 +72,9 @@ export function Header() {
                   🦝
                 </span>
               </div>
-              <p className="font-retro mt-1 text-sm text-pink-600">～神奈川県横須賀市のライフル射撃団体です～</p>
+              <p data-header-tagline className="font-retro mt-1 text-sm text-pink-600">
+                ～神奈川県横須賀市のライフル射撃団体です～
+              </p>
             </div>
           </Link>
         </h1>
@@ -83,7 +85,7 @@ export function Header() {
         className="border-b-4 border-double border-cyan-400 bg-gradient-to-r from-cyan-100 via-yellow-50 to-pink-100 py-3"
         aria-label="メインナビゲーション"
       >
-        <ul className="mx-auto flex flex-wrap justify-center gap-2 px-2">
+        <ul data-header-menu className="mx-auto flex flex-wrap justify-center gap-2 px-2">
           {navItems.map((item) => (
             <li key={item.href}>
               <Link

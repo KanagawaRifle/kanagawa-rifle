@@ -1,9 +1,24 @@
 import '@testing-library/jest-dom/vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { RangeStatusPanel } from './_components/range-status';
+import { allDayItem, fixtureEnv, mockCalendar, polyfillDialog } from './_lib/calendar-fixture';
+
+vi.hoisted(() => {
+  // schedule-client.ts は読み込むときに環境変数を読むので、import より前に設定する
+  Object.assign(process.env, {
+    NEXT_PUBLIC_GOOGLE_CALENDAR_API_KEY: 'fixture-key',
+    NEXT_PUBLIC_GOOGLE_CALENDAR_ID_MAIN: 'range@example.test',
+    NEXT_PUBLIC_GOOGLE_CALENDAR_ID_ANNUAL: 'association@example.test',
+  });
+});
+
+beforeAll(() => {
+  expect(process.env.NEXT_PUBLIC_GOOGLE_CALENDAR_ID_MAIN).toBe(fixtureEnv.NEXT_PUBLIC_GOOGLE_CALENDAR_ID_MAIN);
+  polyfillDialog();
+});
 
 /** 日本時間の時刻に時計を合わせる（タイマーは本物のまま） */
 function setJapanTime(dateTime: string) {
@@ -13,69 +28,155 @@ function setJapanTime(dateTime: string) {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
-/** パネルを描き、ブラウザで日付を求めた後の表示（日付の欄が埋まる）を待つ */
-async function renderPanel() {
-  render(<RangeStatusPanel scheduleHref="/shooting-range/guide#schedule" />);
-  const panel = screen.getByRole('region', { name: '本日の開場状況' });
-  await waitFor(() => expect(within(panel).getByRole('list', { name: '今日から1週間の開場日' })).toBeVisible());
+/** パネルを描き、予定表を読み終えた表示（予定表の更新の行が出る）を待つ */
+async function renderPanel(services?: ('general' | 'beam')[]) {
+  render(<RangeStatusPanel calendarHref="#days" services={services} />);
+  const panel = screen.getByRole('region', { name: '本日の利用案内' });
+  await waitFor(() => expect(panel).toHaveTextContent('予定表の更新'));
   return panel;
 }
 
+/** 「本日の一般練習」「本日のビーム体験」の欄の文 */
+function todayText(panel: HTMLElement, label: '一般練習' | 'ビーム体験') {
+  const term = within(panel).getByText(label, { selector: 'dt' });
+  return term.nextElementSibling!.textContent;
+}
+
 describe('RangeStatusPanel', () => {
-  it('says the range is open with the closing and last entry times', async () => {
-    setJapanTime('2026-12-05T10:00');
+  it('opens on a regular day with the closing and last entry times and the beam reception', async () => {
+    mockCalendar({ updated: '2026-12-04T00:12:00Z' });
+    setJapanTime('2026-12-04T10:00');
     const panel = await renderPanel();
-    expect(panel).toHaveTextContent('12月5日（土）');
-    expect(panel).toHaveTextContent('開場中');
-    expect(panel).toHaveTextContent('21:00まで（最終受付 20:00）');
-    expect(panel).toHaveTextContent('ビームライフル体験：受付中（15:00まで）');
+    expect(panel).toHaveTextContent('12月4日（金）開場日');
+    expect(todayText(panel, '一般練習')).toContain('利用できます（21:00まで・最終受付 20:00）');
+    expect(todayText(panel, 'ビーム体験')).toContain('受付中（15:00まで）');
+    // 更新日時は予定表の実際の最終更新（日本時間）
+    expect(panel).toHaveTextContent('予定表の更新：12月4日 9:12');
   });
 
   it('says a Monday is closed and names the next open day', async () => {
+    mockCalendar({});
     setJapanTime('2026-12-07T10:00');
     const panel = await renderPanel();
-    expect(panel).toHaveTextContent('本日は休場日です');
+    expect(panel).toHaveTextContent('12月7日（月）休場日');
+    expect(todayText(panel, '一般練習')).toContain('休場日のため利用不可');
     expect(panel).toHaveTextContent('月曜休場。次の開場日は12月8日（火）');
   });
 
   it('shows the coming week, with a Monday holiday open and the next weekday closed', async () => {
+    mockCalendar({});
     setJapanTime('2027-01-09T10:00');
-    await renderPanel();
-    const week = screen.getByRole('list', { name: '今日から1週間の開場日' });
+    const panel = await renderPanel();
+    const week = within(panel).getByRole('list', { name: '今日から1週間の利用案内' });
     const days = within(week)
-      .getAllByRole('listitem')
-      .map((item) => item.textContent);
+      .getAllByRole('button')
+      .map((button) => button.textContent);
     expect(days).toHaveLength(7);
     expect(days[2]).toBe('1月11日（月）・成人の日月・祝11開場');
     expect(days[3]).toBe('1月12日（火）火12休場');
   });
 
-  it('says when the beam rifle reception has ended for the day', async () => {
-    setJapanTime('2026-12-05T16:00');
-    expect(await renderPanel()).toHaveTextContent('ビームライフル体験：本日の受付は終了しました');
+  it('does not call a competition day open for use: it says the hours are being confirmed', async () => {
+    // 2026-12-06 の再現例。協会の予定表に大会名だけがある
+    mockCalendar({ annual: [allDayItem('冬季ランクリスト競技会', '2026-12-05', '2026-12-06')] });
+    setJapanTime('2026-12-06T10:00');
+    const panel = await renderPanel();
+    expect(panel).toHaveTextContent('開場日');
+    expect(todayText(panel, '一般練習')).toContain('確認中');
+    // 一般練習とビーム体験の理由が同じなので、一度だけ書く
+    expect(panel).toHaveTextContent('冬季ランクリスト競技会のため確認中。射撃場へお問い合わせください');
+    expect(within(panel).getAllByText(/冬季ランクリスト競技会のため/)).toHaveLength(1);
+    expect(todayText(panel, 'ビーム体験')).toContain('確認中');
+    expect(panel).not.toHaveTextContent('利用できます');
   });
 
-  it('says when entry has ended and when the range has closed', async () => {
-    setJapanTime('2026-12-05T20:30');
-    expect(await renderPanel()).toHaveTextContent('本日の受付は終了しました');
+  it('suspends the beam rifle in the morning only, as written on the calendar', async () => {
+    mockCalendar({
+      main: [allDayItem('講習会', '2026-12-12', '2026-12-12', 'ビーム体験：午前のみ休止<br>一般練習：通常どおり')],
+    });
+    setJapanTime('2026-12-12T10:00');
+    const panel = await renderPanel();
+    expect(todayText(panel, 'ビーム体験')).toContain('本日は12:00から受付（15:00まで）');
+    expect(panel).toHaveTextContent('講習会による変更（予定表で確認済み）');
+    expect(todayText(panel, '一般練習')).toContain('利用できます（21:00まで・最終受付 20:00）');
   });
 
-  it('says the range has closed for the day after closing time', async () => {
-    setJapanTime('2026-12-05T21:30');
-    expect(await renderPanel()).toHaveTextContent('本日は閉場しました');
+  it('lets a temporary closure on the range calendar take priority over the regular opening', async () => {
+    mockCalendar({ main: [allDayItem('台風のため休場', '2026-12-09')] });
+    setJapanTime('2026-12-09T10:00');
+    const panel = await renderPanel();
+    expect(panel).toHaveTextContent('12月9日（水）休場日');
+    expect(panel).toHaveTextContent('台風のため休場。次の開場日は12月10日（木）');
   });
 
-  it('shows the regular hours until the browser has worked out the date', () => {
-    render(<RangeStatusPanel scheduleHref="#schedule" />);
-    expect(screen.getByRole('region', { name: '本日の開場状況' })).toHaveTextContent('開場時間 8:30〜21:00');
+  it('says the calendar could not be read, where to ask, and lets the visitor try again', async () => {
+    const fetchMock = mockCalendar({ fail: true });
+    setJapanTime('2026-12-06T10:00');
+    render(<RangeStatusPanel calendarHref="#days" />);
+    const panel = screen.getByRole('region', { name: '本日の利用案内' });
+    await waitFor(() => expect(panel).toHaveTextContent('予定表を読み込めませんでした'));
+    expect(todayText(panel, '一般練習')).toContain('予定を確認できません');
+    expect(todayText(panel, '一般練習')).not.toContain('利用できます');
+    expect(within(panel).getAllByRole('link', { name: '046-833-6990' })[0]).toHaveAttribute('href', 'tel:046-833-6990');
+
+    fetchMock.mockImplementation(
+      async () => new Response(JSON.stringify({ updated: '2026-12-05T00:12:00Z', items: [] }), { status: 200 }),
+    );
+    fireEvent.click(within(panel).getByRole('button', { name: 'もう一度読み込む' }));
+    await waitFor(() => expect(panel).toHaveTextContent('予定表の更新'));
+    expect(todayText(panel, '一般練習')).toContain('利用できます');
+  });
+
+  it('moves to the next day at midnight in Japan, whatever the UTC date is', async () => {
+    mockCalendar({ main: [allDayItem('年末年始休場', '2026-12-29', '2027-01-03')] });
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval'] });
+    // 日本時間 12月28日 23:59:40 は UTC では 12月28日 14:59:40
+    vi.setSystemTime(new Date('2026-12-28T14:59:40Z'));
+    const panel = await renderPanel();
+    expect(panel).toHaveTextContent('12月28日（月）休場日');
+    vi.setSystemTime(new Date('2026-12-28T15:00:10Z'));
+    act(() => vi.advanceTimersByTime(30_000));
+    await waitFor(() => expect(panel).toHaveTextContent('12月29日（火）休場日'));
+    expect(panel).toHaveTextContent('年末年始の休場');
+  });
+
+  it('opens the details of a day from the week and returns to that day when closed', async () => {
+    mockCalendar({ annual: [allDayItem('冬季ランクリスト競技会', '2026-12-05', '2026-12-06')] });
+    setJapanTime('2026-12-05T10:00');
+    const panel = await renderPanel();
+    const day = within(panel).getByRole('button', { name: /12月6日（日）/ });
+    day.focus();
+    fireEvent.click(day);
+    const dialog = await screen.findByRole('dialog', { name: '12月6日（日）の利用案内' });
+    expect(within(dialog).getByRole('heading', { name: '12月6日（日）の利用案内' })).toHaveFocus();
+    expect(dialog).toHaveTextContent('冬季ランクリスト競技会');
+    expect(
+      within(dialog).getByRole('link', { name: '冬季ランクリスト（G3）の案内（要項・申込方法）' }),
+    ).toHaveAttribute('href', '/competitions/rank-list');
+    expect(dialog).toHaveTextContent('射座割：公開予定');
+    fireEvent.click(within(dialog).getByRole('button', { name: '閉じる' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(day).toHaveFocus();
+  });
+
+  it('puts the beam rifle first on the experience page', async () => {
+    mockCalendar({});
+    setJapanTime('2026-12-04T10:00');
+    const panel = await renderPanel(['beam', 'general']);
+    const terms = within(panel)
+      .getAllByRole('term')
+      .map((term) => term.textContent);
+    expect(terms).toEqual(['本日のビーム体験', '本日の一般練習']);
   });
 
   it('renders the regular hours on the server, before the browser knows the date', () => {
-    const html = renderToString(<RangeStatusPanel scheduleHref="#schedule" />);
-    expect(html).toContain('開場時間 8:30〜21:00');
-    expect(html).toContain('毎週月曜日休場（祝日の場合は翌平日）');
-    expect(html).not.toContain('開場中');
+    const html = renderToString(<RangeStatusPanel calendarHref="#days" />);
+    expect(html).toContain('通常は 8:30〜21:00');
+    expect(html).toContain('通常は受付 9:00〜15:00');
+    expect(html).not.toContain('利用できます');
+    expect(html).toContain('JavaScript が無効のため');
   });
 });

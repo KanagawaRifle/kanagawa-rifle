@@ -10,6 +10,7 @@ import {
   beamRifleTotals,
   disabilityDiscount,
   facility,
+  familyExample,
   formatTime,
   formatYen,
   openingHours,
@@ -19,6 +20,7 @@ import {
   shootingRangeWebPageSchema,
   ticketFlow,
   visitInfo,
+  youthPrograms,
 } from '@/lib/shooting-range';
 
 import { FaqList } from '../_components/faq-list';
@@ -26,8 +28,10 @@ import { BeamRifleTotalTable } from '../_components/fee-tables';
 import { InfoList, type InfoItem } from '../_components/info-list';
 import { JsonLd } from '../_components/json-ld';
 import { PageToc } from '../_components/page-toc';
+import { RangeCalendar } from '../_components/range-calendar';
 import { RangeHeader } from '../_components/range-header';
 import { RangeSection } from '../_components/range-section';
+import { RangeStatusPanel } from '../_components/range-status';
 import { StepList } from '../_components/step-list';
 import { createRangeMetadata } from '../_lib/metadata';
 import { rangePages } from '../_lib/pages';
@@ -68,7 +72,19 @@ const keyFacts: InfoItem[] = [
     children: `${openingHours.closedDay}休場（${openingHours.closedDayNote}）。`,
   },
   { label: '体験時間', answer: '1時間', children: '係員が説明・指導します。' },
-  { label: '予約', answer: '不要', children: '大会等で利用できない日があります。' },
+  {
+    label: '予約',
+    answer: '不要',
+    children: (
+      <>
+        大会などで休止する日があります。
+        <a href="#dates" className={inlineLink}>
+          体験できる日
+        </a>
+        をご確認ください。
+      </>
+    ),
+  },
   {
     label: '料金',
     answer: `大人 ${formatYen(lowestTotal)}〜`,
@@ -179,10 +195,12 @@ const jsonLd = {
 const intro = `ビームライフルは、弾の代わりに光線で標的をねらうライフルです。${shootingRange.name}では、銃の所持許可をお持ちでない方も、ビームライフルを借りて射撃を体験できます。`;
 
 const toc = [
+  { id: 'dates', label: '体験できる日' },
   { id: 'what', label: '体験の内容' },
   { id: 'steps', label: '当日の流れ' },
   { id: 'fees', label: '料金' },
   { id: 'preparation', label: '服装・持ち物' },
+  { id: 'programs', label: '体験・教室・キッズ大会' },
   { id: 'faq', label: 'よくある質問' },
   { id: 'related', label: '関連情報' },
 ];
@@ -203,6 +221,23 @@ export default function BeamRiflePage() {
 
         <PageToc items={toc} />
 
+        <RangeSection id="dates" title="体験できる日">
+          <p className="mb-3 text-sm leading-relaxed text-stone-700">
+            大会などでビームライフル体験を休止する日・時間があります。日付を選ぶと、その日の体験の可否と予定を表示します。
+          </p>
+          <div className="space-y-6">
+            <RangeStatusPanel
+              headingLevel={3}
+              calendarHref="#dates-calendar"
+              services={['beam', 'general']}
+              focus="beam"
+            />
+            <div id="dates-calendar" className="scroll-mt-16">
+              <RangeCalendar focus="beam" />
+            </div>
+          </div>
+        </RangeSection>
+
         <RangeSection id="what" title="体験の内容">
           <p className="leading-loose text-stone-900">{experienceText}</p>
         </RangeSection>
@@ -220,6 +255,7 @@ export default function BeamRiflePage() {
 
         <RangeSection id="fees" title="料金">
           <BeamRifleTotalTable />
+          <FamilyExample />
           <ul className={noteList}>
             <li>
               施設利用料（1時間）とレンタル料（{formatYen(beamRifleRental.general)}、小中高生は
@@ -238,6 +274,14 @@ export default function BeamRiflePage() {
           <InfoList label="服装・持ち物・場内の設備" items={preparation} />
         </RangeSection>
 
+        <RangeSection id="programs" title="体験・教室・キッズ大会の違い">
+          <p className="mb-3 text-sm leading-relaxed text-stone-800">
+            対象の学年がそれぞれ違います。たとえば小学4年生のお子さまは、ビームライフル体験（{eligibility}
+            ）の対象ではありませんが、ライフル射撃教室には申し込めます。
+          </p>
+          <ProgramTable />
+        </RangeSection>
+
         <RangeSection id="faq" title="よくある質問">
           <FaqList items={faqItems} />
           <p className="mt-4 text-sm text-stone-700">
@@ -253,7 +297,7 @@ export default function BeamRiflePage() {
           <ul className="divide-y divide-stone-200 border-y border-stone-300" role="list">
             <RelatedItem
               title="ライフル射撃教室・キッズ大会"
-              body="協会が開く初心者向けの教室です。キッズ大会には中学2年生まで出場できます。"
+              body="協会が開く教室（小学4年生〜中学3年生）と、中学2年生までが出場できるキッズ大会です。"
               href="/competitions/rifle-shooting-class"
             />
             <RelatedItem title="月例会" body="この射撃場で毎月開く射撃大会です。" href="/competitions/monthly" />
@@ -309,5 +353,148 @@ function RelatedItem({
         </Link>
       )}
     </li>
+  );
+}
+
+/**
+ * 親子で体験するときの合計額の例。料金表から計算するので、改定しても表と食い違わない
+ *
+ * 市内料金・市外料金は人ごとに決まるので、2人とも市内・2人とも市外の場合を示す。
+ */
+function FamilyExample() {
+  const { adult, child, resident, nonResident } = familyExample;
+  const rows = [
+    { area: '2人とも市内料金', total: resident, adult: adult.resident, child: child.resident },
+    { area: '2人とも市外料金', total: nonResident, adult: adult.nonResident, child: child.nonResident },
+  ];
+  return (
+    <div className="mt-6 max-w-xl">
+      <table className="w-full border-collapse text-sm tabular-nums">
+        <caption className="pb-2.5 text-left font-bold [word-break:auto-phrase] text-stone-900">
+          例：大人1人と小学生1人が、それぞれ1時間体験する場合
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col" className="bg-range-800 px-3 py-2.5 text-left font-bold text-white">
+              区分
+            </th>
+            <th scope="col" className="bg-range-800 px-3 py-2.5 text-right font-bold text-white">
+              2人の合計
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-stone-200 border-b border-stone-300">
+          {rows.map((row) => (
+            <tr key={row.area}>
+              <th scope="row" className="px-3 py-3 text-left font-bold text-stone-800">
+                {row.area}
+              </th>
+              <td className="px-3 py-3 text-right">
+                <span className="block text-lg font-bold text-stone-900">{formatYen(row.total)}</span>
+                <span className="block text-xs text-stone-700">
+                  大人 {formatYen(row.adult)}＋小学生 {formatYen(row.child)}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-2 text-xs leading-relaxed text-stone-700">
+        市内料金・市外料金は、1人ずつ在住・在勤・在学で決まります。
+      </p>
+    </div>
+  );
+}
+
+/** 一般体験・定期教室・キッズ大会を、対象・申込方法・開催日で見比べる表 */
+function ProgramTable() {
+  const links: Record<(typeof youthPrograms)[number]['key'], { href: string; label: string }> = {
+    experience: { href: '#dates', label: '体験できる日' },
+    class: { href: '/competitions/rifle-shooting-class', label: '教室の案内' },
+    kids: { href: '/competitions/rifle-shooting-class', label: 'キッズ大会の要項' },
+  };
+  const link = (key: (typeof youthPrograms)[number]['key']) =>
+    links[key].href.startsWith('#') ? (
+      <a href={links[key].href} className={inlineLink}>
+        {links[key].label}
+      </a>
+    ) : (
+      <Link href={links[key].href} className={inlineLink}>
+        {links[key].label}
+      </Link>
+    );
+  return (
+    <div>
+      {/* 狭い画面では表を横に流さず、制度ごとに縦に並べる（対象を先に読める） */}
+      <ul className="divide-y divide-stone-200 border-y border-stone-300 sm:hidden">
+        {youthPrograms.map((program) => (
+          <li key={program.key} className="py-3">
+            <h3 className="text-range-800 font-bold">{program.name}</h3>
+            <dl className="mt-1.5 grid grid-cols-[4.5rem_1fr] gap-x-2 gap-y-1 text-sm">
+              <dt className="text-range-700 font-bold">対象</dt>
+              <dd className="font-bold text-stone-900">{program.target}</dd>
+              <dt className="text-range-700 font-bold">申込方法</dt>
+              <dd className="text-stone-800">
+                {program.application}
+                {'note' in program && <span className="mt-0.5 block text-xs text-stone-700">{program.note}</span>}
+              </dd>
+              <dt className="text-range-700 font-bold">開催日</dt>
+              <dd className="text-stone-800">
+                {program.schedule}
+                <span className="mt-0.5 block">{link(program.key)}</span>
+              </dd>
+            </dl>
+          </li>
+        ))}
+      </ul>
+      <table className="hidden w-full border-collapse border-t border-stone-300 text-sm [word-break:auto-phrase] sm:table">
+        <caption className="sr-only">ビームライフル体験・ライフル射撃教室・キッズ大会の対象・申込方法・開催日</caption>
+        <thead>
+          <tr className="bg-range-50 text-left">
+            <th scope="col" className="w-[10rem] px-2 py-2 font-bold text-stone-900">
+              制度
+            </th>
+            <th scope="col" className="w-[8rem] px-2 py-2 font-bold text-stone-900">
+              対象
+            </th>
+            <th scope="col" className="px-2 py-2 font-bold text-stone-900">
+              申込方法
+            </th>
+            <th scope="col" className="px-2 py-2 font-bold text-stone-900">
+              開催日
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-stone-200 border-b border-stone-300 align-top">
+          {youthPrograms.map((program) => (
+            <tr key={program.key}>
+              <th scope="row" className="text-range-800 px-2 py-3 text-left font-bold">
+                {program.name}
+              </th>
+              <td className="px-2 py-3 font-bold text-stone-900">{program.target}</td>
+              <td className="px-2 py-3 text-stone-800">
+                {program.application}
+                {'note' in program && <span className="mt-1 block text-xs text-stone-700">{program.note}</span>}
+              </td>
+              <td className="px-2 py-3 text-stone-800">
+                {program.schedule}
+                <span className="mt-1 block">{link(program.key)}</span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-2 text-xs leading-relaxed text-stone-700">
+        教室・キッズ大会の申込先：射撃場（電話・FAX{' '}
+        <a href={`tel:${shootingRange.telephone}`} className={`${inlineLink} tabular-nums`}>
+          {shootingRange.telephone}
+        </a>
+        、メール{' '}
+        <a href={`mailto:${shootingRange.email}`} className={`${inlineLink} break-all`}>
+          {shootingRange.email}
+        </a>
+        ）
+      </p>
+    </div>
   );
 }

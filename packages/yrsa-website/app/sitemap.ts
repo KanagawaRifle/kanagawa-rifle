@@ -38,6 +38,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
     },
     {
+      url: `${baseUrl}/shooting-range/competitions`,
+      lastModified: rangeUpdatedAt,
+      changeFrequency: 'monthly',
+      priority: 0.7,
+    },
+    {
       url: `${baseUrl}/shooting-range/access`,
       lastModified: rangeUpdatedAt,
       changeFrequency: 'yearly',

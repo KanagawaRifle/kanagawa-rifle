@@ -1,0 +1,378 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  dayShortLabel,
+  describeService,
+  describeServiceNow,
+  eventKind,
+  formatUpdated,
+  fromGoogleItem,
+  getDayStatus,
+  htmlToText,
+  monthsBetween,
+  parseServiceLines,
+  parseServiceValue,
+  regularWindows,
+  type ScheduleEvent,
+  type ScheduleSnapshot,
+  serviceTone,
+  toMinutes,
+} from './range-schedule';
+
+/** 終日の予定（end は最後の日を含む） */
+function allDay(title: string, start: string, end = start, description = '', location = ''): ScheduleEvent {
+  return {
+    id: `${title}-${start}`,
+    title,
+    description,
+    descriptionHtml: description,
+    location,
+    startDate: start,
+    endDate: end,
+  };
+}
+
+/** 時刻のある予定 */
+function timed(title: string, date: string, from: string, to: string, description = ''): ScheduleEvent {
+  return { ...allDay(title, date, date, description), startMinutes: toMinutes(from), endMinutes: toMinutes(to) };
+}
+
+function ready(...events: ScheduleEvent[]): ScheduleSnapshot {
+  return { state: 'ready', events, updated: '2026-12-05T00:12:00Z' };
+}
+
+/** その日の一般練習・ビーム体験の文 */
+function describe2(date: string, schedule: ScheduleSnapshot) {
+  const day = getDayStatus(date, schedule);
+  return {
+    general: describeService('general', day.general, day.facility),
+    beam: describeService('beam', day.beam, day.facility),
+    day,
+  };
+}
+
+describe('parseServiceValue', () => {
+  const general = regularWindows.general;
+  const beam = regularWindows.beam;
+
+  it.each([
+    ['通常どおり', { kind: 'regular' }],
+    ['利用可', { kind: 'regular' }],
+    ['終日不可', { kind: 'windows', windows: [] }],
+    ['休止', { kind: 'windows', windows: [] }],
+    ['確認中', { kind: 'pending' }],
+    ['未定', { kind: 'pending' }],
+    ['', { kind: 'pending' }],
+    // 読めない書き方は、利用できるとも不可とも決めない
+    ['大丈夫だと思います', { kind: 'pending' }],
+    ['利用可（一部不可）', { kind: 'pending' }],
+    ['13時再開', { kind: 'pending' }],
+  ])('reads %s', (value, expected) => {
+    expect(parseServiceValue(value, general)).toEqual(expected);
+  });
+
+  it('reads times written in full-width digits, kanji and ranges', () => {
+    expect(parseServiceValue('１３：００から', general)).toEqual({
+      kind: 'windows',
+      windows: [{ from: 780, to: 1260 }],
+    });
+    expect(parseServiceValue('13時から', general)).toEqual({ kind: 'windows', windows: [{ from: 780, to: 1260 }] });
+    expect(parseServiceValue('12:00まで', general)).toEqual({ kind: 'windows', windows: [{ from: 510, to: 720 }] });
+    expect(parseServiceValue('10時半〜12時', general)).toEqual({ kind: 'windows', windows: [{ from: 630, to: 720 }] });
+    expect(parseServiceValue('9:00～12:00、15:00〜', general)).toEqual({
+      kind: 'windows',
+      windows: [
+        { from: 540, to: 720 },
+        { from: 900, to: 1260 },
+      ],
+    });
+  });
+
+  it('reads the morning and the afternoon, and clamps times to the regular hours', () => {
+    expect(parseServiceValue('午前のみ', beam)).toEqual({ kind: 'windows', windows: [{ from: 540, to: 720 }] });
+    expect(parseServiceValue('午前のみ休止', beam)).toEqual({ kind: 'windows', windows: [{ from: 720, to: 900 }] });
+    expect(parseServiceValue('午前は休止、午後は通常どおり', general)).toEqual({
+      kind: 'windows',
+      windows: [{ from: 720, to: 1260 }],
+    });
+    expect(parseServiceValue('7:00から', general)).toEqual({ kind: 'windows', windows: [{ from: 510, to: 1260 }] });
+  });
+
+  it('removes the hours marked as unavailable from the regular hours', () => {
+    expect(parseServiceValue('10:00〜12:00 休止', general)).toEqual({
+      kind: 'windows',
+      windows: [
+        { from: 510, to: 600 },
+        { from: 720, to: 1260 },
+      ],
+    });
+  });
+
+  it('reads opening after the competition, with or without an expected time', () => {
+    expect(parseServiceValue('大会終了後から', general)).toEqual({ kind: 'after-event' });
+    expect(parseServiceValue('大会終了後から（15時ごろの見込み）', general)).toEqual({
+      kind: 'after-event',
+      expected: 900,
+    });
+  });
+});
+
+describe('parseServiceLines', () => {
+  it('finds the general practice and beam rifle lines, with or without a date', () => {
+    const lines = parseServiceLines(
+      '申込フォーム https://forms.gle/x\n一般練習：13:00から\n【ビーム体験】休止\n12/6 一般練習: 大会終了後から\n体験会を開きます',
+    );
+    expect(lines).toEqual([
+      { service: 'general', value: '13:00から' },
+      { service: 'beam', value: '休止' },
+      { service: 'general', month: 12, day: 6, value: '大会終了後から' },
+    ]);
+  });
+});
+
+describe('fromGoogleItem', () => {
+  it('turns an all-day event into Japanese dates with the last day included', () => {
+    expect(
+      fromGoogleItem({
+        id: 'a',
+        summary: '冬季ランクリスト競技会',
+        start: { date: '2026-12-05' },
+        end: { date: '2026-12-07' },
+        updated: '2026-04-03T12:13:48.000Z',
+      }),
+    ).toMatchObject({ startDate: '2026-12-05', endDate: '2026-12-06', title: '冬季ランクリスト競技会' });
+  });
+
+  it('turns a timed event into Japanese times, including one that ends at midnight', () => {
+    expect(
+      fromGoogleItem({
+        summary: '月例会',
+        start: { dateTime: '2026-12-26T00:00:00Z' },
+        end: { dateTime: '2026-12-26T10:15:00Z' },
+      }),
+    ).toMatchObject({ startDate: '2026-12-26', endDate: '2026-12-26', startMinutes: 540, endMinutes: 1155 });
+    expect(
+      fromGoogleItem({
+        summary: '夜',
+        start: { dateTime: '2026-12-26T20:00:00+09:00' },
+        end: { dateTime: '2026-12-27T00:00:00+09:00' },
+      }),
+    ).toMatchObject({ endDate: '2026-12-26', endMinutes: 1440 });
+  });
+
+  it('drops cancelled events and keeps the description lines as text', () => {
+    expect(fromGoogleItem({ status: 'cancelled', start: { date: '2026-12-05' }, end: { date: '2026-12-06' } })).toBe(
+      null,
+    );
+    expect(htmlToText('一般練習：13:00から<br>ビーム体験&#xFF1A;休止<ul><li><a href="x">申込</a></li></ul>')).toBe(
+      '一般練習：13:00から\nビーム体験：休止\n申込',
+    );
+  });
+});
+
+describe('eventKind', () => {
+  it('tells closures, extra openings, classes, events elsewhere and other events apart', () => {
+    expect(eventKind(allDay('台風のため休場', '2026-06-03'))).toBe('closure');
+    expect(eventKind(allDay('定休日', '2026-12-07'))).toBe('closure');
+    expect(eventKind(allDay('臨時開場', '2026-12-07'))).toBe('opening');
+    expect(eventKind(allDay('射撃教室', '2026-12-08'))).toBe('class');
+    expect(eventKind(allDay('射撃教室', '2026-12-08', '2026-12-08', '一般練習：17:00まで'))).toBe('event');
+    expect(eventKind(allDay('三県大口径長瀞大会', '2027-03-06'))).toBe('offsite');
+    expect(eventKind(allDay('講習会', '2026-12-12', '2026-12-12', '', '横須賀市総合福祉会館'))).toBe('offsite');
+    expect(eventKind(allDay('月例会', '2026-12-26', '2026-12-26', '', 'くりはま花の国エアライフル射撃場'))).toBe(
+      'event',
+    );
+    expect(eventKind(allDay('冬季ランクリスト競技会', '2026-12-05'))).toBe('event');
+  });
+});
+
+describe('getDayStatus', () => {
+  it('opens on a regular day with the regular hours and the beam rifle reception', () => {
+    const { general, beam, day } = describe2('2026-12-04', ready());
+    expect(day.facility).toEqual({ open: true, basis: 'regular' });
+    expect(general).toBe('利用可 8:30〜21:00（最終受付 20:00）');
+    expect(beam).toBe('利用可 受付 9:00〜15:00');
+    expect(dayShortLabel(day)).toBe('開場');
+  });
+
+  it('closes on Mondays, on the weekday after a Monday holiday and over the new year', () => {
+    expect(getDayStatus('2026-12-07', ready()).facility).toEqual({ open: false, basis: 'regular', reason: '月曜休場' });
+    expect(getDayStatus('2027-01-11', ready()).facility.open).toBe(true);
+    expect(getDayStatus('2027-01-12', ready()).facility).toMatchObject({ open: false, reason: '祝日明けの休場' });
+    const yearEnd = describe2('2026-12-30', ready(allDay('年末年始休場', '2026-12-29', '2027-01-03')));
+    expect(yearEnd.day.facility).toEqual({ open: false, basis: 'regular', reason: '年末年始の休場' });
+    expect(yearEnd.general).toBe('休場日のため利用不可');
+    expect(dayShortLabel(yearEnd.day)).toBe('休場');
+  });
+
+  it('lets a temporary closure on the calendar take priority over a regular opening day', () => {
+    const { day, general } = describe2('2026-12-09', ready(allDay('臨時休場', '2026-12-08', '2026-12-10')));
+    expect(day.facility).toEqual({ open: false, basis: 'changed', reason: '臨時休場' });
+    expect(general).toBe('休場日のため利用不可');
+  });
+
+  it('opens on a regular closing day when the calendar says so', () => {
+    const { day, general } = describe2('2026-12-07', ready(allDay('臨時開場', '2026-12-07')));
+    expect(day.facility).toEqual({ open: true, basis: 'changed' });
+    expect(general).toBe('通常どおり利用可 8:30〜21:00（最終受付 20:00）');
+    expect(day.general.reasons).toEqual(['臨時開場']);
+  });
+
+  it('closes only for the hours of a timed closure', () => {
+    const { day, general, beam } = describe2('2026-12-09', ready(timed('臨時休場', '2026-12-09', '13:00', '21:00')));
+    expect(day.facility).toMatchObject({ open: true, basis: 'changed', reason: '臨時休場' });
+    expect(general).toBe('13:00まで利用可');
+    expect(beam).toBe('13:00まで利用可');
+  });
+
+  it('does not decide anything from a competition name alone: both stay to be confirmed', () => {
+    // 2026-12-06 の再現例。大会名だけでは終日貸切とも、利用できるとも決めない
+    const { day, general, beam } = describe2(
+      '2026-12-06',
+      ready(allDay('冬季ランクリスト競技会', '2026-12-05', '2026-12-06')),
+    );
+    expect(day.facility).toEqual({ open: true, basis: 'regular' });
+    expect(general).toBe('確認中');
+    expect(beam).toBe('確認中');
+    expect(day.general).toMatchObject({ basis: 'pending', reasons: ['冬季ランクリスト競技会'] });
+    expect(serviceTone('general', day.general, day.facility)).toBe('pending');
+    expect(dayShortLabel(day)).toBe('確認中');
+  });
+
+  it('allows general practice only, when the beam rifle experience is suspended', () => {
+    const event = allDay('月例会', '2026-12-26', '2026-12-26', '一般練習：通常どおり\nビーム体験：休止');
+    const { day, general, beam } = describe2('2026-12-26', ready(event));
+    expect(general).toBe('通常どおり利用可 8:30〜21:00（最終受付 20:00）');
+    expect(beam).toBe('終日利用不可');
+    expect(dayShortLabel(day)).toBe('制限あり');
+    expect(dayShortLabel(day, 'beam')).toBe('利用不可');
+  });
+
+  it('suspends the beam rifle only in the morning and keeps the afternoon', () => {
+    const event = allDay('講習会', '2026-12-12', '2026-12-12', 'ビーム体験：午前のみ休止\n一般練習：通常どおり');
+    const { general, beam } = describe2('2026-12-12', ready(event));
+    expect(beam).toBe('午後のみ（12:00から）利用可');
+    expect(general).toBe('通常どおり利用可 8:30〜21:00（最終受付 20:00）');
+  });
+
+  it('describes different conditions in the morning and the afternoon', () => {
+    const event = allDay('月例会', '2026-12-26', '2026-12-26', '一般練習：13:00から\nビーム体験：12:00まで');
+    const { general, beam } = describe2('2026-12-26', ready(event));
+    expect(general).toBe('13:00から利用可');
+    expect(beam).toBe('午前のみ（12:00まで）利用可');
+  });
+
+  it('opens after the competition when its end time is not decided yet', () => {
+    const event = allDay(
+      '冬季ランクリスト競技会',
+      '2027-01-09',
+      '2027-01-10',
+      '一般練習：大会終了後から\nビーム体験：休止',
+    );
+    const { day, general, beam } = describe2('2027-01-09', ready(event));
+    expect(general).toBe('大会終了後から利用可（終了時刻は未定）');
+    expect(beam).toBe('終日利用不可');
+    expect(serviceTone('general', day.general, day.facility)).toBe('limited');
+  });
+
+  it('uses a dated line only on that day of a two-day competition', () => {
+    const event = allDay(
+      '冬季ランクリスト競技会',
+      '2027-01-09',
+      '2027-01-10',
+      '一般練習：終日不可\n1/10 一般練習：大会終了後から（16時ごろの見込み）',
+    );
+    expect(describe2('2027-01-09', ready(event)).general).toBe('終日利用不可');
+    expect(describe2('2027-01-10', ready(event)).general).toBe('大会終了後から利用可（16:00ごろの見込み）');
+  });
+
+  it('keeps regular use on class days and adds the busy evening note', () => {
+    const { day, general } = describe2('2026-12-08', ready(allDay('射撃教室', '2026-12-08')));
+    expect(general).toBe('利用可 8:30〜21:00（最終受付 20:00）');
+    expect(day.general.note).toMatch(/混雑/);
+  });
+
+  it('ignores an event held at another range', () => {
+    expect(describe2('2027-03-06', ready(allDay('三県大口径長瀞大会', '2027-03-06'))).general).toBe(
+      '利用可 8:30〜21:00（最終受付 20:00）',
+    );
+  });
+
+  it('takes the strictest answer when two events fall on the same day', () => {
+    const schedule = ready(
+      allDay('月例会', '2026-12-26', '2026-12-26', '一般練習：13:00から'),
+      allDay('講習会', '2026-12-26', '2026-12-26', '一般練習：17:00まで'),
+      allDay('取材', '2026-12-26'),
+    );
+    expect(describe2('2026-12-26', schedule).general).toBe('確認中');
+    const confirmed = ready(
+      allDay('月例会', '2026-12-26', '2026-12-26', '一般練習：13:00から'),
+      allDay('講習会', '2026-12-26', '2026-12-26', '一般練習：17:00まで'),
+    );
+    expect(describe2('2026-12-26', confirmed).general).toBe('13:00〜17:00利用可');
+  });
+
+  it('does not say a day is open for use when the calendar could not be read', () => {
+    const failed = describe2('2026-12-06', { state: 'error' });
+    expect(failed.day.facility).toEqual({ open: true, basis: 'failed' });
+    expect(failed.general).toBe('予定を確認できません（通常は 8:30〜21:00（最終受付 20:00））');
+    expect(dayShortLabel(failed.day)).toBe('未確認');
+    // 通常の休場日は、予定表を読めなくても休場と分かる
+    expect(getDayStatus('2026-12-07', { state: 'error' }).facility).toMatchObject({ open: false, reason: '月曜休場' });
+    expect(describe2('2026-12-06', { state: 'loading' }).general).toBe('予定を確認しています');
+  });
+});
+
+describe('describeServiceNow', () => {
+  const regularDay = getDayStatus('2026-12-04', ready());
+
+  it.each([
+    ['07:00', '本日は8:30から利用可'],
+    ['10:00', '利用できます（21:00まで・最終受付 20:00）'],
+    ['20:30', '本日の受付は終了しました（21:00まで開場）'],
+    ['21:30', '本日の受付は終了しました'],
+  ])('describes general practice at %s', (time, text) => {
+    expect(describeServiceNow('general', regularDay.general, regularDay.facility, toMinutes(time))).toBe(text);
+  });
+
+  it.each([
+    ['08:00', '本日は9:00から受付（15:00まで）'],
+    ['10:00', '受付中（15:00まで）'],
+    ['16:00', '本日の受付は終了しました'],
+  ])('describes the beam rifle reception at %s', (time, text) => {
+    expect(describeServiceNow('beam', regularDay.beam, regularDay.facility, toMinutes(time))).toBe(text);
+  });
+
+  it('says the day is over after closing time, even on a day still to be confirmed', () => {
+    const competition = getDayStatus('2026-12-06', ready(allDay('冬季ランクリスト競技会', '2026-12-05', '2026-12-06')));
+    expect(describeServiceNow('general', competition.general, competition.facility, toMinutes('10:00'))).toBe('確認中');
+    expect(describeServiceNow('general', competition.general, competition.facility, toMinutes('22:48'))).toBe(
+      '本日の受付は終了しました',
+    );
+    expect(describeServiceNow('beam', competition.beam, competition.facility, toMinutes('16:00'))).toBe(
+      '本日の受付は終了しました',
+    );
+    const failed = getDayStatus('2026-12-06', { state: 'error' });
+    expect(describeServiceNow('general', failed.general, failed.facility, toMinutes('22:00'))).toBe(
+      '本日の受付は終了しました',
+    );
+  });
+
+  it('waits for a later start and resumes after a break', () => {
+    const day = getDayStatus(
+      '2026-12-26',
+      ready(allDay('月例会', '2026-12-26', '2026-12-26', '一般練習：9:00〜12:00、15:00から')),
+    );
+    expect(describeServiceNow('general', day.general, day.facility, toMinutes('13:00'))).toBe('15:00から再開');
+    expect(describeServiceNow('general', day.general, day.facility, toMinutes('10:00'))).toBe(
+      '利用できます（12:00まで）',
+    );
+  });
+});
+
+describe('dates', () => {
+  it('lists the months between two dates and formats update times in Japan time', () => {
+    expect(monthsBetween('2026-12-29', '2027-01-04')).toEqual(['2026-12', '2027-01']);
+    expect(formatUpdated('2026-12-04T15:05:00Z')).toBe('12月5日 0:05');
+  });
+});
