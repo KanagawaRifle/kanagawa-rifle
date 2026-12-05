@@ -122,11 +122,13 @@ describe.each(pages)('shooting range $label page', ({ Page, metadata, path, head
     const nodes = readJsonLd(container);
     const serialized = JSON.stringify(nodes);
     for (const url of serialized.match(/https?:\/\/[^"]+/g) ?? []) {
-      if (url.startsWith('https://www.google.com/maps')) continue;
-      if (url.startsWith('https://schema.org')) continue;
+      // 前方一致ではなく、オリジン（スキーム・ホスト・ポート）が一致するかで確かめる
+      const { origin, pathname } = new URL(url);
+      if (origin === 'https://www.google.com' && pathname.startsWith('/maps')) continue;
+      if (origin === 'https://schema.org') continue;
       // 射撃場がある公園は、公園の公式サイトと Wikipedia で同定する
       if (allowedExternalUrls.includes(url)) continue;
-      expect(url.startsWith(siteConfig.baseUrl)).toBe(true);
+      expect(origin).toBe(new URL(siteConfig.baseUrl).origin);
     }
     expect(nodes.filter((node) => node['@type'] === 'BreadcrumbList')).toHaveLength(1);
     expect(nodes.find((node) => node['@type'] === 'WebPage')).toMatchObject({
