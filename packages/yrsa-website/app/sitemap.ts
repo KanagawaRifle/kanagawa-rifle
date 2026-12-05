@@ -1,18 +1,19 @@
 import type { MetadataRoute } from 'next';
 
-import { rangeLanguageAlternates, rangePagePath, type RangePageKey } from '@/app/_shooting-range/_lib/pages';
+import { type RangeAnyPageKey, rangeLanguageAlternates, rangePagePath } from '@/app/_shooting-range/_lib/pages';
 import { siteConfig } from '@/lib/config';
 import { locales, localizePath } from '@/lib/i18n';
 import { infoUpdatedAt } from '@/lib/shooting-range';
 
 /** 射撃場ページの更新の頻度と優先度（日本語・英語で同じ） */
-const rangeSitemap: { page: RangePageKey; changeFrequency: 'weekly' | 'monthly' | 'yearly'; priority: number }[] = [
+const rangeSitemap: { page: RangeAnyPageKey; changeFrequency: 'weekly' | 'monthly' | 'yearly'; priority: number }[] = [
   { page: 'overview', changeFrequency: 'monthly', priority: 0.9 },
   { page: 'guide', changeFrequency: 'monthly', priority: 0.8 },
   { page: 'beamRifle', changeFrequency: 'monthly', priority: 0.8 },
   { page: 'competitions', changeFrequency: 'monthly', priority: 0.7 },
   { page: 'news', changeFrequency: 'weekly', priority: 0.6 },
   { page: 'access', changeFrequency: 'yearly', priority: 0.7 },
+  { page: 'contact', changeFrequency: 'yearly', priority: 0.5 },
 ];
 
 /**

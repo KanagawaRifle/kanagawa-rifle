@@ -4,7 +4,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { calendarResponse, fixtureTitles } from './calendar-fixture.mjs';
 
 /**
- * 射撃場のページ（日本語・英語の各6ページ）の E2E。予定表は e2e/calendar-fixture.mjs の予定で答え、外部のサイトには接続しない
+ * 射撃場のページ（日本語・英語の各6ページとお問い合わせ）の E2E。予定表は e2e/calendar-fixture.mjs の予定で答え、外部のサイトには接続しない
  *
  * - アクセシビリティ: axe-core（WCAG 2.0〜2.2 の A・AA）で幅 320・390・768・1280px、Lighthouse のモバイルの画面（412×823）の
  *   target-size、横のはみ出し、スキップリンク、ダイアログのキー操作
@@ -22,6 +22,9 @@ const rangePages = [
 
 /** 英語の6ページ（app/(en)。html の lang は en） */
 const englishRangePages = rangePages.map((path) => `/en${path}`);
+
+/** お問い合わせ（日本語・英語。ページ切り替えには出さず、各ページの下の問い合わせ先から開く） */
+const contactPages = ['/shooting-range/contact', '/en/shooting-range/contact'] as const;
 
 const widths = [320, 390, 768, 1280] as const;
 
@@ -72,7 +75,7 @@ function collectErrors(page: Page): string[] {
 }
 
 test.describe('accessibility', () => {
-  for (const path of [...rangePages, ...englishRangePages]) {
+  for (const path of [...rangePages, ...englishRangePages, ...contactPages]) {
     test(`has no axe violations at every width: ${path}`, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== 'chromium', 'axe runs once, on desktop Chromium, at each width');
       // 4つの幅で開き直すので、ほかのテストと並んで動くと 30 秒に近づく
@@ -101,14 +104,14 @@ test.describe('accessibility', () => {
 
   test('keep links clear of the call and directions bar hidden at the top of the page', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'chromium', 'checked once');
-    // 12ページを開き直すので、ほかのテストと並んで動くと 30 秒に近づく
+    // 14ページを開き直すので、ほかのテストと並んで動くと 30 秒に近づく
     test.slow();
     await stubNetwork(page);
     // Lighthouse のモバイルの画面。ページの先頭では「電話・経路」のボタン列を画面の下に隠し、見えないものとして扱わせる。
     // 隠したボタン列が本文の下端のリンクと重なり、target-size が「リンクが覆われている」と数えた（英語の施設トップ）
     await page.setViewportSize({ width: 412, height: 823 });
     const bar = page.locator('[data-range-action-bar]');
-    for (const path of [...rangePages, ...englishRangePages]) {
+    for (const path of [...rangePages, ...englishRangePages, ...contactPages]) {
       await page.goto(path);
       await page.waitForLoadState('networkidle');
       await settleMotion(page);
@@ -121,6 +124,31 @@ test.describe('accessibility', () => {
     await page.mouse.wheel(0, 400);
     await expect(bar).toBeVisible();
   });
+
+  for (const path of contactPages) {
+    test(`has no axe violations while the contact form shows its errors: ${path}`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'chromium', 'checked once');
+      // reCAPTCHA の Google のスクリプトへの要求も止める（空のまま送るので、送信もトークンの発行もしない）
+      await stubNetwork(page);
+      for (const width of [320, 1280] as const) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(path);
+        await page.waitForLoadState('networkidle');
+        await page.locator('form button[type="submit"]').click();
+        // 誤りの一覧に移り、各欄に誤りの文を添える
+        await expect(page.locator('form [aria-invalid="true"]')).toHaveCount(4);
+        await settleMotion(page);
+        const results = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+          .analyze();
+        expect(
+          results.violations.map(
+            (violation) => `${width}px ${violation.id}: ${violation.nodes.map((node) => node.target).join(' ')}`,
+          ),
+        ).toEqual([]);
+      }
+    });
+  }
 
   test('keep their colors and contrast with the dark color scheme and forced colors', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'chromium', 'checked once');

@@ -139,6 +139,51 @@ npm run -w @acme/yrsa-website test:e2e
 python3 scripts/build-range-display-font.py ZenKakuGothicNew-Bold.ttf
 ```
 
+### お問い合わせフォーム
+
+お問い合わせのページ（`/shooting-range/contact`、英語は `/en/shooting-range/contact`）は、ページ切り替えに出しません（幅 360px で6つを1行に収めるため。`rangeSubPages`）。各ページの下の「射撃場へのお問い合わせ」から開きます。
+お名前・メールアドレス・電話番号・お問い合わせ内容をすべて必須で受け取り、サーバー アクション（`app/_shooting-range/_lib/contact-actions.ts`）がメールと Slack に同時に送ります。
+入力の誤りはサーバーが種類（`ContactErrorCode`）だけを返し、フォーム（`contact-form.tsx`）がページの言語の文にします。
+通知の文面は日本語です。英語のページから届いたものは、メールの件名に「英語」、本文と Slack に「英語のお問い合わせフォームから」と書き添えます。
+どちらか一方に届けば、画面の表示は「送信しました」です。届かなかった方はサーバーのログに `[contact]` で始まる行で残します。両方とも届かないときは、メールと電話での問い合わせを案内します。
+メールの返信先（Reply-To）はお問い合わせの方のアドレスです。受け取ったメールにそのまま返信できます。お問い合わせの方への確認のメールは送りません。
+
+| ファイル                        | 内容                                                           |
+| ------------------------------- | -------------------------------------------------------------- |
+| `lib/contact/schema.ts`         | 入力の規則（ブラウザの送信前の確認とサーバーで同じものを使う） |
+| `lib/contact/submit.ts`         | 送信の処理（自動送信の判定・入力の確認・届け先への送信）       |
+| `lib/contact/deliver.ts`        | メール・Slack・reCAPTCHA との通信と、通知の文面                |
+| `lib/contact/config.ts`         | 届け先の環境変数の読み取り                                     |
+| `scripts/contact-mail-relay.gs` | メールを中継する Google Apps Script（Gmail から送る）          |
+
+次のどれかに当たる送信は自動送信として受け付けません。画面には「送信を受け付けられませんでした」と出し、メールと電話を案内します。
+
+1. 人には見えない入力欄（`website`）に値がある。
+2. フォームを表示してから3秒たたずに送った。または JavaScript が動いていない（表示からの時間をブラウザで計って送るため）。
+3. reCAPTCHA v3 の点数が 0.5 未満（`RECAPTCHA_SECRET_KEY` を設定したときだけ確かめる）。
+
+reCAPTCHA の Google のスクリプトは、表示を遅くしないよう、フォームに初めて触れたときに読み込みます。
+画面の右下に出る reCAPTCHA のバッジは、「電話・経路」のボタン列と重なるので隠します（`app/globals.css`）。代わりに、Google が求める文言を送信ボタンの上に出します。
+`middleware.ts` の CSP で、reCAPTCHA のスクリプトと iframe を許可しています。
+JavaScript が無効のときは、フォームの上に案内を出し、送信は受け付けません。送信の回数の制限（レート制限）はしていません。
+
+手元で確かめるときは、`CONTACT_SMTP_HOST=localhost` と `CONTACT_SMTP_PORT=1025` を設定すると Mailpit に送ります。Slack の Webhook は https の URL だけを受け付けます。
+
+#### メールを Google Apps Script で送る
+
+Gmail の SMTP にはアプリ パスワード（2段階認証が要る）が要ります。代わりに、Gmail のアカウントで動く Google Apps Script のウェブアプリにお問い合わせを渡し、その Gmail から送れます（`scripts/contact-mail-relay.gs`）。
+`CONTACT_MAIL_RELAY_URL` を設定すると、メールはこちらで送り、SMTP の設定は使いません。宛先は Apps Script の側で決めるので、`CONTACT_MAIL_TO` は使いません。
+個人の Google アカウントでは、Apps Script から送れるメールは1日100通ほどまでです。
+
+1. 受け取る Gmail のアカウントで [Apps Script](https://script.google.com/) を開き、新しいプロジェクトを作ります（名前は「射撃場お問い合わせの中継」など）。
+2. `scripts/contact-mail-relay.gs` の中身を、エディタの `コード.gs` に貼り付けて保存します。
+3. 「プロジェクトの設定」（歯車）の「スクリプト プロパティ」に `RELAY_SECRET` を追加し、合言葉（16文字以上の推測されない文字列。例: `openssl rand -hex 24`）を入れます。宛先を変えるときだけ `MAIL_TO` も追加します。
+4. エディタで関数 `authorize` を選んで実行し、メールを送る権限を許可します（「このアプリは Google で確認されていません」と出たら「詳細」→「（プロジェクト名）（安全ではないページ）に移動」）。テストのメールが届きます。
+5. 「デプロイ」→「新しいデプロイ」で、種類を「ウェブアプリ」、次のユーザーとして実行を「自分」、アクセスできるユーザーを「全員」にしてデプロイし、ウェブアプリの URL（`https://script.google.com/macros/s/…/exec`）を控えます。
+6. サイトの環境変数に `CONTACT_MAIL_RELAY_URL`（その URL）と `CONTACT_MAIL_RELAY_SECRET`（3 の合言葉）を設定します。
+
+スクリプトを直したときは、貼り直して「デプロイを管理」で同じデプロイを編集し、新しいバージョンにします（「新しいデプロイ」にすると URL が変わります）。
+
 ### 現地の写真
 
 現地の写真（下の表の10か所）は、まだありません（2026-12-06 時点）。写真が無いあいだは、その場所には何も出しません（空の枠や「写真を準備しています」、撮影の指示は公開の画面に出しません）。道順は本文と案内図だけで分かるようにしてあります。
@@ -221,9 +266,19 @@ Vercel が `packages/yrsa-website` をルートディレクトリとしてビル
 ルートだけに宣言された開発依存は入らないため、ビルドに要る依存はこのワークスペースに宣言してください。
 
 Vercel のプロジェクトには次の環境変数を設定します。
+お問い合わせのメールと Slack は、どちらか一方だけでも動きます。両方とも設定がないと、フォームは「送信できませんでした」と表示します。
 
-| 変数                                    | 用途                          |
-| --------------------------------------- | ----------------------------- |
-| `NEXT_PUBLIC_GOOGLE_CALENDAR_API_KEY`   | Google Calendar API キー      |
-| `NEXT_PUBLIC_GOOGLE_CALENDAR_ID_MAIN`   | 予定表示に使うカレンダー      |
-| `NEXT_PUBLIC_GOOGLE_CALENDAR_ID_ANNUAL` | 年間予定 PDF に使うカレンダー |
+| 変数                                     | 用途                                                                                 |
+| ---------------------------------------- | ------------------------------------------------------------------------------------ |
+| `NEXT_PUBLIC_GOOGLE_CALENDAR_API_KEY`    | Google Calendar API キー                                                             |
+| `NEXT_PUBLIC_GOOGLE_CALENDAR_ID_MAIN`    | 予定表示に使うカレンダー                                                             |
+| `NEXT_PUBLIC_GOOGLE_CALENDAR_ID_ANNUAL`  | 年間予定 PDF に使うカレンダー                                                        |
+| `CONTACT_MAIL_RELAY_URL`                 | メールを中継する Apps Script のウェブアプリの URL（設定すると SMTP は使わない）      |
+| `CONTACT_MAIL_RELAY_SECRET`              | 中継に添える合言葉（Apps Script のスクリプト プロパティ `RELAY_SECRET` と同じ値）    |
+| `CONTACT_MAIL_TO`                        | お問い合わせのメールの宛先（省略時はサイトの連絡先。既定は yokosukarifle@gmail.com） |
+| `CONTACT_SMTP_USER`                      | お問い合わせのメールを送る Gmail のアドレス（差出人にもなる）                        |
+| `CONTACT_SMTP_PASSWORD`                  | その Gmail のアプリ パスワード（2段階認証を有効にして発行する）                      |
+| `CONTACT_SMTP_HOST`・`CONTACT_SMTP_PORT` | SMTP サーバー（省略時は `smtp.gmail.com` の 465）                                    |
+| `CONTACT_SLACK_WEBHOOK_URL`              | お問い合わせを送る Slack の Incoming Webhook の URL                                  |
+| `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`         | reCAPTCHA v3 のサイトキー（省略可。ビルドのときに読む）                              |
+| `RECAPTCHA_SECRET_KEY`                   | reCAPTCHA v3 のシークレットキー（サイトキーと一緒に設定する）                        |

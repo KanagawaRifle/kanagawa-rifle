@@ -63,15 +63,63 @@ export const rangePages = Object.fromEntries(locales.map((locale) => [locale, pa
   Record<RangePageKey, RangePage>
 >;
 
+/**
+ * ページ切り替えに出さない射撃場のページのパス（日本語の URL。ほかの言語は先頭に言語の名前を付ける）
+ *
+ * ページ切り替えは幅 360px でも1行に収まる6つに留める。お問い合わせは、各ページの下の「射撃場へのお問い合わせ」から開く。
+ */
+const rangeSubPagePaths = {
+  contact: '/shooting-range/contact',
+} as const;
+
+export type RangeSubPageKey = keyof typeof rangeSubPagePaths;
+
+/** 射撃場セクションのすべてのページ（ページ切り替えに出すページと出さないページ） */
+export type RangeAnyPageKey = RangePageKey | RangeSubPageKey;
+
+/** ページ切り替えに出さないページの見出し（h1。パンくずの最後の項目にも使う） */
+const rangeSubPageHeadings: Record<Locale, Record<RangeSubPageKey, string>> = {
+  ja: { contact: 'お問い合わせ' },
+  en: { contact: 'Contact' },
+};
+
+/** ページ切り替えに出さないページ（言語ごと）。rangeSubPages.en.contact.href → /en/shooting-range/contact */
+export const rangeSubPages = Object.fromEntries(
+  locales.map((locale) => [
+    locale,
+    Object.fromEntries(
+      (Object.keys(rangeSubPagePaths) as RangeSubPageKey[]).map((key) => [
+        key,
+        { href: localizePath(locale, rangeSubPagePaths[key]), heading: rangeSubPageHeadings[locale][key] },
+      ]),
+    ),
+  ]),
+) as Record<Locale, Record<RangeSubPageKey, Pick<RangePage, 'href' | 'heading'>>>;
+
+/** ページ切り替えに出さないページ（rangeSubPages）か */
+export function isRangeSubPage(page: RangeAnyPageKey): page is RangeSubPageKey {
+  return Object.hasOwn(rangeSubPagePaths, page);
+}
+
+/** ページの URL（言語ごと） */
+export function rangePageHref(locale: Locale, page: RangeAnyPageKey): string {
+  return isRangeSubPage(page) ? rangeSubPages[locale][page].href : rangePages[locale][page].href;
+}
+
+/** ページの見出し（h1）。パンくずの最後の項目にも使う */
+export function rangePageHeading(locale: Locale, page: RangeAnyPageKey): string {
+  return isRangeSubPage(page) ? rangeSubPages[locale][page].heading : rangePages[locale][page].heading;
+}
+
 /** 日本語のページのパス（言語によらず同じページを指す。hreflang・サイトマップで言語ごとの URL を作るもと） */
-export function rangePagePath(page: RangePageKey): string {
-  return rangePagePaths[page];
+export function rangePagePath(page: RangeAnyPageKey): string {
+  return isRangeSubPage(page) ? rangeSubPagePaths[page] : rangePagePaths[page];
 }
 
 /**
  * 同じページの各言語の URL（hreflang。ページの link rel="alternate" とサイトマップ）。言語を指定しない検索（x-default）には日本語のページを出す
  */
-export function rangeLanguageAlternates(page: RangePageKey): Record<string, string> {
+export function rangeLanguageAlternates(page: RangeAnyPageKey): Record<string, string> {
   const path = rangePagePath(page);
   return {
     ...Object.fromEntries(locales.map((locale) => [locale, localizePath(locale, path)])),

@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 import type { Locale } from '@/lib/i18n';
 import { rangeInfo } from '@/lib/range-info';
 import {
@@ -10,6 +12,7 @@ import {
 
 import { MoreLink } from './more-link';
 import { NearViewFrame } from './near-view-frame';
+import { rangeSubPages } from '../_lib/pages';
 import { inlineLink, pageContainer, phoneLink, sectionHeading } from '../_lib/styles';
 
 /**
@@ -26,6 +29,8 @@ const text = {
     openMap: '地図を開く',
     phone: '電話・FAX（射撃場直通）',
     email: 'メール',
+    form: 'フォーム',
+    formLink: 'お問い合わせフォーム',
     park: '公園・駐車場について',
     mapTitle: (name: string) => `${name}の地図`,
     updated: '掲載情報の更新日：',
@@ -36,6 +41,8 @@ const text = {
     openMap: 'Open in Google Maps',
     phone: 'Phone & fax (range direct)',
     email: 'Email',
+    form: 'Form',
+    formLink: 'Contact form',
     park: 'About the park and parking',
     mapTitle: (name: string) => `Map of the ${name}`,
     updated: 'Information last updated: ',
@@ -88,6 +95,14 @@ export function RangeContact({ locale }: { locale: Locale }) {
                       <a href={`mailto:${shootingRange.email}`} className={`${inlineLink} break-all`}>
                         {shootingRange.email}
                       </a>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-stone-600">{t.form}</dt>
+                    <dd>
+                      <Link href={rangeSubPages[locale].contact.href} className={inlineLink}>
+                        {t.formLink}
+                      </Link>
                     </dd>
                   </div>
                   <div>
