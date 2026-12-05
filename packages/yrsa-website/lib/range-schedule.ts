@@ -96,11 +96,31 @@ export interface GoogleCalendarItem {
 
 const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
-/** 予定の説明の HTML を、行に分けた文字にする（Google カレンダーの画面で書いた説明は HTML になる） */
+/** 行を分けるタグ（< と > の間の文字で見る）。改行にする */
+const lineBreakTag = /^\/?(br|p|div|li|ul|ol|h\d)\b/i;
+
+/**
+ * 予定の説明の HTML を、行に分けた文字にする（Google カレンダーの画面で書いた説明は HTML になる）
+ *
+ * 結果は文字として表示し、HTML としては使わない。
+ * タグは正規表現で消さずに1字ずつ読んで落とす。正規表現では、閉じていない「<script」のような断片が残る。
+ */
 export function htmlToText(html: string): string {
-  return html
-    .replace(/<br\s*\/?>|<\/?(p|div|li|ul|ol|h\d)\b[^>]*>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
+  let text = '';
+  // 読んでいるタグの中身。タグの外では undefined
+  let tag: string | undefined;
+  for (const char of html) {
+    if (tag === undefined) {
+      if (char === '<') tag = '';
+      else text += char;
+    } else if (char === '>') {
+      if (lineBreakTag.test(tag)) text += '\n';
+      tag = undefined;
+    } else {
+      tag += char;
+    }
+  }
+  return text
     .replace(/&(#\d+|#x[\da-f]+|\w+);/gi, (match, name: string) => {
       if (name.startsWith('#x') || name.startsWith('#X')) return String.fromCodePoint(parseInt(name.slice(2), 16));
       if (name.startsWith('#')) return String.fromCodePoint(Number(name.slice(1)));
