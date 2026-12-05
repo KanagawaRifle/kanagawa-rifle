@@ -6,7 +6,7 @@ import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import iconMonthlyImage from '../_assets/icon-monthly.gif';
-import { Win95Button, Win95Toolbar, Win95Window } from '../_components';
+import { ScrollRegion, Win95Button, Win95Toolbar, Win95Window } from '../_components';
 
 export const metadata: Metadata = {
   title: '月例会（G4）',
@@ -82,7 +82,7 @@ export default function MonthlyCompetitionPage() {
             <Win95Button href="/competitions/monthly/results">大会結果</Win95Button>
           </div>
 
-          <div className="w95-field w95-flush overflow-x-auto">
+          <ScrollRegion label="月例会の要項" className="w95-field w95-flush overflow-x-auto">
             <table className="w95-table">
               <tbody>
                 <tr>
@@ -203,7 +203,7 @@ export default function MonthlyCompetitionPage() {
                 </tr>
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         </Win95Window>
       </div>
     </>

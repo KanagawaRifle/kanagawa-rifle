@@ -25,6 +25,33 @@ YRSA_VALIDATION_BUILD=1 npm run -w @acme/yrsa-website build
 
 ビルドは `public/feed.xml` を書き換えます。検証用ビルドの後は意図しない差分をコミットしないでください。
 
+## 表示速度とアクセシビリティ
+
+全ページで、Lighthouse（モバイル・デスクトップ）の4つの評価がすべて 100、axe-core の違反が 0 件になるようにしています。変更するときは、次の点を崩さないでください。
+
+- ビルドの最後に、`scripts/add-compile-hints.ts` が `.next/static/chunks` の JavaScript の先頭へ V8 のコンパイルヒント（`//# allFunctionsCalledOnLoad`）を付けます。
+  Chrome がダウンロード中に別のスレッドでコンパイルするので、React・Next.js の起動でメインスレッドが長く止まりません。
+  付けないと、モバイルの Total Blocking Time が 100〜600ms になり、性能の評価が 90 前後に下がります。
+  先頭に1行足すので、ブラウザ向けのソースマップ（`productionBrowserSourceMaps`）を有効にするときは、行のずれへの対応が要ります。
+- トップページの見出しの画像は、`app/_assets/hero.gif`（約 700KB）と同じ 20 コマの AVIF（`public/images/top/hero-640.avif`・`hero-1280.avif`）を先に表示します。
+  GIF を差し替えたら AVIF も作り直してください。
+  640 幅は `ffmpeg -i hero.gif -vf "scale=640:117:flags=lanczos,format=yuv444p" -c:v libaom-av1 -crf 40 -b:v 0 hero-640.avif`、1280 幅は `scale` を外して `-crf 30` で作りました。
+- トップページの予定表（FullCalendar）は、画面に近づいてから読み込みます（`app/_components/lazy-google-calendar.tsx`）。
+  FullCalendar はサーバーでは何も描かないので、読み込むまで予定表の場所が空なのは前と同じです。
+- 年間予定のページは、calendar の出力（予定の一覧）を読み込み終えるまで、後ろの `ls ~` とプロンプトの行を隠します（`terminal.module.css` の `.afterCalendar`）。
+  一覧が伸びて下の行が押し下げられ、レイアウトのずれ（CLS）になるのを防ぎます。
+- `'use client'` の部品を `_components/index.ts` から export すると、そこから import するすべてのページにブラウザ向けのコードが入ります（使わなくても入ります）。
+  大きな部品（FullCalendar・Radix のダイアログ）は、使うページから直接 import してください。
+- 競技会のページの横にスクロールする表は、`ScrollRegion`（`app/competitions/_components/scroll-region.tsx`）で囲み、ページの中で重ならない `label` を付けます。
+  中身がはみ出したときだけ、Tab で選べる名前付きの領域になります。
+- 競技会・協会案内のページの当時の GIF は、`image-rendering: pixelated` で描きます。高精細の画面でも画素をぼかしません。
+- FullCalendar の既定の表示のうち、矢印のアイコン（名前のない画像）・日付のマスの名前（中の予定の文字が入らない）・前後の月の薄い日付（コントラスト不足）は、axe の違反になります。
+  トップと射撃場のカレンダーはそれぞれの部品で直しています。新しくカレンダーを置くときは、同じ対処をしてください。
+- 検証用ビルドは Google Calendar の API キーが偽物なので、トップと年間予定のページで API が 400 を返し、console にエラーが出ます（本番では出ません）。
+  Lighthouse で確かめるときは、API の応答を差し替えるか、本物のキーを使ってください。
+- `next start` は HTTP/1.1 と gzip で送るので、Lighthouse のモバイルの LCP が本番（Vercel の HTTP/2 と Brotli）より遅く出ます。
+  手元で確かめるときは、HTTP/2 と Brotli で送るプロキシを前に置いてください。
+
 ## 射撃場ページの情報更新
 
 射撃場ページ（`/shooting-range` 以下）の営業時間・休場日・料金・連絡先・施設情報は、`lib/shooting-range.ts` にまとめています。

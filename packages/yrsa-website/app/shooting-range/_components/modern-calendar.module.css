@@ -117,6 +117,11 @@
   border-color: #2d6a4f; /* range-600 */
 }
 
+/* 時刻も題名と同じ色にする（FullCalendar の既定は白で、薄い緑の地では読めない） */
+.wrapper :global(.fc-daygrid-event .fc-event-main) {
+  color: #1b4333; /* range-800 */
+}
+
 .wrapper :global(.fc-daygrid-event .fc-event-title) {
   font-weight: 500;
   color: #1b4333; /* range-800 */

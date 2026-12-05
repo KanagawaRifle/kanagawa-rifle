@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
-import { Win95Toolbar, Win95Window } from '../../_components';
+import { ScrollRegion, Win95Toolbar, Win95Window } from '../../_components';
 
 export const metadata: Metadata = {
   title: 'GPファイナル結果',
@@ -63,7 +63,7 @@ export default function GPFinalResultsPage() {
 
         <section className="w95-group">
           <h2 className="w95-group-title">ARS60の部</h2>
-          <div className="w95-field w95-flush overflow-x-auto">
+          <ScrollRegion label="ARS60の部" className="w95-field w95-flush overflow-x-auto">
             <table className="w95-table min-w-[550px] text-xs">
               <thead>
                 <tr>
@@ -97,12 +97,12 @@ export default function GPFinalResultsPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         </section>
 
         <section className="w95-group">
           <h2 className="w95-group-title">ハンティングの部</h2>
-          <div className="w95-field w95-flush overflow-x-auto">
+          <ScrollRegion label="ハンティングの部" className="w95-field w95-flush overflow-x-auto">
             <table className="w95-table min-w-[650px] text-xs">
               <thead>
                 <tr>
@@ -138,7 +138,7 @@ export default function GPFinalResultsPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         </section>
 
         <p className="w95-note">

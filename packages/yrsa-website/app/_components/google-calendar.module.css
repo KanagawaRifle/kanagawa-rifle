@@ -49,12 +49,33 @@
   color: #000080;
 }
 
+/* 日曜の赤は、白地と今日の黄色の地で文字のコントラスト比 4.5 を満たす濃さ（#f00 は 4.0） */
 .wrapper :global(.fc-day-sun .fc-daygrid-day-number) {
-  color: #f00;
+  color: #e00000;
 }
 
 .wrapper :global(.fc-day-sat .fc-daygrid-day-number) {
   color: #00f;
+}
+
+/*
+ * 前後の月の日付。FullCalendar は透明度 0.3 で薄くするが、それでは読めない（コントラスト比 2 前後）。
+ * 同じ色合いのまま、白地と今日の黄色の地（前の月を表示したとき）でコントラスト比 4.5 を満たす薄い色にする
+ */
+.wrapper :global(.fc-day-other .fc-daygrid-day-top) {
+  opacity: 1;
+}
+
+.wrapper :global(.fc-day-other .fc-daygrid-day-number) {
+  color: #6b6bb5;
+}
+
+.wrapper :global(.fc-day-other.fc-day-sun .fc-daygrid-day-number) {
+  color: #cf3d3d;
+}
+
+.wrapper :global(.fc-day-other.fc-day-sat .fc-daygrid-day-number) {
+  color: #5c5cff;
 }
 
 .wrapper :global(.fc-daygrid-day.fc-day-today) {

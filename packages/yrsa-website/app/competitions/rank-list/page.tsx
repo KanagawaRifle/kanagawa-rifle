@@ -5,7 +5,7 @@ import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import iconRankListImage from '../_assets/icon-rank-list.gif';
-import { Win95Button, Win95Toolbar, Win95Window } from '../_components';
+import { ScrollRegion, Win95Button, Win95Toolbar, Win95Window } from '../_components';
 
 export const metadata: Metadata = {
   title: '冬季ランクリスト（G3）',
@@ -115,7 +115,7 @@ export default function RankListPage() {
           <p className="font-bold text-[#800000]">注意： 射座入りは開始時間の25分前です。</p>
         </section>
 
-        <div className="w95-field w95-flush overflow-x-auto">
+        <ScrollRegion label="ランクリストの日程" className="w95-field w95-flush overflow-x-auto">
           <table className="w95-table">
             <thead>
               <tr>
@@ -160,7 +160,7 @@ export default function RankListPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
 
         <section className="w95-group">
           <h2 className="w95-group-title">大会概要</h2>

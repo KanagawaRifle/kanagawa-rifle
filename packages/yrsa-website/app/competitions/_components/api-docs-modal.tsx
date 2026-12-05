@@ -3,6 +3,7 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import Image from 'next/image';
 
+import { ScrollRegion } from './scroll-region';
 import { Dialog, DialogOverlay, DialogPortal, DialogTrigger } from './ui/dialog';
 
 import './win95.css';
@@ -39,7 +40,7 @@ export function ApiDocsModal({ trigger }: ApiDocsModalProps) {
             </DialogPrimitive.Close>
           </div>
 
-          <div className="w95-body min-h-0 flex-1 overflow-y-auto text-xs">
+          <ScrollRegion label="API Documentation" className="w95-body min-h-0 flex-1 overflow-y-auto text-xs">
             <section className="w95-group">
               <h2 className="w95-group-title">Base URL</h2>
               <div className="w95-field">
@@ -56,7 +57,7 @@ export function ApiDocsModal({ trigger }: ApiDocsModalProps) {
 
                 <div>
                   <h4 className="mb-1 font-bold">Query Parameters</h4>
-                  <div className="w95-field w95-flush overflow-x-auto">
+                  <ScrollRegion label="Query Parameters" className="w95-field w95-flush overflow-x-auto">
                     <table className="w95-table text-[11px]">
                       <thead>
                         <tr>
@@ -96,14 +97,14 @@ export function ApiDocsModal({ trigger }: ApiDocsModalProps) {
                         </tr>
                       </tbody>
                     </table>
-                  </div>
+                  </ScrollRegion>
                 </div>
 
                 <div>
                   <h4 className="mb-1 font-bold">Example</h4>
-                  <div className="w95-field overflow-x-auto">
+                  <ScrollRegion label="Example" className="w95-field overflow-x-auto">
                     <code className="text-[10px]">GET /api/competitions/monthly/results?year=2024&event=AR60S</code>
-                  </div>
+                  </ScrollRegion>
                 </div>
               </section>
 
@@ -113,7 +114,7 @@ export function ApiDocsModal({ trigger }: ApiDocsModalProps) {
 
                 <div>
                   <h4 className="mb-1 font-bold">Response Example</h4>
-                  <pre className="w95-field overflow-x-auto text-[10px]">
+                  <ScrollRegion as="pre" label="Response Example" className="w95-field overflow-x-auto text-[10px]">
                     {`{
   "data": [
     {
@@ -128,14 +129,14 @@ export function ApiDocsModal({ trigger }: ApiDocsModalProps) {
   ],
   "meta": { "total": 2 }
 }`}
-                  </pre>
+                  </ScrollRegion>
                 </div>
               </section>
             </section>
 
             <section className="w95-group">
               <h2 className="w95-group-title">Response Format</h2>
-              <pre className="w95-field overflow-x-auto text-[10px]">
+              <ScrollRegion as="pre" label="Response Format" className="w95-field overflow-x-auto text-[10px]">
                 {`{
   "data": [
     {
@@ -156,12 +157,12 @@ export function ApiDocsModal({ trigger }: ApiDocsModalProps) {
     "filters": { ... }
   }
 }`}
-              </pre>
+              </ScrollRegion>
             </section>
 
             <section className="w95-group">
               <h2 className="w95-group-title">Error Responses</h2>
-              <div className="w95-field w95-flush overflow-x-auto">
+              <ScrollRegion label="Error Responses" className="w95-field w95-flush overflow-x-auto">
                 <table className="w95-table text-[11px]">
                   <thead>
                     <tr>
@@ -184,9 +185,9 @@ export function ApiDocsModal({ trigger }: ApiDocsModalProps) {
                     </tr>
                   </tbody>
                 </table>
-              </div>
+              </ScrollRegion>
             </section>
-          </div>
+          </ScrollRegion>
 
           <div className="w95-statusbar">
             <p>REST API for competition results</p>

@@ -33,6 +33,17 @@
   color: #800080;
 }
 
+/* 当時の GIF の飾り・見出しの絵は画素をそのまま拡大して描く（高精細の画面でぼかさない） */
+.w95-desktop img[src$='.gif'] {
+  image-rendering: pixelated;
+}
+
+/* 横スクロールする枠（ScrollRegion）にキーボードで入ったときは、Windows 95 のフォーカスの点線で示す */
+.w95-field[tabindex]:focus-visible {
+  outline: 1px dotted #000;
+  outline-offset: -3px;
+}
+
 /* フォーカスは Windows 95 の選択色（紺地に白）で示す */
 .w95-desktop a:not([class]):focus-visible {
   color: #fff;

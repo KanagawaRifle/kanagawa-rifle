@@ -4,7 +4,7 @@ import jaLocale from '@fullcalendar/core/locales/ja';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import googleCalendarPlugin from '@fullcalendar/google-calendar';
 import FullCalendar from '@fullcalendar/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { env } from '@/lib/env';
@@ -60,9 +60,26 @@ function formatDateRange(start: Date | null, end: Date | null, allDay: boolean):
 export function GoogleCalendar() {
   const [selectedEvent, setSelectedEvent] = useState<EventDetail | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+
+  // 矢印は名前の無い画像（role="img"）として描かれるので読み上げから外し、ボタンの名前は title にする。
+  // ツールバーは描き直されることがあるので、カレンダーの中が変わるたびに付け直す
+  useEffect(() => {
+    const root = wrapperRef.current;
+    if (!root) return;
+    const hideIcons = () => {
+      for (const icon of root.querySelectorAll('.fc-icon[role="img"]:not([aria-hidden])')) {
+        icon.setAttribute('aria-hidden', 'true');
+      }
+    };
+    hideIcons();
+    const observer = new MutationObserver(hideIcons);
+    observer.observe(root, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <div className={styles.wrapper}>
+    <div ref={wrapperRef} className={styles.wrapper}>
       <FullCalendar
         plugins={[dayGridPlugin, googleCalendarPlugin]}
         initialView="dayGridMonth"
@@ -81,6 +98,10 @@ export function GoogleCalendar() {
           center: 'title',
           right: 'dayGridMonth',
         }}
+        buttonHints={{ prev: '前の月', next: '次の月' }}
+        // 日付のマスは日付だけを名前にしているが、予定の入ったマスでは中の予定の文字が名前に含まれなくなる。
+        // 名前は中身（日付と予定）から決めさせる
+        dayCellDidMount={({ el }) => el.removeAttribute('aria-labelledby')}
         height="auto"
         contentHeight="auto"
         aspectRatio={1.5}
@@ -118,8 +139,9 @@ export function GoogleCalendar() {
             <DialogTitle className="truncate text-sm font-bold text-white">{selectedEvent?.title}</DialogTitle>
           </div>
 
-          <DialogDescription asChild>
-            <div className="space-y-3 p-4 text-sm text-black">
+          {/* 既定の文字色（灰色）と重ならないよう、クラスは DialogDescription に渡してまとめさせる */}
+          <DialogDescription asChild className="space-y-3 p-4 text-sm text-black">
+            <div>
               {selectedEvent?.start && (
                 <div className="flex items-start gap-2">
                   <span className="shrink-0">日時：</span>

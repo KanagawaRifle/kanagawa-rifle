@@ -89,6 +89,19 @@
   margin-left: 40px;
 }
 
+/*
+ * リンクだけを並べた一覧。行の高さ（21px）のままだと、指で押す的どうしが近すぎる（WCAG 2.2 の 2.5.8 は 24px）。
+ * 行の間を 3px 空けて、的の中心どうしを 24px 以上離す
+ */
+.cern-page .cern-link-list li + li {
+  margin-top: 3px;
+}
+
+/* 当時の GIF は画素をそのまま拡大して描く（高精細の画面でぼかさない） */
+.cern-page img[src$='.gif'] {
+  image-rendering: pixelated;
+}
+
 /* Mosaic 2.0 には表が無かったので、桁をそろえた文字（pre）で表す */
 .cern-page pre {
   font-family: 'Courier New', courier, 'MS Gothic', 'ＭＳ ゴシック', Osaka-Mono, 'Noto Sans Mono CJK JP', monospace;

@@ -7,7 +7,7 @@ import { getOpengraphImageUrl } from '@/lib/server';
 
 import heroImage from './_assets/hero.gif';
 import rifleShootingImage from './_assets/rifle-shooting.jpg';
-import { GoogleCalendar } from './_components';
+import { LazyGoogleCalendar } from './_components';
 import styles from './page.module.css';
 
 export const metadata: Metadata = {
@@ -92,13 +92,24 @@ export default function HomePage() {
 
         {/* Hero Banner */}
         <div className="mb-6 border-4 border-blue-400 bg-white p-2">
-          <Image
-            src={heroImage}
-            sizes="(max-width: 768px) 100vw, (max-width: 1024px) 90vw, 896px"
-            className="mx-auto h-auto w-full"
-            alt="神奈川県横須賀市のライフル射撃協会 - くりはま花の国エアライフル射撃場で活動"
-            priority
-          />
+          {/*
+            GIF（700KB）と同じ20コマ・0.1秒ずつの AVIF（public/images/top、2026-12-05 に hero.gif から作成）を先に出す。
+            対応しないブラウザは GIF を表示する。最初の画面に入るので遅延読み込みせず優先して取得する
+          */}
+          <picture>
+            <source
+              type="image/avif"
+              srcSet="/images/top/hero-640.avif 640w, /images/top/hero-1280.avif 1280w"
+              sizes="(min-width: 896px) 840px, calc(100vw - 56px)"
+            />
+            <Image
+              src={heroImage}
+              className="mx-auto h-auto w-full"
+              alt="神奈川県横須賀市のライフル射撃協会 - くりはま花の国エアライフル射撃場で活動"
+              loading="eager"
+              fetchPriority="high"
+            />
+          </picture>
         </div>
 
         {/* 2カラムレイアウト */}
@@ -232,7 +243,7 @@ export default function HomePage() {
                 ☆射撃場・競技会予定表
               </h2>
               <div className="bg-white p-2">
-                <GoogleCalendar />
+                <LazyGoogleCalendar />
               </div>
             </section>
           </div>
