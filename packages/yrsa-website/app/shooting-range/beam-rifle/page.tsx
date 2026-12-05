@@ -17,6 +17,7 @@ import {
   shootingRangePlaceId,
   shootingRangePlaceSchema,
   shootingRangeWebPageSchema,
+  ticketFlow,
   visitInfo,
 } from '@/lib/shooting-range';
 
@@ -24,12 +25,13 @@ import { FaqList } from '../_components/faq-list';
 import { BeamRifleTotalTable } from '../_components/fee-tables';
 import { InfoList, type InfoItem } from '../_components/info-list';
 import { JsonLd } from '../_components/json-ld';
+import { PageToc } from '../_components/page-toc';
 import { RangeHeader } from '../_components/range-header';
 import { RangeSection } from '../_components/range-section';
 import { StepList } from '../_components/step-list';
 import { createRangeMetadata } from '../_lib/metadata';
 import { rangePages } from '../_lib/pages';
-import { inlineLink, subHeading, textLink } from '../_lib/styles';
+import { inlineLink, noteList, subHeading, textLink } from '../_lib/styles';
 
 const eligibility = openingHours.beamRifle.eligibility;
 /** 大人・市内の合計額（料金の「〜から」に使う。hourlyFees の先頭が大人） */
@@ -58,42 +60,39 @@ const keyFacts: InfoItem[] = [
   {
     label: '対象',
     answer: eligibility,
-    children: `銃の所持許可は不要です。${visitInfo.children}。ご家族の見学もできます。`,
+    children: '銃の所持許可は要りません。小学生だけでも利用でき、保護者の付き添いやご家族の見学もできます。',
   },
   {
     label: '受付時間',
     answer: beamRifleHoursLabel,
     children: `${openingHours.closedDay}休場（${openingHours.closedDayNote}）。`,
   },
-  { label: '時間・指導', answer: '1時間', children: '係員が説明・指導します。' },
+  { label: '体験時間', answer: '1時間', children: '係員が説明・指導します。' },
   { label: '予約', answer: '不要', children: '大会等で利用できない日があります。' },
   {
     label: '料金',
     answer: `大人 ${formatYen(lowestTotal)}〜`,
-    children: '施設利用料（1時間）とレンタル料の合計。お支払いは現金のみです。',
+    children: '施設利用料（1時間）とレンタル料の合計です。',
   },
-  { label: '車椅子', answer: '車椅子のまま射撃できます', children: '射座まで移動できます。' },
+  { label: '車椅子', answer: '射座まで入って射撃できます' },
 ];
 
-/** 体験でできること（協会に確認、2026-12-05）。時間と指導は概要の表にある */
-const experiencePoints = Object.values(beamRifleExperience);
+/** 体験でできること（協会に確認、2026-12-05）。時間と指導は概要の表にあるので、ここには書かない */
+const experienceText = `${beamRifleExperience.seated}。${beamRifleExperience.score}。${beamRifleExperience.record}。標的は${facility.targets[1]}です。`;
 
 const steps = [
   {
     title: '利用券の購入',
-    body: `アーチェリー場手前の事務所の券売機で、利用券をお求めください（現金のみ）。ビームライフル体験の受付は${formatTime(openingHours.beamRifle.closes)}までです。`,
+    body: `${ticketFlow.buy}。ビームライフル体験の受付は${formatTime(openingHours.beamRifle.closes)}までです。`,
   },
-  {
-    title: '受付',
-    body: 'アーチェリー場を抜けた先のエアライフル場に入り、受付で利用券をお渡しください。',
-  },
+  { title: '受付', body: `${ticketFlow.reception}。` },
   { title: '説明', body: '係員がビームライフルの使い方を説明します。' },
   { title: '射撃（1時間）', body: '係員の指導を受けながら射撃します。' },
-  { title: 'お帰りの際', body: '利用券にご利用時間を記載してお返しします。' },
+  { title: 'お帰りの際', body: `${ticketFlow.leave}。` },
 ];
 
 const preparation: InfoItem[] = [
-  { label: '持ち物', answer: '現金', children: '券売機は現金のみです。' },
+  { label: '持ち物', answer: 'お支払い用の現金' },
   { label: '服装・靴', answer: '指定はありません', children: '外履きのままお入りいただけます。' },
   { label: '飲食', answer: '場内で飲食できます' },
   { label: '冷暖房', answer: 'あり' },
@@ -108,7 +107,7 @@ const faqItems: FAQItem[] = [
   {
     question: 'ビームライフルとはどんなものですか？',
     answer:
-      '弾の代わりに光線で標的をねらうライフルで、競技にも使われています。弾は出ません。BB弾を使うエアガン（トイガン）ではありません。',
+      '弾の代わりに光線で標的をねらうライフルで、競技にも使われています。BB弾を使うエアガン（トイガン）とは別のものです。',
   },
   {
     question: 'まったくの初心者でも大丈夫ですか？',
@@ -126,7 +125,7 @@ const faqItems: FAQItem[] = [
     question: '体験にはいくらかかりますか？',
     answer: `施設利用料（1時間）とレンタル料の合計で、${beamRifleTotals
       .map((total) => `${total.category}は市内${formatYen(total.resident)}・市外${formatYen(total.nonResident)}`)
-      .join('、')}です。お支払いは現金のみです。`,
+      .join('、')}です。`,
   },
   {
     question: 'ビームライフル体験に予約は必要ですか？',
@@ -180,10 +179,9 @@ const jsonLd = {
 const intro = `ビームライフルは、弾の代わりに光線で標的をねらうライフルです。${shootingRange.name}では、銃の所持許可をお持ちでない方も、ビームライフルを借りて射撃を体験できます。`;
 
 const toc = [
-  { id: 'overview', label: '体験の概要' },
   { id: 'what', label: '体験の内容' },
   { id: 'steps', label: '当日の流れ' },
-  { id: 'fees', label: '料金の目安' },
+  { id: 'fees', label: '料金' },
   { id: 'preparation', label: '服装・持ち物' },
   { id: 'faq', label: 'よくある質問' },
   { id: 'related', label: '関連情報' },
@@ -196,37 +194,17 @@ export default function BeamRiflePage() {
       <FAQSchema items={faqItems} />
       <RangeHeader current="beamRifle" eyebrow={shootingRange.name} />
 
-      <div className="container mx-auto max-w-4xl space-y-12 px-4 py-6 sm:py-8">
-        <p className="leading-loose text-stone-800">{intro}</p>
-
-        <nav aria-label="このページの内容" className="border border-stone-300 bg-stone-50 px-4 py-3">
-          <p className="text-sm font-bold text-stone-900">このページの内容</p>
-          <ol className="mt-1 grid grid-cols-2 gap-x-6 text-sm sm:grid-cols-4" role="list">
-            {toc.map((item) => (
-              <li key={item.id}>
-                {/* 下向きの矢印は CSS で描く（利用案内のページの目次と同じ形） */}
-                <a
-                  href={`#${item.id}`}
-                  className="text-range-800 focus-visible:ring-range-600 inline-flex min-h-10 items-center gap-2 before:mb-1 before:h-1.5 before:w-1.5 before:shrink-0 before:rotate-45 before:border-r-[1.5px] before:border-b-[1.5px] before:border-stone-400 hover:underline focus-visible:ring-2 focus-visible:outline-none"
-                >
-                  {item.label}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
+      <div className="container mx-auto max-w-4xl space-y-14 px-4 pt-6 pb-12 sm:space-y-16 sm:pt-8">
+        <p className="leading-loose text-stone-800 sm:text-[1.0625rem]">{intro}</p>
 
         <RangeSection id="overview" title="体験の概要">
           <InfoList label="ビームライフル体験の概要" items={keyFacts} />
         </RangeSection>
 
+        <PageToc items={toc} />
+
         <RangeSection id="what" title="体験の内容">
-          <ul className="marker:text-range-800 list-disc space-y-1.5 pl-5 leading-relaxed text-stone-900">
-            {experiencePoints.map((point) => (
-              <li key={point}>{point}</li>
-            ))}
-          </ul>
-          <p className="mt-4 text-sm leading-relaxed text-stone-700">※標的は{facility.targets[1]}です。</p>
+          <p className="leading-loose text-stone-900">{experienceText}</p>
         </RangeSection>
 
         <RangeSection id="steps" title="当日の流れ">
@@ -240,16 +218,16 @@ export default function BeamRiflePage() {
           </p>
         </RangeSection>
 
-        <RangeSection id="fees" title="料金の目安">
+        <RangeSection id="fees" title="料金">
           <BeamRifleTotalTable />
-          <ul className="mt-2 space-y-1 text-sm text-stone-600">
+          <ul className={noteList}>
             <li>
-              ※施設利用料（1時間）とレンタル料（{formatYen(beamRifleRental.general)}、小中高生は
+              施設利用料（1時間）とレンタル料（{formatYen(beamRifleRental.general)}、小中高生は
               {formatYen(beamRifleRental.student)}）の合計です。
             </li>
-            <li>※お支払いは現金のみです。合計額を目安に現金をご用意ください。</li>
-            <li>※横須賀市内在住・在勤・在学の方は市内料金が適用されます。</li>
-            <li>※{disabilityDiscount}。対象となる料金は射撃場にお問い合わせください。</li>
+            <li>お支払いは券売機で、現金のみです。</li>
+            <li>市内料金は、横須賀市内に在住・在勤・在学の方の料金です。</li>
+            <li>{disabilityDiscount}。対象となる料金は射撃場にお問い合わせください。</li>
           </ul>
           <Link href={`${rangePages.guide.href}#fees`} className={`${textLink} mt-2 text-sm`}>
             施設利用料金の表（利用案内・料金）
@@ -272,7 +250,7 @@ export default function BeamRiflePage() {
         </RangeSection>
 
         <RangeSection id="related" title="関連情報">
-          <ul className="divide-y divide-stone-300 border-y border-stone-300" role="list">
+          <ul className="divide-y divide-stone-200 border-y border-stone-300" role="list">
             <RelatedItem
               title="ライフル射撃教室・キッズ大会"
               body="協会が開く初心者向けの教室です。キッズ大会には中学2年生まで出場できます。"
