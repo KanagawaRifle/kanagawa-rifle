@@ -4,28 +4,28 @@ interface Step {
 }
 
 /**
- * 手順の一覧。公共施設の「ご利用の流れ」と同じく、手順ごとの枠を下向きの三角でつなぐ
+ * 手順の一覧。番号の丸を縦の線でつなぎ、上から順に読めるようにする
  *
- * 三角は CSS で描き、番号は ol が読み上げるので画面上の数字は読み上げない。
+ * 番号は ol が読み上げるので、画面上の数字は読み上げない。
  */
 export function StepList({ steps }: { steps: readonly Step[] }) {
   return (
-    <ol className="space-y-6" role="list">
+    <ol className="max-w-2xl" role="list">
       {steps.map((step, index) => (
         <li
           key={step.title}
-          className="relative border border-stone-300 not-last:after:absolute not-last:after:-bottom-[1.1rem] not-last:after:left-1/2 not-last:after:-translate-x-1/2 not-last:after:border-x-[12px] not-last:after:border-t-[10px] not-last:after:border-x-transparent not-last:after:border-t-stone-400"
+          className="not-last:after:bg-range-200 relative grid grid-cols-[2.25rem_1fr] gap-x-4 pb-7 not-last:after:absolute not-last:after:top-10 not-last:after:bottom-1 not-last:after:left-[1.125rem] not-last:after:w-0.5 not-last:after:-translate-x-1/2 last:pb-0"
         >
-          <div className="bg-range-50 flex items-center gap-3 border-b border-stone-300 px-4 py-2">
-            <span
-              aria-hidden="true"
-              className="bg-range-800 flex h-7 w-7 shrink-0 items-center justify-center text-sm font-bold text-white tabular-nums"
-            >
-              {index + 1}
-            </span>
-            <h3 className="font-bold text-stone-900">{step.title}</h3>
+          <span
+            aria-hidden="true"
+            className="bg-range-800 flex h-9 w-9 items-center justify-center rounded-full text-base font-bold text-white tabular-nums"
+          >
+            {index + 1}
+          </span>
+          <div className="pt-1">
+            <h3 className="text-base leading-snug font-bold text-stone-900 sm:text-lg">{step.title}</h3>
+            <p className="mt-1 text-sm leading-relaxed text-stone-800">{step.body}</p>
           </div>
-          <p className="px-4 py-3 text-sm leading-relaxed text-stone-800">{step.body}</p>
         </li>
       ))}
     </ol>

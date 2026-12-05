@@ -145,6 +145,15 @@ export const visitInfo = {
   closure: `荒天などで臨時に休場するときは、${parkSiteLabel}と当ホームページでお知らせします`,
 } as const;
 
+/**
+ * 利用券の買い方から返却までの手順（利用案内・ビームライフル体験・アクセスのページで同じ文を使う）
+ */
+export const ticketFlow = {
+  buy: 'アーチェリー場の手前にある事務所の券売機で、利用券をお求めください（現金のみ）',
+  reception: 'エアライフル場は、アーチェリー場を抜けた先にあります。受付で利用券をお渡しください',
+  leave: '係員が利用券に利用時間を書き入れてお返しします',
+} as const;
+
 /** 障害者の料金減免 */
 export const disabilityDiscount = '障害者手帳をお持ちの方は半額になります';
 

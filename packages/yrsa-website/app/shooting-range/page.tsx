@@ -3,7 +3,9 @@ import Link from 'next/link';
 
 import {
   accessSummary,
+  beamRifleExperience,
   beamRifleHoursLabel,
+  beamRifleTotals,
   certifications,
   facility,
   formatTime,
@@ -59,78 +61,95 @@ const jsonLd = {
 
 const adultFee = hourlyFees[0];
 const childFee = hourlyFees[2];
-/** 640px 未満では高さ半分に切り抜くため、写真（3.25:1）は表示幅の 1.625 倍で描かれる */
-const heroSizes = '(min-width: 896px) 864px, (min-width: 640px) calc(100vw - 2rem), calc((100vw - 2rem) * 1.625)';
-/** 冒頭の紹介文。末尾の「ビームライフルで射撃を体験できます」は体験のページへのリンクにする */
-const intro = `${shootingRange.name}（${shootingRange.alternateName}）は、横須賀市の公園「${shootingRange.park}」の中にある市営のライフル射撃場です。日本ライフル射撃協会の公認射撃場で、エアライフル・エアピストルの練習や競技会に使われています。銃の所持許可をお持ちでない方も、`;
+/** ビームライフル体験1時間の大人・市内の合計（hourlyFees の先頭が大人） */
+const beamRifleFrom = beamRifleTotals[0]!.resident;
+/** 640px 未満では画面の端から端まで広げ、高さ半分に切り抜くため、写真（3.25:1）は画面幅の 1.625 倍で描かれる */
+const heroSizes = '(min-width: 896px) 864px, (min-width: 640px) calc(100vw - 2rem), 163vw';
+/**
+ * 冒頭の紹介文。見出しが施設名なので名前は繰り返さず、公認・射座数など表にある事実も書かない
+ *
+ * 末尾の「ビームライフルで射撃を体験」は体験のページへのリンクにする。
+ */
+const intro = `横須賀市の公園「${shootingRange.park}」の中にある市営の射撃場で、${shootingRange.alternateName}とも呼ばれています。エアライフル・エアピストルの練習や競技会に使われているほか、銃の所持許可をお持ちでない方も、`;
 
 const events = [
   { href: '/competitions/monthly', name: '月例会（G4）', note: '毎月開催の射撃大会' },
-  { href: '/competitions/rifle-shooting-class', name: 'ライフル射撃教室', note: '初心者向け射撃教室' },
+  { href: '/competitions/rifle-shooting-class', name: 'ライフル射撃教室', note: '初心者向けの射撃教室' },
   { href: '/competitions/rank-list', name: '冬季ランクリスト（G3）', note: '全国ランキング大会' },
 ];
+
+/** 体験の案内に並べる要点。詳しい内容は体験のページにある */
+const experienceFacts = [
+  { label: '対象', value: openingHours.beamRifle.eligibility },
+  { label: '受付時間', value: beamRifleHoursLabel },
+  { label: '予約', value: '不要' },
+  { label: '料金（1時間）', value: `大人 ${formatYen(beamRifleFrom)}〜`, note: '市内・レンタル料込み' },
+];
+
+/** 写真。最初の画面に入るので遅延読み込みせず優先して取得する */
+function HeroPhoto() {
+  return (
+    <picture className="block bg-stone-200">
+      <source
+        type="image/avif"
+        srcSet={`${shootingRange.heroImage.avif} 640w, ${shootingRange.heroImage.avif2x} 1280w`}
+        sizes={heroSizes}
+      />
+      <source
+        type="image/webp"
+        srcSet={`${shootingRange.heroImage.webp} 640w, ${shootingRange.heroImage.webp2x} 1280w`}
+        sizes={heroSizes}
+      />
+      <Image
+        src={shootingRange.heroImage.jpg}
+        alt={shootingRange.heroImage.alt}
+        width={shootingRange.heroImage.width}
+        height={shootingRange.heroImage.height}
+        loading="eager"
+        fetchPriority="high"
+        className="aspect-[2/1] w-full object-cover sm:aspect-auto sm:h-auto"
+      />
+    </picture>
+  );
+}
 
 export default function ShootingRangePage() {
   return (
     <>
       <JsonLd data={jsonLd} />
-      <RangeHeader current="overview" />
+      <RangeHeader current="overview" eyebrow="神奈川県横須賀市" media={<HeroPhoto />} />
 
-      <div className="container mx-auto max-w-4xl space-y-12 px-4 py-6 sm:py-8">
-        <div className="space-y-5">
-          <p className="leading-loose text-stone-800">
-            {intro}
-            <Link href={rangePages.beamRifle.href} className={inlineLink}>
-              ビームライフルで射撃を体験
-            </Link>
-            できます。
-          </p>
-          {/* 要点の文章を先に置き、写真はその下。写真は最初の画面に入るので遅延読み込みせず優先して取得する */}
-          <picture className="block overflow-hidden rounded-sm bg-stone-100">
-            <source
-              type="image/avif"
-              srcSet={`${shootingRange.heroImage.avif} 640w, ${shootingRange.heroImage.avif2x} 1280w`}
-              sizes={heroSizes}
-            />
-            <source
-              type="image/webp"
-              srcSet={`${shootingRange.heroImage.webp} 640w, ${shootingRange.heroImage.webp2x} 1280w`}
-              sizes={heroSizes}
-            />
-            <Image
-              src={shootingRange.heroImage.jpg}
-              alt={shootingRange.heroImage.alt}
-              width={shootingRange.heroImage.width}
-              height={shootingRange.heroImage.height}
-              loading="eager"
-              fetchPriority="high"
-              className="aspect-[2/1] w-full object-cover sm:aspect-auto sm:h-auto"
-            />
-          </picture>
-        </div>
+      <div className="container mx-auto max-w-4xl space-y-14 px-4 pt-6 pb-12 sm:space-y-16 sm:pt-8">
+        <p className="leading-loose text-stone-800 sm:text-[1.0625rem]">
+          {intro}
+          <Link href={rangePages.beamRifle.href} className={inlineLink}>
+            ビームライフルで射撃を体験
+          </Link>
+          できます。
+        </p>
 
-        <div className="grid gap-6 md:grid-cols-2 md:items-start">
+        <div className="grid gap-8 md:grid-cols-2 md:items-start">
           <RangeStatusPanel scheduleHref={`${rangePages.guide.href}#schedule`} />
 
           <RangeSection id="quick-info" title="基本情報" hideTitle>
-            <dl className="border-t border-stone-300 text-sm">
+            <dl className="border-range-800 border-t-2 text-sm">
               <Fact label="開場時間" value={openingHoursLabel}>
-                最終受付 {formatTime(openingHours.lastEntry)}・ビームライフル体験の受付 {beamRifleHoursLabel}
+                最終受付 {formatTime(openingHours.lastEntry)}
               </Fact>
               <Fact label="休場日" value={openingHours.closedDay}>
-                {openingHours.closedDayNote}・{openingHours.yearEndClosure}
+                {openingHours.closedDayNote}・{openingHours.yearEndClosure}{' '}
                 <Link href={`${rangePages.guide.href}#schedule`} className={inlineLink}>
                   予定を見る
                 </Link>
               </Fact>
-              <Fact label="利用料金（1時間）" value={`大人 ${formatYen(adultFee.resident)}〜`}>
-                小中学生は市内{formatYen(childFee.resident)}。現金のみ
+              <Fact label="施設利用料（1時間）" value={`大人 ${formatYen(adultFee.resident)}〜`}>
+                小中学生は市内{formatYen(childFee.resident)}。ビームライフルはレンタル料が別にかかります。現金のみ{' '}
                 <Link href={`${rangePages.guide.href}#fees`} className={inlineLink}>
                   料金表
                 </Link>
               </Fact>
               <Fact label="アクセス" value={accessSummary.transit}>
-                無料駐車場あり（{parkingSummary}）
+                射撃場専用の無料駐車場あり{' '}
                 <Link href={rangePages.access.href} className={inlineLink}>
                   行き方
                 </Link>
@@ -148,6 +167,39 @@ export default function ShootingRangePage() {
             </dl>
           </RangeSection>
         </div>
+
+        <section
+          id="experience"
+          aria-labelledby="experience-heading"
+          className="bg-range-900 -mx-4 scroll-mt-16 px-4 py-8 text-white sm:mx-0 sm:px-8 sm:py-9"
+        >
+          <h2
+            id="experience-heading"
+            className="[font-feature-settings:'palt'] text-xl font-bold [word-break:auto-phrase] sm:text-2xl"
+          >
+            ビームライフル射撃体験
+          </h2>
+          <p className="text-range-100 mt-3 max-w-2xl text-sm leading-relaxed sm:text-[0.9375rem]">
+            {`係員が使い方を説明します。${beamRifleExperience.seated}。${beamRifleExperience.score}。`}
+          </p>
+          <dl className="mt-6 grid grid-cols-2 gap-px border border-white/20 bg-white/20 sm:grid-cols-4">
+            {experienceFacts.map((fact) => (
+              <div key={fact.label} className="bg-range-900 px-3 py-3 sm:px-4">
+                <dt className="text-range-200 text-xs">{fact.label}</dt>
+                <dd className="mt-1 text-base leading-snug font-bold tabular-nums sm:text-lg">
+                  {fact.value}
+                  {fact.note && <span className="text-range-200 block text-xs font-normal">{fact.note}</span>}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <Link
+            href={rangePages.beamRifle.href}
+            className="bg-range-gold text-range-900 focus-visible:ring-offset-range-900 mt-6 inline-flex min-h-12 items-center gap-3 rounded-sm px-5 text-sm font-bold after:h-2 after:w-2 after:rotate-45 after:border-t-2 after:border-r-2 after:border-current hover:bg-white focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:outline-none"
+          >
+            体験の流れと料金
+          </Link>
+        </section>
 
         <RangeSection id="facility" title="施設概要">
           <FactTable caption="射撃場の施設情報">
@@ -189,12 +241,14 @@ export default function ShootingRangePage() {
         </RangeSection>
 
         <RangeSection id="events" title="この射撃場で開く競技会・教室">
-          <ul className="divide-y divide-stone-300 border-y border-stone-300" role="list">
+          <ul className="border-t border-stone-300" role="list">
             {events.map((event) => (
-              <li key={event.href}>
+              <li key={event.href} className="border-b border-stone-200">
                 <Link href={event.href} className={listLink}>
-                  <span className={listLinkLabel}>{event.name}</span>
-                  <span className="ml-2 text-sm text-stone-700">{event.note}</span>
+                  <span className="min-w-0">
+                    <span className={`${listLinkLabel} block`}>{event.name}</span>
+                    <span className="mt-0.5 block text-sm text-stone-700">{event.note}</span>
+                  </span>
                 </Link>
               </li>
             ))}
@@ -208,14 +262,14 @@ export default function ShootingRangePage() {
   );
 }
 
-/** 基本情報の1行。項目名を左に、答えと補足を右に置く（表の形）。dl の中の div には dt と dd しか置けない */
+/** 基本情報の1行。項目名を左に、答えと補足を右に置く（表の形）。dl の中の div には dt と dd しか置けない。リンクの前は空白で区切り、折り返しても行頭が字下がりしないようにする */
 function Fact({ label, value, children }: { label: string; value: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className={infoRow}>
       <dt className={infoLabel}>{label}</dt>
       <dd className={infoBody}>
-        <span className="block text-base leading-snug font-bold text-stone-900 tabular-nums">{value}</span>
-        <span className="mt-0.5 block text-stone-700 [&_a]:ml-1 [&_a]:whitespace-nowrap">{children}</span>
+        <span className="block text-base leading-snug font-bold text-stone-900 tabular-nums sm:text-lg">{value}</span>
+        <span className="mt-1 block leading-relaxed text-stone-700 [&_a]:whitespace-nowrap">{children}</span>
       </dd>
     </div>
   );

@@ -16,6 +16,7 @@ import {
   formatYen,
   hourlyFees,
   infoUpdatedAt,
+  openingHours,
   parkLinks,
   parkManagement,
   shootingRange,
@@ -91,11 +92,14 @@ describe.each(pages)('shooting range $label page', ({ Page, metadata, path, head
     expect(within(sectionNav).getAllByRole('link')).toHaveLength(4);
   });
 
-  it('puts the breadcrumb above the heading, as municipal facility pages do', () => {
+  it('puts the breadcrumb and the section navigation above the heading', () => {
     render(<Page />);
     const breadcrumb = screen.getByRole('navigation', { name: 'パンくずリスト' });
+    const sectionNav = screen.getByRole('navigation', { name: '射撃場のページ' });
     const h1 = screen.getByRole('heading', { level: 1 });
     expect(breadcrumb.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // ページ切り替えは見出しより前に置き、どのページでも同じ位置に出す
+    expect(sectionNav.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(breadcrumb).getByText(path === '/shooting-range' ? '射撃場' : heading)).toHaveAttribute(
       'aria-current',
       'page',
@@ -198,6 +202,17 @@ describe('shooting range overview page', () => {
     render(<OverviewPage />);
     expect(screen.queryByRole('region', { name: '目的別のご案内' })).toBeNull();
     expect(screen.getByRole('link', { name: 'ビームライフルで射撃を体験' })).toHaveAttribute(
+      'href',
+      '/shooting-range/beam-rifle',
+    );
+  });
+
+  it('sums up the beam rifle experience and links to its page', () => {
+    render(<OverviewPage />);
+    const experience = screen.getByRole('region', { name: 'ビームライフル射撃体験' });
+    expect(experience).toHaveTextContent(openingHours.beamRifle.eligibility);
+    expect(experience).toHaveTextContent(formatYen(beamRifleTotals[0]!.resident));
+    expect(within(experience).getByRole('link', { name: '体験の流れと料金' })).toHaveAttribute(
       'href',
       '/shooting-range/beam-rifle',
     );
@@ -377,7 +392,7 @@ describe('shooting range guide page', () => {
 describe('shooting range beam rifle page', () => {
   it('lists the total to bring for each fee category, since the ticket machine takes cash only', () => {
     const { container } = render(<BeamRiflePage />);
-    const fees = screen.getByRole('region', { name: '料金の目安' });
+    const fees = screen.getByRole('region', { name: '料金' });
     const table = within(fees).getByRole('table', { name: /ビームライフル体験1時間の合計/ });
     for (const fee of hourlyFees) {
       const rental = beamRifleRental[fee.rental];
@@ -401,7 +416,7 @@ describe('shooting range beam rifle page', () => {
   it('describes what happens during the hour: seated shooting, scores on screen and a record to take home', () => {
     render(<BeamRiflePage />);
     const what = screen.getByRole('region', { name: '体験の内容' });
-    for (const point of Object.values(beamRifleExperience)) expect(within(what).getByText(point)).toBeVisible();
+    for (const point of Object.values(beamRifleExperience)) expect(what).toHaveTextContent(point);
     const steps = screen.getByRole('region', { name: '当日の流れ' });
     expect(within(steps).getAllByRole('heading', { level: 3 })).toHaveLength(5);
   });

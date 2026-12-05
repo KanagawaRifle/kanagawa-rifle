@@ -11,6 +11,7 @@ import {
   shootingRangeMapUrl,
   shootingRangePlaceSchema,
   shootingRangeWebPageSchema,
+  ticketFlow,
 } from '@/lib/shooting-range';
 import { cn } from '@/lib/utils';
 
@@ -82,9 +83,9 @@ export default function ShootingRangeAccessPage() {
       <JsonLd data={jsonLd} />
       <RangeHeader current="access" eyebrow={shootingRange.name} />
 
-      <div className="container mx-auto max-w-4xl space-y-12 px-4 py-6 sm:py-8">
+      <div className="container mx-auto max-w-4xl space-y-14 px-4 pt-6 pb-12 sm:space-y-16 sm:pt-8">
         <RangeSection id="location" title="所在地">
-          <address className="text-base text-stone-900 not-italic">
+          <address className="text-lg font-bold text-stone-900 not-italic">
             〒{shootingRange.address.postalCode} {shootingRangeAddress}
           </address>
           <p className="mt-1 text-sm text-stone-600">公園「{shootingRange.park}」の中にあります。</p>
@@ -148,7 +149,7 @@ export default function ShootingRangeAccessPage() {
 
         <RangeSection id="in-park" title="公園内の場所">
           <p className="leading-relaxed text-stone-800">
-            {`射撃場（エアライフル場）は、アーチェリー場を抜けた先にあります。公園の中からは、${accessSummary.inPark}。利用券はアーチェリー場手前の事務所の券売機でお求めください。`}
+            {`射撃場（エアライフル場）は、アーチェリー場を抜けた先にあります。公園の中からは、${accessSummary.inPark}。${ticketFlow.buy}。`}
           </p>
           <p className="mt-3 text-sm text-stone-700">
             ※利用券の購入から受付までの手順は、
@@ -163,28 +164,39 @@ export default function ShootingRangeAccessPage() {
   );
 }
 
-/** 地点を枠で囲んで縦に並べ、所要時間は地点のあいだの下向きの三角に添える（施設の交通案内と同じ読み方） */
+/**
+ * 道順を路線図のように描く。地点を丸で示して縦の線でつなぎ、所要時間は線の横に添える
+ *
+ * 目的地（射撃場）だけ丸を塗りつぶす。線と丸は CSS で描き、読み上げは地点名・説明・所要時間の順になる。
+ */
 function RouteSteps({ label, steps }: { label: string; steps: Step[] }) {
   return (
     <ol aria-label={label} className="max-w-xl">
       {steps.map((step, index) => {
         const isLast = index === steps.length - 1;
         return (
-          <li key={step.title}>
-            <div
+          <li
+            key={step.title}
+            className="not-last:before:bg-range-800 relative grid grid-cols-[1.5rem_1fr] gap-x-3 pb-5 not-last:before:absolute not-last:before:top-3 not-last:before:-bottom-3 not-last:before:left-3 not-last:before:w-1 not-last:before:-translate-x-1/2 last:pb-0"
+          >
+            <span
+              aria-hidden="true"
               className={cn(
-                'px-4 py-2.5',
-                isLast ? 'border-range-800 bg-range-50 border-2' : 'border border-stone-300 bg-white',
+                'border-range-800 relative z-10 mt-1 h-4 w-4 justify-self-center rounded-full border-4',
+                isLast ? 'bg-range-800 mt-0.5 h-5 w-5' : 'bg-white',
               )}
-            >
-              <p className="font-bold text-stone-900">{step.title}</p>
-              {step.description && <p className="text-sm text-stone-700">{step.description}</p>}
-            </div>
-            {!isLast && (
-              <p className="flex min-h-10 items-center gap-3 pl-5 text-sm text-stone-700 tabular-nums before:border-x-[9px] before:border-t-[10px] before:border-x-transparent before:border-t-stone-400">
-                {step.duration}
+            />
+            <div>
+              <p className={cn('leading-snug font-bold text-stone-900', isLast && 'text-range-800 text-lg')}>
+                {step.title}
               </p>
-            )}
+              {step.description && <p className="mt-0.5 text-sm text-stone-700">{step.description}</p>}
+              {step.duration && (
+                <p className="bg-range-50 text-range-800 mt-2 inline-block rounded-sm px-2 py-0.5 text-sm font-bold tabular-nums">
+                  {step.duration}
+                </p>
+              )}
+            </div>
           </li>
         );
       })}

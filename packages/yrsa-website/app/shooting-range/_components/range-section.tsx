@@ -13,8 +13,8 @@ interface RangeSectionProps {
 /**
  * 見出し付きのセクション
  *
- * 見出しは公共施設の案内ページに多い、左に色の帯を付けた形にする。
- * 上端に残るナビゲーションに見出しが隠れないよう、移動先に余白を取る。
+ * 見出しは大きめの文字に下線を引き、線の左端だけを施設の色で太くする。
+ * 上端に残るページ切り替えに見出しが隠れないよう、移動先に余白を取る。
  */
 export function RangeSection({ id, title, hideTitle = false, className, children }: RangeSectionProps) {
   return (
@@ -24,7 +24,7 @@ export function RangeSection({ id, title, hideTitle = false, className, children
         className={cn(
           hideTitle
             ? 'sr-only'
-            : "border-range-800 mb-4 border-l-[6px] bg-stone-100 px-3 py-2 [font-feature-settings:'palt'] text-lg font-bold [word-break:auto-phrase] text-stone-900 sm:text-xl",
+            : "after:bg-range-800 relative mb-5 border-b border-stone-300 pb-2.5 [font-feature-settings:'palt'] text-xl leading-snug font-bold [word-break:auto-phrase] text-stone-900 after:absolute after:-bottom-px after:left-0 after:h-[3px] after:w-14 sm:text-2xl",
         )}
       >
         {title}

@@ -7,7 +7,6 @@ import {
   beamRifleRental,
   disabilityDiscount,
   facility,
-  feeRevisionDate,
   formatTime,
   formatYen,
   hourlyFees,
@@ -21,6 +20,7 @@ import {
   shootingRangePlaceId,
   shootingRangePlaceSchema,
   shootingRangeWebPageSchema,
+  ticketFlow,
   visitInfo,
 } from '@/lib/shooting-range';
 
@@ -30,13 +30,14 @@ import { HourlyFeeTable } from '../_components/fee-tables';
 import { InfoList, type InfoItem } from '../_components/info-list';
 import { JsonLd } from '../_components/json-ld';
 import { LazyModernCalendar } from '../_components/lazy-modern-calendar';
+import { PageToc } from '../_components/page-toc';
 import { RangeHeader } from '../_components/range-header';
 import { RangeSection } from '../_components/range-section';
 import { RangeStatusPanel } from '../_components/range-status';
 import { StepList } from '../_components/step-list';
 import { createRangeMetadata } from '../_lib/metadata';
 import { rangePages } from '../_lib/pages';
-import { inlineLink, subHeading } from '../_lib/styles';
+import { inlineLink, noteList, subHeading } from '../_lib/styles';
 
 const title = '料金・営業時間・ビームライフル体験【くりはま花の国エアライフル射撃場】';
 const description = `${shootingRange.name}（神奈川県横須賀市）の料金・営業時間・利用方法。大人1時間${formatYen(hourlyFees[0].resident)}（市内）から、${openingHoursLabel}、${openingHours.closedDay.replace('毎週', '')}休場。予約不要、お支払いは現金のみ。銃の所持許可がなくても${openingHours.beamRifle.eligibility}ならビームライフルで射撃体験ができます。`;
@@ -55,6 +56,9 @@ function hourlyFeeText(amount: number): string {
 
 const rentalText = `${formatYen(beamRifleRental.general)}（小中高生は${formatYen(beamRifleRental.student)}）`;
 const groupHours = `${formatTime(openingHours.group.opens)}〜${formatTime(openingHours.group.closes)}`;
+
+/** 開場時間の表の時刻。答えを先に読めるよう大きくする */
+const timeValue = 'text-base font-bold tabular-nums sm:text-lg';
 
 /** 1時間あたりの料金の Offer。単位（UN/CEFACT の HUR = 1時間）を明示する */
 function hourlyOffer(name: string, amount: number) {
@@ -209,30 +213,14 @@ const toc = [
   { id: 'before-visit', label: 'ご来場の前に' },
   { id: 'flow', label: 'ご利用の流れ' },
   { id: 'schedule', label: 'スケジュール' },
-  { id: 'rules', label: 'ご利用上の注意' },
   { id: 'faq', label: 'よくある質問' },
 ];
 
 const flowSteps = [
-  {
-    title: '利用券のご購入',
-    body: 'アーチェリー場手前の事務所に券売機がございます。ご利用時間等に応じて利用券をお求めください（現金のみ）。',
-  },
-  {
-    title: '受付',
-    body: 'エアライフル場はアーチェリー場を抜けた先にございます。場内に入りましたら受付で購入した利用券をお渡しください。',
-  },
-  { title: 'お帰りの際', body: 'お預かりした利用券にご利用時間を記載しお返しいたします。' },
+  { title: '利用券の購入', body: `${ticketFlow.buy}。` },
+  { title: '受付', body: `${ticketFlow.reception}。` },
+  { title: 'お帰りの際', body: `${ticketFlow.leave}。` },
 ];
-
-const rules = [
-  '当射撃場は銃刀法による空気銃の射撃場です。BB弾を使用するトイガン（玩具）の射撃場ではございません。',
-  '銃刀法による銃所持者でなくても楽しめるビームライフルをご用意しています。',
-  '係員の指示に従い、安全にご利用ください。',
-];
-
-/** 臨時休場の案内のうち、公園のサイト名をリンクにする */
-const [closureBefore, closureAfter] = visitInfo.closure.split(parkSiteLabel);
 
 /** ご来場の前の案内。施設の利用案内の表のように、項目名と短い答えを先に見せる */
 const beforeVisit: InfoItem[] = [
@@ -260,22 +248,21 @@ const beforeVisit: InfoItem[] = [
   { label: '飲食', answer: '場内で飲食できます' },
   {
     label: '車椅子',
-    answer: '車椅子のまま射撃できます',
+    answer: '射座まで入って射撃できます',
     children: `射座まで移動できます。${facility.parking.name}に障害者用の区画（${facility.parking.accessible}台）があります。`,
   },
   { label: '冷暖房', answer: 'あり' },
   { label: 'ペレット・標的紙', answer: '射撃場で頒布しています' },
   {
     label: '臨時休場',
-    answer: 'ホームページでお知らせします',
+    answer: '荒天などで休場することがあります',
     children: (
       <>
-        {closureBefore}
         <a href={parkLinks.official} target="_blank" rel="noopener noreferrer" className={inlineLink}>
           {parkSiteLabel}
           <span className="sr-only">（新しいタブで開きます）</span>
         </a>
-        {closureAfter}。
+        と当ホームページでお知らせします。
       </>
     ),
   },
@@ -288,35 +275,20 @@ export default function ShootingRangeGuidePage() {
       <FAQSchema items={faqItems} />
       <RangeHeader current="guide" eyebrow={shootingRange.name} />
 
-      <div className="container mx-auto max-w-4xl space-y-12 px-4 py-6 sm:py-8">
-        <nav aria-label="このページの内容" className="border border-stone-300 bg-stone-50 px-4 py-3">
-          <p className="text-sm font-bold text-stone-900">このページの内容</p>
-          <ol className="mt-1 grid grid-cols-2 gap-x-6 text-sm sm:grid-cols-4" role="list">
-            {toc.map((item) => (
-              <li key={item.id}>
-                {/* 下向きの矢印は CSS で描く（項目の数だけ SVG を置かない） */}
-                <a
-                  href={`#${item.id}`}
-                  className="text-range-800 focus-visible:ring-range-600 inline-flex min-h-10 items-center gap-2 before:mb-1 before:h-1.5 before:w-1.5 before:shrink-0 before:rotate-45 before:border-r-[1.5px] before:border-b-[1.5px] before:border-stone-400 hover:underline focus-visible:ring-2 focus-visible:outline-none"
-                >
-                  {item.label}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
+      <div className="container mx-auto max-w-4xl space-y-14 px-4 pt-6 pb-12 sm:space-y-16 sm:pt-8">
+        <PageToc items={toc} />
 
         <RangeSection id="hours" title="開場時間・休場日">
           <div className="grid gap-6 md:grid-cols-[1fr_minmax(0,22rem)] md:items-start">
             <div>
               <FactTable caption="開場時間の詳細">
                 <FactRow label="開場時間">
-                  <span className="tabular-nums">{openingHoursLabel}</span>
+                  <span className={timeValue}>{openingHoursLabel}</span>
                   <span className="ml-2 text-stone-600">（最終受付 {formatTime(openingHours.lastEntry)}）</span>
                 </FactRow>
                 <FactRow label="ビームライフル体験">
-                  <span className="tabular-nums">{beamRifleHoursLabel}</span>
-                  <span className="ml-2 text-stone-600">（初心者の方の受付時間）</span>
+                  <span className={timeValue}>{beamRifleHoursLabel}</span>
+                  <span className="ml-2 text-stone-600">（初心者の受付時間）</span>
                   <span className="mt-1 block text-stone-700">
                     {openingHours.beamRifle.eligibility}。1時間、係員が説明・指導します。詳しくは
                     <Link href={rangePages.beamRifle.href} className={inlineLink}>
@@ -326,7 +298,7 @@ export default function ShootingRangeGuidePage() {
                   </span>
                 </FactRow>
                 <FactRow label="団体利用">
-                  <span className="tabular-nums">{groupHours}</span>
+                  <span className={timeValue}>{groupHours}</span>
                   <span className="mt-1 block text-stone-700">
                     人数・日時は、事前に射撃場（
                     <a
@@ -339,7 +311,7 @@ export default function ShootingRangeGuidePage() {
                   </span>
                 </FactRow>
                 <FactRow label="休場日">
-                  {openingHours.closedDay}
+                  <span className={timeValue}>{openingHours.closedDay}</span>
                   <span className="mt-1 block text-stone-700">
                     月曜日が祝日の場合は開場し、祝日明けの最初の平日が休場日になります。
                   </span>
@@ -354,16 +326,15 @@ export default function ShootingRangeGuidePage() {
 
         <RangeSection id="fees" title="利用料金">
           <HourlyFeeTable footer={<>ビームライフル利用は別途レンタル料{rentalText}がかかります。</>} />
-          <ul className="mt-2 space-y-1 text-sm text-stone-600">
-            <li>※横須賀市内在住・在勤・在学の方は市内料金が適用されます。</li>
-            <li>※{disabilityDiscount}。対象となる料金は射撃場にお問い合わせください。</li>
-            <li>※市の条例改正に伴い、{feeRevisionDate}より施設利用料金が変更となりました。</li>
+          <ul className={noteList}>
+            <li>市内料金は、横須賀市内に在住・在勤・在学の方の料金です。</li>
+            <li>{disabilityDiscount}。対象となる料金は射撃場にお問い合わせください。</li>
             <li>
-              ※ビームライフル体験のレンタル料を含めた金額は、
+              レンタル料を含めた体験1時間の合計は、
               <Link href={`${rangePages.beamRifle.href}#fees`} className={inlineLink}>
                 ビームライフル射撃体験の料金
               </Link>
-              をご覧ください。
+              にあります。
             </li>
           </ul>
         </RangeSection>
@@ -388,19 +359,11 @@ export default function ShootingRangeGuidePage() {
           <LazyModernCalendar />
         </RangeSection>
 
-        <RangeSection id="rules" title="ご利用上の注意">
-          <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-stone-800 marker:text-stone-400">
-            {rules.map((rule) => (
-              <li key={rule}>{rule}</li>
-            ))}
-          </ul>
-        </RangeSection>
-
         <RangeSection id="faq" title="よくある質問">
           <div className="space-y-8">
             {faqGroups.map((group) => (
               <div key={group.title}>
-                <h3 className={`${subHeading} mb-2`}>{group.title}</h3>
+                <h3 className={`${subHeading} mb-3`}>{group.title}</h3>
                 <FaqList items={group.items} />
               </div>
             ))}

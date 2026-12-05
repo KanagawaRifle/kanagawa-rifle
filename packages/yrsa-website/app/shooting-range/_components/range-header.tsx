@@ -9,8 +9,10 @@ import { rangePages, type RangePageKey } from '../_lib/pages';
 interface RangeHeaderProps {
   /** 表示中のページ */
   current: RangePageKey;
-  /** 見出しの上に添える施設名。施設名そのものが見出しのページ（施設概要）では省く */
+  /** 見出しの上に添える一行（施設名や所在地） */
   eyebrow?: string;
+  /** 見出しの下に置く写真。帯と本文にまたがって置く */
+  media?: React.ReactNode;
 }
 
 /** 見出しの「くりはま花の国」を途中で折り返さない */
@@ -25,49 +27,39 @@ function keepParkName(heading: string): React.ReactNode {
 }
 
 /**
- * 射撃場ページのパンくず・見出し・セクション内ナビゲーション
+ * 射撃場ページのパンくず・ページ切り替え・見出し
  *
- * 自治体の施設ページと同じく、パンくずを見出しの上に置き、ページごとに固有の h1 を出す。
- * ナビゲーションはタブの形で、スクロールしても上端に残る。見出しの下にキャッチコピーは置かない。
+ * スポーツ施設のサイトのように、ページ切り替えと見出しを濃い緑の帯にまとめる。
+ * ページ切り替えはどのページでも同じ位置に置き、スクロールしても上端に残す。見出しの下にキャッチコピーは置かない。
  */
-export function RangeHeader({ current, eyebrow }: RangeHeaderProps) {
+export function RangeHeader({ current, eyebrow, media }: RangeHeaderProps) {
   const isOverview = current === 'overview';
   return (
     <>
-      <header className="bg-white">
-        <div className="container mx-auto max-w-4xl px-4 pt-4 pb-4 [word-break:auto-phrase] sm:pb-5">
-          <Breadcrumb
-            items={isOverview ? [] : [{ name: '射撃場', href: rangePages.overview.href }]}
-            current={isOverview ? '射撃場' : rangePages[current].heading}
-          />
-          {eyebrow && <p className="mt-5 text-sm text-stone-600">{eyebrow}</p>}
-          <h1
-            className={cn(
-              "[font-feature-settings:'palt'] text-2xl font-bold text-stone-900 sm:text-3xl",
-              eyebrow ? 'mt-1' : 'mt-5',
-            )}
-          >
-            {keepParkName(rangePages[current].heading)}
-          </h1>
-        </div>
-      </header>
+      <div className="container mx-auto max-w-4xl px-4 py-3">
+        <Breadcrumb
+          items={isOverview ? [] : [{ name: '射撃場', href: rangePages.overview.href }]}
+          current={isOverview ? '射撃場' : rangePages[current].heading}
+        />
+      </div>
 
-      <nav aria-label="射撃場のページ" className="border-range-800 sticky top-0 z-30 border-b-[3px] bg-white">
-        <div className="container mx-auto max-w-4xl px-1 pt-2 sm:px-4">
-          <ul className="flex gap-0.5 overflow-x-auto sm:gap-1" role="list">
+      <nav aria-label="射撃場のページ" className="bg-range-900 sticky top-0 z-30 border-b border-white/15 text-white">
+        <div className="container mx-auto max-w-4xl sm:px-4">
+          <ul className="flex" role="list">
             {Object.entries(rangePages).map(([key, page]) => {
               const isActive = key === current;
               return (
-                // 狭い画面では4つのタブで行を埋め、幅 360px の端末でも横にはみ出さないようにする
+                // 狭い画面では4つで行を埋め、幅 360px の端末でも横にはみ出さないようにする
                 <li key={key} className="shrink-0 grow sm:grow-0">
                   <Link
                     href={page.href}
                     aria-current={isActive ? 'page' : undefined}
                     className={cn(
-                      'inline-flex min-h-11 w-full items-center justify-center border border-b-0 px-1.5 text-sm whitespace-nowrap focus-visible:ring-[3px] focus-visible:outline-none focus-visible:ring-inset sm:px-5',
+                      'relative flex min-h-12 items-center justify-center px-1.5 text-sm whitespace-nowrap focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset sm:px-5 sm:text-sm',
+                      // 表示中のページは、文字を太くして下に金色の線を引く（色だけに頼らない）
                       isActive
-                        ? 'border-range-800 bg-range-800 font-bold text-white focus-visible:ring-white'
-                        : 'focus-visible:ring-range-600 hover:text-range-900 border-stone-300 bg-stone-100 text-stone-800 hover:bg-white hover:underline',
+                        ? 'after:bg-range-gold font-bold text-white after:absolute after:inset-x-2 after:bottom-0 after:h-1 sm:after:inset-x-4'
+                        : 'text-range-100 hover:bg-white/10 hover:text-white',
                     )}
                   >
                     {page.label}
@@ -78,6 +70,32 @@ export function RangeHeader({ current, eyebrow }: RangeHeaderProps) {
           </ul>
         </div>
       </nav>
+
+      <header className="bg-range-900 text-white">
+        <div
+          className={cn(
+            'container mx-auto max-w-4xl px-4 pt-6 [word-break:auto-phrase] sm:pt-9',
+            media ? 'pb-6 sm:pb-8' : 'pb-7 sm:pb-10',
+          )}
+        >
+          {eyebrow && <p className="text-range-200 text-sm">{eyebrow}</p>}
+          <h1
+            className={cn(
+              "[font-feature-settings:'palt'] leading-tight font-bold tracking-wide",
+              isOverview ? 'text-[1.75rem] sm:text-4xl' : 'text-2xl sm:text-[2rem]',
+              eyebrow && 'mt-1.5',
+            )}
+          >
+            {keepParkName(rangePages[current].heading)}
+          </h1>
+        </div>
+        {media && (
+          // 写真の上半分を帯に、下半分を本文の白地に重ねる。狭い画面では端から端まで広げる
+          <div className="before:bg-range-900 relative bg-white before:absolute before:inset-x-0 before:top-0 before:h-1/2">
+            <div className="relative container mx-auto max-w-4xl sm:px-4">{media}</div>
+          </div>
+        )}
+      </header>
     </>
   );
 }

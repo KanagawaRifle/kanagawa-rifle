@@ -31,6 +31,9 @@
   --color-range-800: #1b4333;
   --color-range-900: #132f25;
 
+  /* 濃い緑の上で目印にする金色（表示中のページの下線、体験の案内のボタン）。文字は range-900 で載せる */
+  --color-range-gold: #e2b53e;
+
   /*
    * 射撃場ページの書体（font-range）。端末に入っている日本語の書体だけを使い、Web フォントは読み込まない。
    * Windows はユニバーサルデザイン書体の BIZ UDPGothic を、Android は Noto Sans CJK JP を使う。
