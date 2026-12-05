@@ -4,13 +4,14 @@ import Image from 'next/image';
 import { EventSchema } from '@/components';
 import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
+import { youthPrograms } from '@/lib/shooting-range';
 
 import iconShootingClassImage from '../_assets/icon-shooting-class.gif';
 import { ScrollRegion, Win95Button, Win95Toolbar, Win95Window } from '../_components';
 
 export const metadata: Metadata = {
   title: 'ライフル射撃教室',
-  description: 'ライフル射撃教室・キッズ大会のご案内。中学2年生まで参加可能。',
+  description: 'ライフル射撃教室（小学4年生〜中学3年生・毎週火曜日・木曜日）とキッズ大会（中学2年生まで）のご案内。',
   alternates: pageAlternates('/competitions/rifle-shooting-class'),
   openGraph: {
     images: [
@@ -27,17 +28,27 @@ export const metadata: Metadata = {
   },
 };
 
+/**
+ * 教室の対象・日時（射撃場のページの「体験・教室・キッズ大会の違い」と同じデータ）
+ *
+ * キッズ大会は開催日が決まっていないため、構造化データには載せない。
+ */
+const classProgram = youthPrograms.find((program) => program.key === 'class')!;
+
 export default function RifleShootingClassPage() {
   return (
     <>
       {/* 構造化データ */}
       <EventSchema
-        name="ライフル射撃教室・キッズ大会"
-        description="ビームライフル射撃は年齢制限や男女問わず体験可能。キッズ大会は中学2年生まで出場資格あり。"
+        name={classProgram.name}
+        description={`${classProgram.target}を対象にした射撃教室です。${classProgram.schedule}。${classProgram.application}。`}
         eventSchedule={{
-          repeatFrequency: 'Monthly',
-          byDay: 'Saturday',
+          repeatFrequency: 'Weekly',
+          byDay: ['Tuesday', 'Thursday'],
+          startTime: '17:00',
+          endTime: '20:00',
         }}
+        audience={classProgram.target}
         location={{
           name: 'くりはま花の国エアライフル射撃場',
           address: '神奈川県横須賀市',
@@ -64,15 +75,20 @@ export default function RifleShootingClassPage() {
 
           <div className="flex flex-wrap gap-2">
             <Win95Button href="/competitions/rifle-shooting-class/results">大会結果</Win95Button>
+            <Win95Button href="/shooting-range/beam-rifle#programs">体験・教室・キッズ大会の違い</Win95Button>
           </div>
 
           <p className="text-center text-lg font-bold">国体選手・オリンピック選手を目指しましょう!!</p>
 
           <div className="w95-field space-y-3 leading-relaxed">
-            <p>ビームライフル射撃は、年齢制限や男女問わず、どなたでも体験できます。</p>
+            {/* 対象は制度ごとに違う（射撃場の一般体験は小学5年生以上・教室は小学4年生〜中学3年生・キッズ大会は中学2年生まで） */}
+            <p>ビームライフル射撃は、男女を問わず体験できます（射撃場の一般体験は小学5年生以上）。</p>
+            <p>
+              ライフル射撃教室は小学4年生〜中学3年生が対象で、毎週火曜日・木曜日の17:00〜20:00の間に1時間程度開いています（休場日の場合は翌日）。
+            </p>
             <p>
               「キッズ大会」は中学2年生まで出場資格があります。
-              練習はいつでも出来ますので、どうぞ射撃場へいらしてみてください。
+              練習は射撃場の開場日にできますので、どうぞ射撃場へいらしてみてください。
             </p>
             <div>
               <p className="font-bold">※ビームライフルはお貸ししますので、お気軽にご参加ください。</p>

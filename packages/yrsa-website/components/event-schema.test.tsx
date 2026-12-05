@@ -28,3 +28,34 @@ describe('EventSchema location', () => {
     });
   });
 });
+
+describe('EventSchema schedule', () => {
+  it('lists several weekdays, the audience and the Japan time zone of a weekly class', () => {
+    const { container } = render(
+      <EventSchema
+        name="教室"
+        eventSchedule={{
+          repeatFrequency: 'Weekly',
+          byDay: ['Tuesday', 'Thursday'],
+          startTime: '17:00',
+          endTime: '20:00',
+        }}
+        audience="小学4年生〜中学3年生"
+        location={{ name: shootingRange.name }}
+      />,
+    );
+    const data = JSON.parse(container.querySelector('script')?.textContent ?? '{}') as Record<string, unknown>;
+    expect(data).toMatchObject({
+      '@type': 'EventSeries',
+      audience: { '@type': 'PeopleAudience', audienceType: '小学4年生〜中学3年生' },
+      eventSchedule: {
+        '@type': 'Schedule',
+        repeatFrequency: 'P1W',
+        byDay: ['https://schema.org/Tuesday', 'https://schema.org/Thursday'],
+        startTime: '17:00',
+        endTime: '20:00',
+        scheduleTimezone: 'Asia/Tokyo',
+      },
+    });
+  });
+});

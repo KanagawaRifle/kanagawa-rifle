@@ -14,13 +14,15 @@ export interface EventSchemaProps {
   eventSchedule?: {
     /** 繰り返しの頻度 (Weekly, Monthly, Yearly) */
     repeatFrequency: 'Weekly' | 'Monthly' | 'Yearly';
-    /** 曜日 (Sunday, Monday, ..., Saturday) */
-    byDay?: string;
+    /** 曜日 (Sunday, Monday, ..., Saturday)。週に複数日あるときは配列で渡す */
+    byDay?: string | readonly string[];
     /** 開始時刻 (HH:mm) */
     startTime?: string;
     /** 終了時刻 (HH:mm) */
     endTime?: string;
   };
+  /** 対象者（例: 小学4年生〜中学3年生） */
+  audience?: string;
   /** 開催場所 */
   location: {
     name: string;
@@ -94,6 +96,7 @@ export function EventSchema({
   startDate,
   endDate,
   eventSchedule,
+  audience,
   location,
   organizer = siteConfig.name,
   url,
@@ -112,6 +115,7 @@ export function EventSchema({
     ...(description && { description }),
     ...(url && { url }),
     ...(image && { image }),
+    ...(audience && { audience: { '@type': 'PeopleAudience', audienceType: audience } }),
     location: eventLocation(location),
     organizer: {
       '@type': 'SportsOrganization',
@@ -137,10 +141,15 @@ export function EventSchema({
         '@type': 'Schedule',
         repeatFrequency: `P1${eventSchedule.repeatFrequency === 'Weekly' ? 'W' : eventSchedule.repeatFrequency === 'Monthly' ? 'M' : 'Y'}`,
         ...(eventSchedule.byDay && {
-          byDay: `https://schema.org/${eventSchedule.byDay}`,
+          byDay:
+            typeof eventSchedule.byDay === 'string'
+              ? `https://schema.org/${eventSchedule.byDay}`
+              : eventSchedule.byDay.map((day) => `https://schema.org/${day}`),
         }),
         ...(eventSchedule.startTime && { startTime: eventSchedule.startTime }),
         ...(eventSchedule.endTime && { endTime: eventSchedule.endTime }),
+        // 開始・終了の時刻は日本時間
+        ...((eventSchedule.startTime || eventSchedule.endTime) && { scheduleTimezone: 'Asia/Tokyo' }),
       },
     });
   }
