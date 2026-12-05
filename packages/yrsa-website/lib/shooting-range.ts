@@ -29,6 +29,9 @@ export const shootingRange = {
   geo: { latitude: 35.2216028, longitude: 139.7098156 },
   googlePlaceId: 'ChIJRe-VnQoWGGARyzvab9_iF-4',
   heroImage: {
+    /** AVIF は WebP より 4 割ほど小さく画質も高い（2026-12-05 に hero-2x.jpg から作成） */
+    avif: '/images/shooting-range/hero.avif',
+    avif2x: '/images/shooting-range/hero-2x.avif',
     jpg: '/images/shooting-range/hero.jpg',
     webp: '/images/shooting-range/hero.webp',
     webp2x: '/images/shooting-range/hero-2x.webp',

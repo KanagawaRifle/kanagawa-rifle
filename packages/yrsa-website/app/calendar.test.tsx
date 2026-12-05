@@ -96,10 +96,34 @@ describe('shooting range calendar toolbar', () => {
 });
 
 describe('shooting range calendar loading', () => {
-  it('reserves space with a status message until the calendar arrives', async () => {
-    render(<LazyModernCalendar />);
-    expect(screen.getByRole('status')).toHaveTextContent('カレンダーを読み込んでいます');
-    expect(await screen.findByLabelText('calendar fixture')).toBeInTheDocument();
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  it('waits to load the calendar until it comes near the screen', async () => {
+    const observers: { callback: IntersectionObserverCallback; disconnect: () => void }[] = [];
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        callback: IntersectionObserverCallback;
+        constructor(callback: IntersectionObserverCallback) {
+          this.callback = callback;
+          observers.push(this);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    try {
+      render(<LazyModernCalendar />);
+      expect(screen.getByRole('status')).toHaveTextContent('カレンダーを読み込んでいます');
+      expect(screen.queryByLabelText('calendar fixture')).not.toBeInTheDocument();
+      act(() => {
+        observers[0]!.callback(
+          [{ isIntersecting: true } as IntersectionObserverEntry],
+          observers[0] as unknown as IntersectionObserver,
+        );
+      });
+      expect(await screen.findByLabelText('calendar fixture')).toBeInTheDocument();
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
