@@ -50,7 +50,7 @@ export function Header() {
     >
       {/* マーキー */}
       <div className="overflow-hidden border-b-2 border-red-400 bg-yellow-100 py-1">
-        <p className={`font-retro text-sm text-red-600 ${styles.marquee}`}>
+        <p className={`font-retro text-sm text-red-700 ${styles.marquee}`}>
           📢 ライフル射撃教室 生徒募集中！（小学4年生～中学3年生・毎週火曜日・木曜日） 📢 協会のメールアドレスが
           yokosukarifle@gmail.com に変わりました 📢
         </p>

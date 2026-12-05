@@ -21,7 +21,7 @@ export function FaqList({ items }: { items: FAQItem[] }) {
             />
           </summary>
           <div className="flex gap-3 pr-8 pb-5 text-sm leading-relaxed text-stone-800 sm:text-[0.9375rem]">
-            <span aria-hidden="true" className="w-5 shrink-0 text-lg leading-6 font-bold text-stone-400">
+            <span aria-hidden="true" className="w-5 shrink-0 text-lg leading-6 font-bold text-stone-500">
               A
             </span>
             <p className="pt-0.5">{item.answer}</p>
