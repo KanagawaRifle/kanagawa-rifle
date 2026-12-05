@@ -29,7 +29,10 @@ YRSA_VALIDATION_BUILD=1 npm run -w @acme/yrsa-website build
 
 全ページで、Lighthouse（モバイル・デスクトップ）の4つの評価がすべて 100、axe-core の違反が 0 件になるようにしています。変更するときは、次の点を崩さないでください。
 
-- ビルドの最後に、`scripts/add-compile-hints.ts` が `.next/static/chunks` の JavaScript の先頭へ V8 のコンパイルヒント（`//# allFunctionsCalledOnLoad`）を付けます。
+- ビルドの最後に、`scripts/add-compile-hints.ts` が `.next/static` の JavaScript の先頭へ V8 のコンパイルヒント（`//# allFunctionsCalledOnLoad`）を付けます。
+  Vercel では、アダプターが `next build` の中で配布用のコピー（`.next/output/static/_next/static`）を作るので、そちらにも付けます。
+  ビルド後に書き換えるため、`next.config.ts` で Vercel の immutable assets（`supportsImmutableAssets`）を止めています。
+  手元で Vercel と同じ出力を確かめるときは、`@vercel/next` の `dist/adapter/index.js` を `NEXT_ADAPTER_PATH` に指定してビルドします。
   Chrome がダウンロード中に別のスレッドでコンパイルするので、React・Next.js の起動でメインスレッドが長く止まりません。
   付けないと、モバイルの Total Blocking Time が 100〜600ms になり、性能の評価が 90 前後に下がります。
   先頭に1行足すので、ブラウザ向けのソースマップ（`productionBrowserSourceMaps`）を有効にするときは、行のずれへの対応が要ります。

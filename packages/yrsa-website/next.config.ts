@@ -34,6 +34,9 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // next dev が AGENTS.md を自動生成しないようにする（生成済みのものは次回起動時に Next.js が取り除く）
   agentRules: false,
+  // Vercel の immutable assets を使わない。scripts/add-compile-hints.ts がビルド後に JavaScript の先頭へ1行足すが、
+  // immutable assets では Turbopack が書き換え前の内容から付けたハッシュで配布物を扱い、内容と合わなくなるため
+  supportsImmutableAssets: false,
   // API ルートを動的に動作させるため output: "export" は使用しない
   // ページは generateStaticParams で静的生成される
   images: {

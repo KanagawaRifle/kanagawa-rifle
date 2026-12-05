@@ -5,7 +5,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { addCompileHints, COMPILE_HINT } from './add-compile-hints';
+import { addCompileHints, addCompileHintsToBuild, COMPILE_HINT } from './add-compile-hints';
 
 describe('addCompileHints', () => {
   let directory: string;
@@ -40,5 +40,31 @@ describe('addCompileHints', () => {
     expect(await addCompileHints(directory)).toBe(0);
 
     expect(await readFile(path.join(directory, 'a.js'), 'utf8')).toBe(`${COMPILE_HINT}console.log(1);`);
+  });
+
+  it('Vercel のアダプターが作る配布用のコピーにも付ける', async () => {
+    const built = path.join(directory, '.next/static/chunks');
+    const deployed = path.join(directory, '.next/output/static/_next/static/chunks');
+    await mkdir(built, { recursive: true });
+    await mkdir(deployed, { recursive: true });
+    await writeFile(path.join(built, 'a.js'), 'a();');
+    await writeFile(path.join(deployed, 'a.js'), 'a();');
+
+    expect(await addCompileHintsToBuild(directory)).toEqual({
+      '.next/static': 1,
+      '.next/output/static/_next/static': 1,
+    });
+    expect(await readFile(path.join(deployed, 'a.js'), 'utf8')).toBe(`${COMPILE_HINT}a();`);
+  });
+
+  it('手元のビルド（配布用のコピーが無い）では next build の出力だけに付ける', async () => {
+    await mkdir(path.join(directory, '.next/static/chunks'), { recursive: true });
+    await writeFile(path.join(directory, '.next/static/chunks/a.js'), 'a();');
+
+    expect(await addCompileHintsToBuild(directory)).toEqual({ '.next/static': 1 });
+  });
+
+  it('next build の出力が無ければ失敗する', async () => {
+    await expect(addCompileHintsToBuild(directory)).rejects.toThrow(/ENOENT/);
   });
 });
