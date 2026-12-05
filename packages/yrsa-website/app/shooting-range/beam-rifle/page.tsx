@@ -40,10 +40,16 @@ import { rangePages } from '../_lib/pages';
 import { inlineLink, noteList, subHeading, textLink } from '../_lib/styles';
 
 const eligibility = openingHours.beamRifle.eligibility;
-/** 大人・市内の合計額（料金の「〜から」に使う。hourlyFees の先頭が大人） */
-const lowestTotal = beamRifleTotals[0]!.resident;
+/**
+ * 体験1時間の料金（レンタル料込み）。市外から訪れる人が払う料金を先に出し、市内の料金を添える
+ *
+ * 市内の料金だけを「〜から」と書くと、市外から来る人には実際の額より安く見える。
+ */
+const { adult: adultTotal, child: childTotal } = familyExample;
+const nonResidentFees = `大人${formatYen(adultTotal.nonResident)}・小中学生${formatYen(childTotal.nonResident)}`;
+const residentFees = `大人${formatYen(adultTotal.resident)}・小中学生${formatYen(childTotal.resident)}`;
 const title = `ビームライフル射撃体験【神奈川県横須賀市】予約不要・${eligibility}`;
-const description = `神奈川県横須賀市の${shootingRange.name}では、銃の所持許可がなくてもビームライフルで射撃体験ができます。予約不要、${eligibility}、受付${beamRifleHoursLabel}。1時間、係員が説明・指導し、座って台に載せて撃てます。料金は大人${formatYen(lowestTotal)}（市内・レンタル料込み）から。`;
+const description = `神奈川県横須賀市の${shootingRange.name}では、銃の所持許可がなくてもビームライフルで射撃体験ができます。予約不要、${eligibility}、受付${beamRifleHoursLabel}。1時間、係員が説明・指導し、座って台に載せて撃てます。料金は1時間・レンタル料込みで${nonResidentFees}（横須賀市内の方は${residentFees}）。`;
 
 export const metadata = createRangeMetadata({
   path: rangePages.beamRifle.href,
@@ -89,8 +95,19 @@ const keyFacts: InfoItem[] = [
   },
   {
     label: '料金',
-    answer: `大人 ${formatYen(familyExample.adult.resident)}・小中学生 ${formatYen(familyExample.child.resident)}`,
-    children: '市内の方の料金です。施設利用料（1時間）とレンタル料の合計です。',
+    answer: (
+      <>
+        <span className="whitespace-nowrap">大人 {formatYen(adultTotal.nonResident)}</span>・
+        <span className="whitespace-nowrap">小中学生 {formatYen(childTotal.nonResident)}</span>
+      </>
+    ),
+    children: (
+      <>
+        施設利用料（1時間）とレンタル料の合計です。横須賀市内に在住・在勤・在学の方は、
+        <span className="whitespace-nowrap">大人 {formatYen(adultTotal.resident)}</span>・
+        <span className="whitespace-nowrap">小中学生 {formatYen(childTotal.resident)}</span>です。
+      </>
+    ),
   },
   { label: '車椅子', answer: '射座まで入って射撃できます' },
 ];

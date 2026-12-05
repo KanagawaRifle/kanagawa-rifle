@@ -83,14 +83,29 @@ const events = [
   { href: '/competitions/rank-list', name: '冬季ランクリスト', note: '全国ランキング大会' },
 ];
 
-/** 体験の案内に並べる要点。詳しい内容は体験のページにある */
-const experienceFacts = [
-  { label: '対象', value: openingHours.beamRifle.eligibility, note: '銃の所持許可は要りません' },
-  { label: '受付', value: beamRifleHoursLabel, note: '予約不要・体験は1時間' },
+/**
+ * 体験の案内に並べる要点。詳しい内容は体験のページにある
+ *
+ * 料金は、市外から訪れる人が払う料金を先に出し、市内の料金を添える（市内の料金だけでは、市外から来る人には実際の額の半額ほどに見える）。
+ * value は「・」で区切った語ごとに折り返さない。
+ */
+const experienceFacts: { label: string; value: string[]; note: string; extra?: React.ReactNode }[] = [
+  { label: '対象', value: [openingHours.beamRifle.eligibility], note: '銃の所持許可は要りません' },
+  { label: '受付', value: [beamRifleHoursLabel], note: '予約不要・体験は1時間' },
   {
     label: '料金',
-    value: `大人 ${formatYen(familyExample.adult.resident)}・小中学生 ${formatYen(familyExample.child.resident)}`,
-    note: '市内の方・1時間・レンタル料込み',
+    value: [
+      `大人 ${formatYen(familyExample.adult.nonResident)}`,
+      `小中学生 ${formatYen(familyExample.child.nonResident)}`,
+    ],
+    note: '1時間・レンタル料込み',
+    extra: (
+      <>
+        横須賀市内に在住・在勤・在学の方は、
+        <span className="whitespace-nowrap">大人 {formatYen(familyExample.adult.resident)}</span>・
+        <span className="whitespace-nowrap">小中学生 {formatYen(familyExample.child.resident)}</span>
+      </>
+    ),
   },
 ];
 
@@ -221,8 +236,13 @@ export default function ShootingRangePage() {
                 予定を見る
               </a>
             </Fact>
-            <Fact label="施設利用料（1時間）" value={`大人 ${formatYen(adultFee.resident)}〜`}>
-              小中学生は市内{formatYen(childFee.resident)}。ビームライフルはレンタル料が別にかかります。現金のみ{' '}
+            {/* 市外の料金を先に出す（「大人 300円〜」だけでは、市外から来る人の料金の半額に見える） */}
+            <Fact
+              label="施設利用料（1時間）"
+              value={`大人 ${formatYen(adultFee.nonResident)}（市内 ${formatYen(adultFee.resident)}）`}
+            >
+              小中学生は{formatYen(childFee.nonResident)}（市内は{formatYen(childFee.resident)}
+              ）。ビームライフルはレンタル料が別にかかります。現金のみ{' '}
               <Link href={`${rangePages.guide.href}#fees`} className={inlineLink}>
                 料金表
               </Link>
@@ -267,8 +287,16 @@ export default function ShootingRangePage() {
               >
                 <dt className="text-range-200">{fact.label}</dt>
                 <dd>
-                  <span className="font-bold tabular-nums">{fact.value}</span>
+                  <span className="font-bold tabular-nums">
+                    {fact.value.map((part, index) => (
+                      <span key={part}>
+                        {index > 0 && '・'}
+                        <span className="whitespace-nowrap">{part}</span>
+                      </span>
+                    ))}
+                  </span>
                   <span className="text-range-100 ml-2 text-xs sm:text-sm">（{fact.note}）</span>
+                  {fact.extra && <span className="text-range-100 mt-0.5 block text-xs sm:text-sm">{fact.extra}</span>}
                 </dd>
               </div>
             ))}

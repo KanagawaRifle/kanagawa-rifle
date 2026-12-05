@@ -278,7 +278,13 @@ describe('shooting range overview page', () => {
     render(<OverviewPage />);
     const experience = screen.getByRole('region', { name: 'ビームライフル射撃体験' });
     expect(experience).toHaveTextContent(openingHours.beamRifle.eligibility);
-    expect(experience).toHaveTextContent(formatYen(beamRifleTotals[0]!.resident));
+    // 市外から訪れる人が払う料金を先に出し、市内の料金を添える
+    const fee = within(experience).getByText('料金').nextElementSibling!;
+    expect(fee.textContent).toMatch(
+      new RegExp(
+        `^大人 ${formatYen(familyExample.adult.nonResident)}・小中学生 ${formatYen(familyExample.child.nonResident)}.*市内.*大人 ${formatYen(familyExample.adult.resident)}・小中学生 ${formatYen(familyExample.child.resident)}`,
+      ),
+    );
     expect(within(experience).getByRole('link', { name: '体験の流れと料金' })).toHaveAttribute(
       'href',
       '/shooting-range/beam-rifle',
@@ -310,6 +316,18 @@ describe('shooting range overview page', () => {
     expect(within(table).getByRole('row', { name: /空調/ })).toHaveTextContent(facility.airConditioning);
     expect(within(table).getByRole('row', { name: /ペレット・標的紙/ })).toHaveTextContent('頒布');
     expect(within(table).getByRole('row', { name: /使用可能な銃/ })).toHaveTextContent('トイガン');
+  });
+
+  it('shows the non-resident facility fee first, with the resident fee beside it', () => {
+    render(<OverviewPage />);
+    const facts = screen.getByRole('region', { name: '基本情報' });
+    const fee = within(facts).getByText('施設利用料（1時間）').nextElementSibling!;
+    const [adult, , child] = hourlyFees;
+    expect(fee.textContent).toMatch(
+      new RegExp(
+        `^大人 ${formatYen(adult.nonResident)}（市内 ${formatYen(adult.resident)}）小中学生は${formatYen(child.nonResident)}（市内は${formatYen(child.resident)}）`,
+      ),
+    );
   });
 
   it('links the quick facts to the schedule, fee table, directions and the range phone', () => {
@@ -465,6 +483,24 @@ describe('shooting range guide page', () => {
 });
 
 describe('shooting range beam rifle page', () => {
+  it('states the non-resident total first in the overview and the description, with the resident total beside it', () => {
+    render(<BeamRiflePage />);
+    const overview = screen.getByRole('list', { name: 'ビームライフル体験の概要' });
+    const fee = within(overview).getByText(/^料金/).nextElementSibling!;
+    const { adult, child } = familyExample;
+    expect(fee.textContent).toMatch(
+      new RegExp(
+        `^大人 ${formatYen(adult.nonResident)}・小中学生 ${formatYen(child.nonResident)}.*市内.*大人 ${formatYen(adult.resident)}・小中学生 ${formatYen(child.resident)}`,
+      ),
+    );
+    expect(beamRifleMetadata.description).toContain(
+      `大人${formatYen(adult.nonResident)}・小中学生${formatYen(child.nonResident)}（横須賀市内の方は大人${formatYen(adult.resident)}・小中学生${formatYen(child.resident)}）`,
+    );
+    expect(guideMetadata.description).toContain(
+      `大人1時間${formatYen(hourlyFees[0].nonResident)}（横須賀市内の方は${formatYen(hourlyFees[0].resident)}）`,
+    );
+  });
+
   it('lists the total to bring for each fee category, since the ticket machine takes cash only', () => {
     const { container } = render(<BeamRiflePage />);
     const fees = screen.getByRole('region', { name: '料金' });
