@@ -229,9 +229,18 @@ export function DayDetails({ day, schedule, today }: { day: DayStatus; schedule:
           {day.facility.open ? dayHeadline(day) : `休場日（${day.facility.reason}）`}
         </span>
         {day.holiday && <span className="ml-2 text-stone-700">{day.holiday}</span>}
-        {/* 「通常どおり」は書かない。大会の日に「開場日（通常どおり）」と読めて、一般利用できると誤解されるため */}
+        {/*
+          「通常どおり」は書かない。大会の日に「開場日（通常どおり）」と読めて、一般利用できると誤解されるため。
+          読み込み中・読み込めないときは、見出しの語（読み込み中・未確認）の理由として、利用の可否が決まっていないことを書く
+        */}
         {day.facility.basis !== 'regular' && (
-          <span className="ml-2 text-xs text-stone-600">（{basisLabels[day.facility.basis]}）</span>
+          <span className="ml-2 text-xs text-stone-600">
+            （{basisLabels[day.facility.basis]}
+            {day.facility.open && (day.facility.basis === 'loading' || day.facility.basis === 'failed')
+              ? '。利用の可否は未確定です'
+              : ''}
+            ）
+          </span>
         )}
       </p>
       <ServiceList day={day} services={['general', 'beam']} />

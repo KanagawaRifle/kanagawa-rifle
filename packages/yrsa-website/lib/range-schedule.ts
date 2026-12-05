@@ -668,19 +668,32 @@ export function dayShortLabel(day: DayStatus, focus?: ServiceKey): string {
   return toneLabels.limited;
 }
 
+/** その日の見出しの一語 */
+export type DayHeadline = '休場日' | '利用不可' | '制限あり' | '確認中' | '開場日' | '読み込み中' | '未確認';
+
 /**
  * その日の見出しの一語（「本日の利用案内」の日付の横・日付の詳しい案内の冒頭）
  *
- * 大会などで一般練習・ビーム体験とも終日使えない日は、開場していても月の表のマスと同じ「利用不可」とする
- * （「開場日」だけを読んで来場しないように）。
+ * 月の表のマス（dayShortLabel）と同じ語にそろえ、「開場」だけを「開場日」と書く。
+ * 大会などで一般練習・ビーム体験とも終日使えない日は、開場していても「利用不可」とする（「開場日」だけを読んで来場しないように）。
+ * 予定表を読み込む前は「読み込み中」、読み込めなかったときは「未確認」として、利用できるかが決まっていないことを示す
+ * （通常の休場日だけは、予定表がなくても休場日と書く）。
  */
-export function dayHeadline(day: DayStatus): '休場日' | '利用不可' | '開場日' {
+export function dayHeadline(day: DayStatus): DayHeadline {
   if (!day.facility.open) return '休場日';
-  const closed = (['general', 'beam'] as const).every(
-    (key) => serviceTone(key, day[key], day.facility) === 'unavailable',
-  );
-  return closed ? '利用不可' : '開場日';
+  if (day.facility.basis === 'loading') return '読み込み中';
+  if (day.facility.basis === 'failed') return '未確認';
+  return shortToHeadline[dayShortLabel(day)] ?? '未確認';
 }
+
+/** マスの語から見出しの語へ（「開場」だけ「開場日」にする） */
+const shortToHeadline: Record<string, DayHeadline> = {
+  開場: '開場日',
+  [toneLabels.limited]: '制限あり',
+  [toneLabels.unavailable]: '利用不可',
+  [toneLabels.pending]: '確認中',
+  [toneLabels.unknown]: '未確認',
+};
 
 /** 一般練習・ビーム体験の文を一文にまとめる。同じなら「一般練習・ビーム体験とも終日利用不可」 */
 export function joinServiceTexts(texts: Record<ServiceKey, string>): string {

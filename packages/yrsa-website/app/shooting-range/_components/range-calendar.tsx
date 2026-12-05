@@ -375,7 +375,10 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
       ) : (
         <div className="flex min-h-[26rem] items-center justify-center border border-stone-300 text-sm text-stone-600">
           予定表を読み込んでいます…
-          <noscript>JavaScript が無効のため、予定表を表示できません。射撃場へお問い合わせください。</noscript>
+          <noscript>
+            JavaScript が無効のため、予定表を表示できません。大会・臨時休場の有無は射撃場（{shootingRange.telephone}
+            ）へお問い合わせください。
+          </noscript>
         </div>
       )}
 

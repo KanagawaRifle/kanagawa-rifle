@@ -37,6 +37,13 @@ const regularLines: Record<ServiceKey, string> = {
   beam: `通常は受付 ${beamRifleHoursLabel}`,
 };
 
+/**
+ * 予定表を読み込むまでの一行。通常の時間を上に出していても、大会・臨時休場で使えない日がありうるので、可否が決まっていないと書く
+ *
+ * 幅 360px の画面でも1行に収める（2行になると、読み込み後に欄の高さが変わって下の内容がずれる）。
+ */
+const loadingDetail = '予定表の読み込み中は、利用の可否が未確定です';
+
 /** 曜日の文字の色。カレンダーと同じく、土曜日は青、日曜日・祝日は赤 */
 function weekdayColor(day: DayStatus): string {
   if (day.holiday || weekdayLabel(day.date) === '日') return 'text-red-700';
@@ -71,7 +78,7 @@ function detailOf(service: ServiceKey, today: DayStatus, nextOpen?: DateKey): st
       return `${regularLines[service]}。大会・臨時休場は電話で確認を`;
     case 'loading':
       // 一般練習・ビーム体験で同じ文にし、下の共通の一行を読み込みの前後で同じ要素のまま使う
-      return '予定表を確認しています';
+      return loadingDetail;
     case 'changed':
       return reasons ? `${reasons}のため` : basisLabels.changed;
     default:
@@ -119,9 +126,7 @@ export function RangeStatusPanel({
 
   const todayStatus = days?.[0];
   const nextOpen = days?.slice(1).find((day) => day.facility.open && schedule.state === 'ready')?.date;
-  const details = services.map((service) =>
-    todayStatus ? detailOf(service, todayStatus, nextOpen) : '予定表を確認しています',
-  );
+  const details = services.map((service) => (todayStatus ? detailOf(service, todayStatus, nextOpen) : loadingDetail));
   const sharedDetail =
     services.length > 1 && details[0] && details.every((detail) => detail === details[0]) ? details[0] : null;
 
@@ -135,7 +140,10 @@ export function RangeStatusPanel({
           {todayStatus ? (
             <>
               {formatMonthDay(todayStatus.date)}
-              {/* 大会で終日使えない日は「開場日」ではなく「利用不可」と書く。予定表を読むまでは通常の開場日・休場日 */}
+              {/*
+                月の表のマスと同じ語（大会で終日使えない日は「開場日」ではなく「利用不可」）。
+                予定表を読むまでは「読み込み中」、読めなければ「未確認」とし、通常の開場日として「開場日」とは書かない
+              */}
               <span className="ml-2 font-bold">{dayHeadline(todayStatus)}</span>
             </>
           ) : (
