@@ -8,6 +8,7 @@ import { addDays, type DateKey } from '@/lib/japanese-holidays';
 import { formatMonthDay, weekdayLabel } from '@/lib/range-days';
 import {
   basisLabels,
+  dayHeadline,
   type DayStatus,
   dayShortLabel,
   describeServiceNow,
@@ -72,7 +73,7 @@ function detailOf(service: ServiceKey, today: DayStatus, nextOpen?: DateKey): st
       // 一般練習・ビーム体験で同じ文にし、下の共通の一行を読み込みの前後で同じ要素のまま使う
       return '予定表を確認しています';
     case 'changed':
-      return reasons ? `${reasons}による変更（予定表で確認済み）` : basisLabels.changed;
+      return reasons ? `${reasons}のため` : basisLabels.changed;
     default:
       return status.note ?? '';
   }
@@ -126,7 +127,7 @@ export function RangeStatusPanel({
 
   return (
     <section aria-labelledby="range-status-heading" className="border-range-800 border bg-white">
-      <div className="bg-range-800 flex items-baseline justify-between gap-3 px-3 py-2 text-white sm:px-4">
+      <div className="bg-range-800 flex items-baseline justify-between gap-3 px-3 py-1.5 text-white sm:px-4 sm:py-2">
         <Heading id="range-status-heading" className="font-bold">
           本日の利用案内
         </Heading>
@@ -134,7 +135,8 @@ export function RangeStatusPanel({
           {todayStatus ? (
             <>
               {formatMonthDay(todayStatus.date)}
-              <span className="ml-2 font-bold">{todayStatus.facility.open ? '開場日' : '休場日'}</span>
+              {/* 大会で終日使えない日は「開場日」ではなく「利用不可」と書く。予定表を読むまでは通常の開場日・休場日 */}
+              <span className="ml-2 font-bold">{dayHeadline(todayStatus)}</span>
             </>
           ) : (
             ' '
@@ -142,15 +144,16 @@ export function RangeStatusPanel({
         </p>
       </div>
 
-      {/* 予定表を読む前後で高さが変わって下の内容がずれないよう、2項目分の高さを取っておく */}
-      <div className="min-h-[9.5rem] px-3 py-1 sm:px-4">
+      {/* 予定表を読む前後で高さが変わって下の内容がずれないよう、2項目と共通の一行の高さを取っておく */}
+      <div className="min-h-[8rem] px-3 py-1 sm:px-4">
         <dl className="divide-y divide-stone-200">
           {services.map((service, index) => {
             const tone = todayStatus ? serviceTone(service, todayStatus[service], todayStatus.facility) : 'unknown';
             return (
               <div key={service} className="grid grid-cols-[5.25rem_1fr] gap-x-2 py-2">
-                <dt className="text-range-700 text-sm leading-tight font-bold">
-                  <span className="block text-xs font-normal text-stone-600">本日の</span>
+                {/* 欄の見出しが「本日の利用案内」なので、画面では「本日の」を繰り返さない（読み上げでは付ける） */}
+                <dt className="text-range-700 self-center text-sm leading-tight font-bold">
+                  <span className="sr-only">本日の</span>
                   {serviceLabels[service]}
                 </dt>
                 <dd className="min-w-0 self-center">
@@ -179,7 +182,7 @@ export function RangeStatusPanel({
         <div className="flex items-baseline justify-between gap-3 px-3 pt-2 sm:px-4">
           <SubHeading className="text-sm font-bold text-stone-900">別の日を調べる</SubHeading>
           <a href={calendarHref} className={clsx(inlineLink, 'text-sm whitespace-nowrap')}>
-            月の予定表・日付指定
+            月のカレンダー
           </a>
         </div>
         {days ? (
@@ -229,7 +232,8 @@ export function RangeStatusPanel({
         )}
       </div>
 
-      <p className="min-h-[3.25rem] border-t border-stone-300 px-3 py-2 text-xs leading-relaxed text-stone-700 sm:px-4">
+      {/* 読み込む前と後で同じ1行の高さにする（読み込めなかったときの案内だけは2行以上になる） */}
+      <p className="min-h-9 border-t border-stone-300 px-3 py-2 text-xs leading-relaxed text-stone-700 sm:px-4">
         {schedule.state === 'error' ? (
           <>
             <span className="font-bold text-red-700">予定表を読み込めませんでした。</span>
@@ -243,10 +247,7 @@ export function RangeStatusPanel({
             </button>
           </>
         ) : schedule.state === 'ready' ? (
-          <>
-            予定表の更新：{schedule.updated ? formatUpdated(schedule.updated) : '不明'}
-            。日付を選ぶと、その日の予定と詳しい案内を表示します。
-          </>
+          <>予定表の更新：{schedule.updated ? formatUpdated(schedule.updated) : '不明'}</>
         ) : (
           '予定表（大会・臨時休場）を読み込んでいます。'
         )}

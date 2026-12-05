@@ -5,9 +5,9 @@ import {
   accessSummary,
   beamRifleExperience,
   beamRifleHoursLabel,
-  beamRifleTotals,
   certifications,
   facility,
+  familyExample,
   formatTime,
   formatYen,
   hourlyFees,
@@ -34,7 +34,7 @@ import { infoBody, infoLabel, infoRow, inlineLink, listLink, listLinkLabel, text
 
 const closedWeekday = openingHours.closedDay.replace('毎週', '');
 const title = '射撃場【神奈川県横須賀市】くりはま花の国エアライフル射撃場';
-const description = `神奈川県横須賀市の市営エアライフル射撃場。日本ライフル射撃協会公認、${facility.distance}・${facility.lanes}。銃の所持許可がなくても${openingHours.beamRifle.eligibility}ならビームライフルで射撃体験ができます。予約不要、${openingHoursLabel}、${closedWeekday}休場。${accessSummary.transit}。`;
+const description = `神奈川県横須賀市の市営エアライフル射撃場。日本ライフル射撃協会公認、${facility.distance}・${facility.lanes}。銃の所持許可がなくても${openingHours.beamRifle.eligibility}ならビームライフルで射撃体験ができます。予約不要、${openingHoursLabel}、${closedWeekday}休場。${accessSummary.transit}、${accessSummary.busStopWalk}。`;
 
 export const metadata = createRangeMetadata({
   path: rangePages.overview.href,
@@ -63,10 +63,8 @@ const jsonLd = {
 
 const adultFee = hourlyFees[0];
 const childFee = hourlyFees[2];
-/** ビームライフル体験1時間の大人・市内の合計（hourlyFees の先頭が大人） */
-const beamRifleFrom = beamRifleTotals[0]!.resident;
-/** 640px 以上の写真の表示幅。640px 未満は 2:1 に切り出した写真（narrow）を画面の端から端まで出す */
-const heroSizes = '(min-width: 896px) 864px, calc(100vw - 2rem)';
+/** 640〜767px の写真の表示幅。640px 未満は 2:1 に切り出した写真（narrow）を画面の端から端まで出す */
+const heroSizes = 'calc(100vw - 2rem)';
 const narrowMedia = '(max-width: 639px)';
 /**
  * 冒頭の紹介文。見出しが施設名なので名前は繰り返さず、公認・射座数など表にある事実も書かない
@@ -76,29 +74,62 @@ const narrowMedia = '(max-width: 639px)';
 const intro = `横須賀市の公園「${shootingRange.park}」の中にある市営の射撃場で、${shootingRange.alternateName}とも呼ばれています。エアライフル・エアピストルの練習や競技会に使われているほか、銃の所持許可をお持ちでない方も、`;
 
 const events = [
-  { href: '/competitions/monthly', name: '月例会（G4）', note: '毎月開催の射撃大会' },
+  { href: '/competitions/monthly', name: '月例会', note: '毎月開催の射撃大会' },
   {
     href: '/competitions/rifle-shooting-class',
     name: 'ライフル射撃教室',
     note: '小学4年生〜中学3年生・毎週火曜日・木曜日',
   },
-  { href: '/competitions/rank-list', name: '冬季ランクリスト（G3）', note: '全国ランキング大会' },
+  { href: '/competitions/rank-list', name: '冬季ランクリスト', note: '全国ランキング大会' },
 ];
 
 /** 体験の案内に並べる要点。詳しい内容は体験のページにある */
 const experienceFacts = [
-  { label: '対象', value: openingHours.beamRifle.eligibility },
-  { label: '受付時間', value: beamRifleHoursLabel },
-  { label: '予約', value: '不要' },
-  { label: '料金（1時間）', value: `大人 ${formatYen(beamRifleFrom)}〜`, note: '市内・レンタル料込み' },
+  { label: '対象', value: openingHours.beamRifle.eligibility, note: '銃の所持許可は要りません' },
+  { label: '受付', value: beamRifleHoursLabel, note: '予約不要・体験は1時間' },
+  {
+    label: '料金',
+    value: `大人 ${formatYen(familyExample.adult.resident)}・小中学生 ${formatYen(familyExample.child.resident)}`,
+    note: '市内の方・1時間・レンタル料込み',
+  },
 ];
 
+/** 透明な 1×1 の GIF。幅 768px 未満では帯の写真を読み込まないよう、picture の source に当たらないときはこれを使う */
+const blankImage = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+const bandMedia = '(min-width: 768px)';
+
 /**
- * 写真。狭い画面では「本日の利用案内」と目的別の入口の後ろ（最初の画面の外）に置くので、遅延読み込みにする
+ * 幅 768px 以上で見出しの帯の右半分に置く写真。最初の画面に入るので先に読み込む
+ *
+ * 幅 768px 未満では source に当たらず透明な画像になり、写真を送らない（狭い画面の写真は本文の HeroPhoto）。
+ * 帯は写真より横長で、object-cover で高さに合わせて拡大するので、幅によらず 1280px の写真を使う（640px の写真はぼやける）。
+ */
+function BandPhoto() {
+  return (
+    <picture className="block h-full bg-stone-300">
+      <source media={bandMedia} type="image/avif" srcSet={shootingRange.heroImage.avif2x} />
+      <source media={bandMedia} type="image/webp" srcSet={shootingRange.heroImage.webp2x} />
+      <Image
+        src={blankImage}
+        alt=""
+        width={shootingRange.heroImage.width}
+        height={shootingRange.heroImage.height}
+        loading="eager"
+        fetchPriority="high"
+        className="h-full w-full object-cover"
+      />
+    </picture>
+  );
+}
+
+/**
+ * 幅 768px 未満で出す写真。「本日の利用案内」と目的別の入口の後ろ（最初の画面の外）に置くので、遅延読み込みにする
+ *
+ * 幅 768px 以上では見出しの帯に写真（BandPhoto）があるので隠す。隠れた遅延読み込みの画像は読み込まれない。
  */
 function HeroPhoto() {
   return (
-    <picture className="-mx-4 block bg-stone-200 sm:mx-0">
+    <picture className="-mx-4 block bg-stone-200 sm:mx-0 md:hidden">
       <source
         media={narrowMedia}
         type="image/avif"
@@ -139,9 +170,9 @@ export default function ShootingRangePage() {
   return (
     <>
       <JsonLd data={jsonLd} />
-      <RangeHeader current="overview" eyebrow="神奈川県横須賀市・くりはま花の国" />
+      <RangeHeader current="overview" eyebrow="神奈川県横須賀市・くりはま花の国" photo={<BandPhoto />} />
 
-      <div className="container mx-auto max-w-4xl space-y-12 px-4 pt-4 pb-12 sm:space-y-16 sm:pt-8">
+      <div className="container mx-auto max-w-4xl space-y-12 px-4 pt-3 pb-12 sm:space-y-16 sm:pt-8">
         {/* 施設名のすぐ下に、本日の一般練習・ビーム体験と別の日の調べ方、目的別の入口を置く */}
         <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] md:items-start">
           <RangeStatusPanel calendarHref="#days" />
@@ -150,14 +181,14 @@ export default function ShootingRangePage() {
             <ul className="grid grid-cols-2 gap-px border border-stone-300 bg-stone-300 md:grid-cols-1" role="list">
               {rangeEntries.map((entry) => (
                 <li key={entry.page} className="bg-white">
+                  {/* 行き先の名前だけを書く（中身の列挙は各ページに任せる）。右端の「›」は CSS で描く */}
                   <Link
                     href={rangePages[entry.page].href}
-                    className="group hover:bg-range-50 focus-visible:ring-range-600 flex h-full min-h-16 flex-col justify-center px-3 py-2 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+                    className="group hover:bg-range-50 focus-visible:ring-range-600 after:border-range-700 flex h-full min-h-14 items-center gap-2 px-3 py-2 after:ml-auto after:h-2 after:w-2 after:shrink-0 after:rotate-45 after:border-t-2 after:border-r-2 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
                   >
-                    <span className="text-range-800 text-[0.9375rem] font-bold [word-break:auto-phrase] underline-offset-2 group-hover:underline sm:text-base">
+                    <span className="text-range-800 text-[0.9375rem] leading-snug font-bold [word-break:auto-phrase] underline-offset-2 group-hover:underline sm:text-base">
                       {entry.label}
                     </span>
-                    <span className="mt-0.5 text-xs leading-snug text-stone-700">{entry.note}</span>
                   </Link>
                 </li>
               ))}
@@ -180,7 +211,7 @@ export default function ShootingRangePage() {
         </RangeSection>
 
         <RangeSection id="quick-info" title="基本情報">
-          <dl className="border-range-800 border-t-2 text-sm">
+          <dl className="border-t border-stone-300 text-sm">
             <Fact label="開場時間" value={openingHoursLabel}>
               最終受付 {formatTime(openingHours.lastEntry)}
             </Fact>
@@ -197,7 +228,7 @@ export default function ShootingRangePage() {
               </Link>
             </Fact>
             <Fact label="アクセス" value={accessSummary.transit}>
-              射撃場専用の無料駐車場あり{' '}
+              {accessSummary.busStopWalk}。射撃場専用の無料駐車場あり{' '}
               <Link href={rangePages.access.href} className={inlineLink}>
                 行き方
               </Link>
@@ -214,19 +245,11 @@ export default function ShootingRangePage() {
             </Fact>
           </dl>
         </RangeSection>
+      </div>
 
-        <RangeSection id="days" title="日ごとの利用案内">
-          <p className="mb-3 text-sm leading-relaxed text-stone-700">
-            休場日・大会の日の一般練習とビーム体験の可否です。日付を選ぶと、その日の予定・大会の案内を表示します。
-          </p>
-          <RangeCalendar />
-        </RangeSection>
-
-        <section
-          id="experience"
-          aria-labelledby="experience-heading"
-          className="bg-range-900 -mx-4 scroll-mt-16 px-4 py-8 text-white sm:mx-0 sm:px-8 sm:py-9"
-        >
+      {/* 体験の案内は画面の幅いっぱいの濃い緑の帯にして、基本情報のすぐ後に置く（観光で訪れる人の多くが目当てにする） */}
+      <section id="experience" aria-labelledby="experience-heading" className="bg-range-900 scroll-mt-16 text-white">
+        <div className="container mx-auto max-w-4xl px-4 py-10 sm:py-12">
           <h2
             id="experience-heading"
             className="[font-feature-settings:'palt'] text-xl font-bold [word-break:auto-phrase] sm:text-2xl"
@@ -236,13 +259,16 @@ export default function ShootingRangePage() {
           <p className="text-range-100 mt-3 max-w-2xl text-sm leading-relaxed sm:text-[0.9375rem]">
             {`係員が使い方を説明します。${beamRifleExperience.seated}。${beamRifleExperience.score}。`}
           </p>
-          <dl className="mt-6 grid grid-cols-2 gap-px border border-white/20 bg-white/20 sm:grid-cols-4">
+          <dl className="mt-5 max-w-2xl border-t border-white/25 text-sm sm:text-[0.9375rem]">
             {experienceFacts.map((fact) => (
-              <div key={fact.label} className="bg-range-900 px-3 py-3 sm:px-4">
-                <dt className="text-range-200 text-xs">{fact.label}</dt>
-                <dd className="mt-1 text-base leading-snug font-bold tabular-nums sm:text-lg">
-                  {fact.value}
-                  {fact.note && <span className="text-range-200 block text-xs font-normal">{fact.note}</span>}
+              <div
+                key={fact.label}
+                className="grid grid-cols-[4rem_1fr] gap-x-3 border-b border-white/25 py-2.5 sm:grid-cols-[5rem_1fr]"
+              >
+                <dt className="text-range-200">{fact.label}</dt>
+                <dd>
+                  <span className="font-bold tabular-nums">{fact.value}</span>
+                  <span className="text-range-100 ml-2 text-xs sm:text-sm">（{fact.note}）</span>
                 </dd>
               </div>
             ))}
@@ -253,7 +279,14 @@ export default function ShootingRangePage() {
           >
             体験の流れと料金
           </Link>
-        </section>
+        </div>
+      </section>
+
+      <div className="container mx-auto max-w-4xl space-y-12 px-4 pt-12 pb-12 sm:space-y-16 sm:pt-16">
+        {/* 月の表の下の予定の一覧は、上の「お知らせ」と同じ予定が並ぶので、施設トップでは出さない */}
+        <RangeSection id="days" title="利用カレンダー">
+          <RangeCalendar showList={false} />
+        </RangeSection>
 
         <RangeSection id="facility" title="施設概要">
           <FactTable caption="射撃場の施設情報">
@@ -294,7 +327,7 @@ export default function ShootingRangePage() {
           </FactTable>
         </RangeSection>
 
-        <RangeSection id="events" title="この射撃場で開く大会・教室">
+        <RangeSection id="events" title="大会・教室">
           <ul className="border-t border-stone-300" role="list">
             {events.map((event) => (
               <li key={event.href} className="border-b border-stone-200">

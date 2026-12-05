@@ -41,18 +41,18 @@ describe('buildNotices', () => {
     expect(notices.map((notice) => [notice.category, notice.title, notice.startDate])).toEqual([
       ['お知らせ', '駐車場の工事', '2026-12-01'],
       ['休場', '臨時休場', '2026-12-16'],
-      ['利用への影響', '月例会', '2026-12-26'],
+      ['利用制限', '月例会', '2026-12-26'],
       ['休場', '年末年始休場', '2026-12-29'],
-      ['利用への影響', '冬季ランクリスト競技会', '2027-01-09'],
-      ['開場', '臨時開場', '2027-01-18'],
+      ['利用制限', '冬季ランクリスト競技会', '2027-01-09'],
+      ['臨時開場', '臨時開場', '2027-01-18'],
     ]);
     expect(notices[0]).toMatchObject({ descriptionHtml: '第1駐車場は工事中です', created: '2026-11-19T01:00:00Z' });
-    expect(notices[2]!.summary).toBe('一般練習：終日利用不可／ビーム体験：終日利用不可');
-    // 大会の予定の作成日は、お知らせを載せた日ではないので出さない
+    expect(notices[2]!.summary).toBe('一般練習・ビーム体験とも終日利用不可');
+    // 大会の予定を作った日・書き換えた日は、お知らせを載せた日ではないので出さない
     expect(notices[2]!.created).toBeUndefined();
-    expect(notices[2]!.updated).toBe('2026-11-20T01:00:00Z');
+    expect(notices[2]!.updated).toBeUndefined();
     // 説明に可否の行がない大会は、確認中として載せる
-    expect(notices[4]!.summary).toBe('一般練習：確認中／ビーム体験：確認中');
+    expect(notices[4]!.summary).toBe('一般練習・ビーム体験とも確認中');
   });
 
   it('leaves out notices whose period has ended, and those after the period shown', () => {
@@ -90,7 +90,7 @@ describe('buildNotices', () => {
     );
     expect(notices.map((notice) => notice.summary)).toEqual([
       '13:00〜21:00は休場します',
-      '一般練習：通常どおり利用可 8:30〜21:00（最終受付 20:00）／ビーム体験：終日利用不可',
+      '一般練習は通常どおり利用可 8:30〜21:00（最終受付 20:00）、ビーム体験は終日利用不可',
     ]);
   });
 
@@ -107,7 +107,7 @@ describe('buildNotices', () => {
       today,
       until,
     );
-    expect(notices[0]!.summary).toBe('一般練習：終日利用不可／ビーム体験：終日利用不可（日によって異なります）');
+    expect(notices[0]!.summary).toBe('一般練習・ビーム体験とも終日利用不可（日によって異なります）');
   });
 
   it('returns nothing until the calendar has been read', () => {

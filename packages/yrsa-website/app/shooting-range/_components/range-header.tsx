@@ -11,8 +11,12 @@ interface RangeHeaderProps {
   current: RangePageKey;
   /** 見出しの上に添える一行（施設名や所在地） */
   eyebrow?: string;
-  /** 見出しの下に置く写真。帯と本文にまたがって置く */
-  media?: React.ReactNode;
+  /**
+   * 幅 768px 以上で帯の右半分に置く写真（施設トップの射場の写真）
+   *
+   * 文字は写真に重ねず、帯の左半分に置く。狭い画面では出さない（「本日の利用案内」を最初の画面に入れるため）。
+   */
+  photo?: React.ReactNode;
 }
 
 /** 見出しの「くりはま花の国」を途中で折り返さない */
@@ -32,11 +36,12 @@ function keepParkName(heading: string): React.ReactNode {
  * スポーツ施設のサイトのように、ページ切り替えと見出しを濃い緑の帯にまとめる。
  * ページ切り替えはどのページでも同じ位置に置き、スクロールしても上端に残す。見出しの下にキャッチコピーは置かない。
  */
-export function RangeHeader({ current, eyebrow, media }: RangeHeaderProps) {
+export function RangeHeader({ current, eyebrow, photo }: RangeHeaderProps) {
   const isOverview = current === 'overview';
   return (
     <>
-      <div className="container mx-auto max-w-4xl px-4 py-3">
+      {/* 狭い画面では上下の余白を詰め、施設トップの「本日の利用案内」を最初の画面に入れる */}
+      <div className="container mx-auto max-w-4xl px-4 py-2 sm:py-3">
         {/* 上のヘッダーとメニューは協会のサイト全体のもの。射撃場の外へ戻る先を「協会トップ」と書き、射撃場のページ切り替えと区別する */}
         <Breadcrumb
           homeLabel="協会トップ"
@@ -84,32 +89,36 @@ export function RangeHeader({ current, eyebrow, media }: RangeHeaderProps) {
         </div>
       </nav>
 
-      <header className="bg-range-900 text-white">
+      <header className="bg-range-900 relative text-white">
+        {photo && (
+          // 帯の右半分（画面の中央から右端まで）を写真で埋める。同じ写真を本文にも置くので、読み上げでは繰り返さない
+          <div aria-hidden="true" className="absolute inset-y-0 right-0 left-1/2 max-md:hidden">
+            {photo}
+          </div>
+        )}
         <div
           className={cn(
             // 狭い画面では帯を低くし、施設名のすぐ下の「本日の利用案内」を最初の画面に入れる
-            'container mx-auto max-w-4xl px-4 pt-4 [word-break:auto-phrase] sm:pt-9',
-            media ? 'pb-6 sm:pb-8' : 'pb-4 sm:pb-10',
+            'container mx-auto max-w-4xl px-4 py-3 [word-break:auto-phrase] sm:pt-9 sm:pb-10',
+            photo && 'md:flex md:min-h-60 md:items-center md:py-10',
           )}
         >
-          {/* 狭い画面では施設名の上の一行を省き、「本日の利用案内」を最初の画面に入れる */}
-          {eyebrow && <p className="text-range-200 text-sm max-sm:sr-only">{eyebrow}</p>}
-          <h1
-            className={cn(
-              "[font-feature-settings:'palt'] leading-tight font-bold tracking-wide",
-              isOverview ? 'text-2xl sm:text-4xl' : 'text-[1.375rem] sm:text-[2rem]',
-              eyebrow && 'sm:mt-1',
-            )}
-          >
-            {keepParkName(rangePages[current].heading)}
-          </h1>
-        </div>
-        {media && (
-          // 写真の上半分を帯に、下半分を本文の白地に重ねる。狭い画面では端から端まで広げる
-          <div className="before:bg-range-900 relative bg-white before:absolute before:inset-x-0 before:top-0 before:h-1/2">
-            <div className="relative container mx-auto max-w-4xl sm:px-4">{media}</div>
+          {/* 写真のある帯では、文字を左半分に収める（写真の始まる画面の中央で止める） */}
+          <div className={cn(photo && 'md:w-1/2 md:pr-8')}>
+            {/* 狭い画面では施設名の上の一行を省き、「本日の利用案内」を最初の画面に入れる */}
+            {eyebrow && <p className="text-range-200 text-sm max-sm:sr-only">{eyebrow}</p>}
+            <h1
+              className={cn(
+                "[font-feature-settings:'palt'] leading-tight font-bold tracking-wide",
+                // 施設トップの施設名（16字）は、幅 360px でも1行に収める（2行だと「本日の利用案内」が最初の画面から出る）
+                isOverview ? 'text-xl max-sm:tracking-normal sm:text-4xl' : 'text-[1.375rem] sm:text-[2rem]',
+                eyebrow && 'sm:mt-1',
+              )}
+            >
+              {keepParkName(rangePages[current].heading)}
+            </h1>
           </div>
-        )}
+        </div>
       </header>
     </>
   );

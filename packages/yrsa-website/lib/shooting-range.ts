@@ -124,7 +124,7 @@ export const openingHours = {
   /** 団体で利用できる時間 */
   group: { opens: '08:30', closes: '17:00' },
   /** 一般利用が混み合う時間 */
-  busy: '毎週火曜日・木曜日の17:00〜20:00はアカデミーの開催があるため、一般利用の混雑が予想されます。',
+  busy: '毎週火曜日・木曜日の17:00〜20:00は、ライフル射撃教室のため混み合うことがあります。',
 } as const;
 
 /**
@@ -244,7 +244,7 @@ export const youthPrograms = [
  */
 export const scheduleRules = {
   classPattern: /射撃教室|アカデミー/,
-  classNote: '17:00〜20:00は射撃教室のため混雑が予想されます',
+  classNote: '17:00〜20:00は、ライフル射撃教室のため混み合うことがあります',
   venuePattern: /くりはま|久里浜|花の国|神明町|エアライフル射撃場/,
   otherVenues: ['長瀞', '伊勢原', '千葉県射撃場'],
 } as const;

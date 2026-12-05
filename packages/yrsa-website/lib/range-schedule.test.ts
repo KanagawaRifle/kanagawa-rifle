@@ -298,7 +298,7 @@ describe('getDayStatus', () => {
   it('keeps regular use on class days and adds the busy evening note', () => {
     const { day, general } = describe2('2026-12-08', ready(allDay('射撃教室', '2026-12-08')));
     expect(general).toBe('利用可 8:30〜21:00（最終受付 20:00）');
-    expect(day.general.note).toMatch(/混雑/);
+    expect(day.general.note).toMatch(/17:00〜20:00は、ライフル射撃教室のため混み合う/);
   });
 
   it('ignores an event held at another range', () => {

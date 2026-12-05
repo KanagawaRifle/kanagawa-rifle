@@ -292,11 +292,11 @@ describe('shooting range overview page', () => {
 
   it('offers the month calendar on the same page for other days', () => {
     render(<OverviewPage />);
-    const days = screen.getByRole('region', { name: '日ごとの利用案内' });
+    const days = screen.getByRole('region', { name: '利用カレンダー' });
     expect(days).toHaveAttribute('id', 'days');
     expect(
       within(screen.getByRole('region', { name: '本日の利用案内' })).getByRole('link', {
-        name: '月の予定表・日付指定',
+        name: '月のカレンダー',
       }),
     ).toHaveAttribute('href', '#days');
   });
@@ -395,7 +395,7 @@ describe('shooting range guide page', () => {
     for (const label of [
       '予約',
       'お支払い',
-      'お子さま',
+      'お子さまの体験',
       '見学',
       '服装・靴',
       '飲食',

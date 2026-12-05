@@ -13,7 +13,7 @@ interface RangeSectionProps {
 /**
  * 見出し付きのセクション
  *
- * 見出しは大きめの文字に下線を引き、線の左端だけを施設の色で太くする。
+ * 見出しは大きめの文字の左に施設の色の太い縦線を付ける。下に線は引かず、続く表や一覧の上の罫線で区切る（線が二重にならない）。
  * 上端に残るページ切り替えに見出しが隠れないよう、移動先に余白を取る。
  */
 export function RangeSection({ id, title, hideTitle = false, className, children }: RangeSectionProps) {
@@ -24,7 +24,7 @@ export function RangeSection({ id, title, hideTitle = false, className, children
         className={cn(
           hideTitle
             ? 'sr-only'
-            : "after:bg-range-800 relative mb-5 border-b border-stone-300 pb-2.5 [font-feature-settings:'palt'] text-xl leading-snug font-bold [word-break:auto-phrase] text-stone-900 after:absolute after:-bottom-px after:left-0 after:h-[3px] after:w-14 sm:text-2xl",
+            : "border-range-800 mb-4 border-l-[6px] pl-3 [font-feature-settings:'palt'] text-xl leading-snug font-bold [word-break:auto-phrase] text-stone-900 sm:text-2xl",
         )}
       >
         {title}

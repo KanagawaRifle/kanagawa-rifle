@@ -37,6 +37,10 @@ const jsonLd = {
   ],
 };
 
+/** 冒頭の文。表の中身は繰り返さず、大会の日に一般利用が止まることを先に伝える */
+const lead =
+  'この射撃場では、毎月の月例会のほか、冬季ランクリストやキッズ大会を開いています。大会の日は、一般練習やビームライフル体験ができない時間があります。';
+
 const toc = [
   { id: 'upcoming', label: '次回の大会' },
   { id: 'series', label: '申込方法・資料' },
@@ -55,12 +59,14 @@ export default function ShootingRangeCompetitionsPage() {
       <RangeHeader current="competitions" eyebrow={shootingRange.name} />
 
       <div className="container mx-auto max-w-4xl space-y-14 px-4 pt-6 pb-12 sm:space-y-16 sm:pt-8">
+        {/*
+          冒頭の文。次回の大会は予定表を読んでから描くので、最初から出ているこの文を最も大きな文字の塊にしておく
+          （無いと、予定表の後に現れる大会名が LCP になり、読み込みを待つことになる）
+        */}
+        <p className="leading-loose text-stone-800 sm:text-[1.0625rem]">{lead}</p>
         <PageToc items={toc} />
 
         <RangeSection id="upcoming" title="次回の大会">
-          <p className="mb-3 text-sm leading-relaxed text-stone-700">
-            予定表に載っている今後の大会です。申込締切・申込先・資料と、その日の一般練習・ビーム体験の可否をまとめています。
-          </p>
           <UpcomingCompetitions />
         </RangeSection>
 
@@ -178,7 +184,7 @@ export default function ShootingRangeCompetitionsPage() {
             )}
           </ul>
           <ul className={noteList}>
-            <li>「公開予定」は、要項で当協会のホームページに掲載するとしている資料です。</li>
+            <li>「公開予定」の資料は、公開しだいここに載せます。</li>
             <li>過去の年度の資料は、各大会の案内のページにあります。</li>
           </ul>
         </RangeSection>

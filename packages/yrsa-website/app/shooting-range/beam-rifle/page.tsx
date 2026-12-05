@@ -89,8 +89,8 @@ const keyFacts: InfoItem[] = [
   },
   {
     label: '料金',
-    answer: `大人 ${formatYen(lowestTotal)}〜`,
-    children: '施設利用料（1時間）とレンタル料の合計です。',
+    answer: `大人 ${formatYen(familyExample.adult.resident)}・小中学生 ${formatYen(familyExample.child.resident)}`,
+    children: '市内の方の料金です。施設利用料（1時間）とレンタル料の合計です。',
   },
   { label: '車椅子', answer: '射座まで入って射撃できます' },
 ];
@@ -147,7 +147,7 @@ const faqItems: FAQItem[] = [
   },
   {
     question: 'ビームライフル体験に予約は必要ですか？',
-    answer: `${visitInfo.reservation}。大会等で利用できない日があるので、来場前にスケジュールをご確認ください。`,
+    answer: `${visitInfo.reservation}。大会などで体験を休止する日があるので、来場前に「体験できる日」をご確認ください。`,
   },
   {
     question: '得点は分かりますか？記録は持ち帰れますか？',
@@ -224,9 +224,7 @@ export default function BeamRiflePage() {
         <PageToc items={toc} />
 
         <RangeSection id="dates" title="体験できる日">
-          <p className="mb-3 text-sm leading-relaxed text-stone-700">
-            大会などでビームライフル体験を休止する日・時間があります。日付を選ぶと、その日の体験の可否と予定を表示します。
-          </p>
+          <p className="mb-3 text-sm leading-relaxed text-stone-700">大会などで体験を休止する日・時間があります。</p>
           <div className="space-y-6">
             <RangeStatusPanel
               headingLevel={3}
@@ -282,8 +280,8 @@ export default function BeamRiflePage() {
 
         <RangeSection id="programs" title="体験・教室・キッズ大会の違い">
           <p className="mb-3 text-sm leading-relaxed text-stone-800">
-            対象の学年がそれぞれ違います。たとえば小学4年生のお子さまは、ビームライフル体験（{eligibility}
-            ）の対象ではありませんが、ライフル射撃教室には申し込めます。
+            対象の学年が違います。小学4年生のお子さまは、ビームライフル体験（{eligibility}
+            ）はできませんが、ライフル射撃教室には申し込めます。
           </p>
           <ProgramTable />
         </RangeSection>
@@ -315,13 +313,6 @@ export default function BeamRiflePage() {
               linkLabel={airGunPermit.policeGuide.label}
             />
           </ul>
-          <p className="mt-4 text-sm text-stone-700">
-            教室や競技のことは、射撃場（電話・FAX{' '}
-            <a href={`tel:${shootingRange.telephone}`} className={`${inlineLink} whitespace-nowrap tabular-nums`}>
-              {shootingRange.telephone}
-            </a>
-            ）にご相談ください。
-          </p>
         </RangeSection>
       </div>
     </>
