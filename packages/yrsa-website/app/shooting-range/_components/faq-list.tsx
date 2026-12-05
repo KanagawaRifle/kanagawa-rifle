@@ -3,7 +3,8 @@ import type { FAQItem } from '@/components';
 /**
  * よくある質問の開閉リスト。JavaScript なしで開閉でき、閉じていても本文は検索エンジンに読まれる
  *
- * 開閉の「＋」は SVG ではなく CSS の線2本で描く。質問の数だけ SVG を置くと DOM とハイドレーションが重くなる。
+ * 開閉の「＋」「−」は SVG ではなく CSS の線で描き、開くと縦の線を消して「−」にする（回すなどの動きは付けない）。
+ * 質問の数だけ SVG を置くと DOM とハイドレーションが重くなる。
  */
 export function FaqList({ items }: { items: FAQItem[] }) {
   return (
@@ -17,7 +18,7 @@ export function FaqList({ items }: { items: FAQItem[] }) {
             <span className="flex-1 leading-6">{item.question}</span>
             <span
               aria-hidden="true"
-              className="before:bg-range-700 after:bg-range-700 relative mt-0.5 h-5 w-5 shrink-0 transition-transform group-open:rotate-45 before:absolute before:inset-x-1 before:top-1/2 before:h-0.5 before:-translate-y-1/2 after:absolute after:inset-y-1 after:left-1/2 after:w-0.5 after:-translate-x-1/2 motion-reduce:transition-none"
+              className="before:bg-range-700 after:bg-range-700 relative mt-0.5 h-5 w-5 shrink-0 before:absolute before:inset-x-1 before:top-1/2 before:h-0.5 before:-translate-y-1/2 after:absolute after:inset-y-1 after:left-1/2 after:w-0.5 after:-translate-x-1/2 group-open:after:hidden"
             />
           </summary>
           <div className="flex gap-3 pr-8 pb-5 text-sm leading-relaxed text-stone-800 sm:text-[0.9375rem]">

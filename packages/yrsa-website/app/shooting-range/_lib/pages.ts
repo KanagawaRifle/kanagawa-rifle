@@ -38,11 +38,11 @@ export type RangePageKey = keyof typeof rangePages;
 /**
  * 施設トップの目的別の入口（初めての体験・一般練習・大会・アクセス）
  *
- * 利用者ごとに同じ内容を繰り返す節は作らず、各ページへの入口だけを置く。
+ * 利用者ごとに同じ内容を繰り返す節は作らず、各ページへの入口だけを置く。行き先の中身を列挙した説明は添えない。
  */
 export const rangeEntries = [
-  { page: 'beamRifle', label: '初めて体験する', note: '予約不要・料金・体験できる日' },
-  { page: 'guide', label: '一般練習で利用する', note: '開場時間・料金・利用の流れ' },
-  { page: 'competitions', label: '大会に参加する', note: '日程・申込締切・要項・成績' },
-  { page: 'access', label: 'アクセス・駐車場', note: '満車のとき・券売機と受付' },
-] as const satisfies readonly { page: RangePageKey; label: string; note: string }[];
+  { page: 'beamRifle', label: '初めて体験する' },
+  { page: 'guide', label: '一般練習で利用する' },
+  { page: 'competitions', label: '大会に参加する' },
+  { page: 'access', label: 'アクセス・駐車場' },
+] as const satisfies readonly { page: RangePageKey; label: string }[];

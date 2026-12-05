@@ -17,10 +17,12 @@ import { formatMonthDay } from '@/lib/range-days';
 import {
   basisLabels,
   type DayEvent,
+  dayHeadline,
   type DayStatus,
   describeService,
   formatEventTime,
   formatUpdated,
+  joinServiceTexts,
   type ScheduleSnapshot,
   type ServiceKey,
   serviceLabels,
@@ -53,7 +55,7 @@ function ServiceNote({ day, service }: { day: DayStatus; service: ServiceKey }) 
     case 'failed':
       return <>大会・臨時休場がないか、射撃場（{telLink}）へお問い合わせください。</>;
     case 'changed':
-      return <>{reasons ? `${reasons}による変更です（予定表で確認済み）。` : basisLabels.changed}</>;
+      return <>{reasons ? `${reasons}のため` : basisLabels.changed}</>;
     default:
       return status.note ? <>{status.note}。</> : null;
   }
@@ -134,18 +136,18 @@ function EventItem({ item, date, today }: { item: DayEvent; date: DateKey; today
   const deadline = series && kind === 'event' ? deadlineFor(series, event.startDate) : undefined;
   const documents = series ? documentsFor(series, date) : undefined;
   const entryList = documents?.entryList ?? series?.entryList;
+  const time = formatEventTime(event, date);
 
+  // 射撃教室の混雑の注意は、上の一般練習の欄に添えてあるので繰り返さない
   const impact = {
     closure: '射撃場は休場です。',
     opening: '通常の休場日ですが、開場します。',
-    class: '一般利用はできます。17:00〜20:00は混雑が予想されます。',
+    class: '一般利用はできます。',
     offsite: '会場は射撃場の外です。射撃場の利用には影響しません。',
     notice: 'お知らせです。一般練習・ビーム体験には影響しません。',
     event:
       values.general || values.beam
-        ? (['general', 'beam'] as const)
-            .map((service) => `${serviceLabels[service]}：${values[service] ?? '確認中'}`)
-            .join('／')
+        ? joinServiceTexts({ general: values.general ?? '確認中', beam: values.beam ?? '確認中' })
         : '一般練習・ビーム体験に影響があるかは確認中です。',
   }[kind];
 
@@ -153,7 +155,10 @@ function EventItem({ item, date, today }: { item: DayEvent; date: DateKey; today
     <li className="py-3">
       <p className="font-bold text-stone-900">
         {event.title}
-        <span className="ml-2 text-sm font-normal text-stone-700">{formatEventTime(event, date)}</span>
+        {/* 射撃教室は予定表では終日の予定なので「終日」と出さない（時間は一般練習の欄の注意にある） */}
+        {!(kind === 'class' && time === '終日') && (
+          <span className="ml-2 text-sm font-normal text-stone-700">{time}</span>
+        )}
       </p>
       <p className="mt-1 text-sm text-stone-800">
         <span className="font-bold">一般利用への影響：</span>
@@ -214,10 +219,13 @@ export function DayDetails({ day, schedule, today }: { day: DayStatus; schedule:
     <div className="space-y-4">
       <p className="text-sm">
         <span className="font-bold text-stone-900">
-          {day.facility.open ? '開場日' : `休場日（${day.facility.reason}）`}
+          {day.facility.open ? dayHeadline(day) : `休場日（${day.facility.reason}）`}
         </span>
         {day.holiday && <span className="ml-2 text-stone-700">{day.holiday}</span>}
-        <span className="ml-2 text-xs text-stone-600">（{basisLabels[day.facility.basis]}）</span>
+        {/* 「通常どおり」は書かない。大会の日に「開場日（通常どおり）」と読めて、一般利用できると誤解されるため */}
+        {day.facility.basis !== 'regular' && (
+          <span className="ml-2 text-xs text-stone-600">（{basisLabels[day.facility.basis]}）</span>
+        )}
       </p>
       <ServiceList day={day} services={['general', 'beam']} />
       {day.events.length > 0 && (

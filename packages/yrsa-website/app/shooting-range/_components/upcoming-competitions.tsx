@@ -14,9 +14,9 @@ import {
   formatUpdated,
   getDayStatus,
   isNotice,
+  joinServiceTexts,
   monthOf,
   type ScheduleEvent,
-  serviceLabels,
 } from '@/lib/range-schedule';
 import { formatDate, shootingRange } from '@/lib/shooting-range';
 
@@ -103,6 +103,7 @@ export function UpcomingCompetitions() {
                   {event.endDate !== event.startDate && `〜${formatMonthDay(event.endDate)}`}
                 </span>
                 <span className="ml-2">{event.title}</span>
+                {event.startDate <= today && <span className="ml-2 text-sm text-red-700">開催中</span>}
               </h3>
               <dl className="mt-2 grid grid-cols-[6rem_1fr] gap-x-3 gap-y-1.5 text-sm">
                 <dt className="text-range-700 font-bold">申込締切</dt>
@@ -120,15 +121,18 @@ export function UpcomingCompetitions() {
                 <dd>
                   {series.application ? series.application.methods : '大会の案内でご確認ください'}
                   {series.application?.form && (
-                    <a
-                      href={series.application.form}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={clsx(compactLink, 'flex')}
-                    >
-                      申込フォームを開く
-                      <span className="sr-only">（新しいタブで開きます）</span>
-                    </a>
+                    // 申込方法の文（「…・FAX」）に続けて読めないよう、リンクは次の行に置く
+                    <span className="block">
+                      <a
+                        href={series.application.form}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={compactLink}
+                      >
+                        申込フォームを開く
+                        <span className="sr-only">（新しいタブで開きます）</span>
+                      </a>
+                    </span>
                   )}
                 </dd>
                 <dt className="text-range-700 font-bold">資料</dt>
@@ -190,14 +194,12 @@ export function UpcomingCompetitions() {
                       {eventDays(event).map((date) => {
                         const day = getDayStatus(date, schedule);
                         return (
-                          <li key={date}>
+                          <li key={date} className="[word-break:auto-phrase]">
                             <span className="font-bold tabular-nums">{formatMonthDay(date)}</span>{' '}
-                            {(['general', 'beam'] as const)
-                              .map(
-                                (service) =>
-                                  `${serviceLabels[service]}：${describeService(service, day[service], day.facility)}`,
-                              )
-                              .join('／')}
+                            {joinServiceTexts({
+                              general: describeService('general', day.general, day.facility),
+                              beam: describeService('beam', day.beam, day.facility),
+                            })}
                           </li>
                         );
                       })}

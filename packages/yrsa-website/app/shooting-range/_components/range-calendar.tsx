@@ -12,6 +12,7 @@ import {
   describeService,
   formatUpdated,
   getDayStatus,
+  joinServiceTexts,
   type MonthKey,
   monthOf,
   type ServiceKey,
@@ -27,6 +28,17 @@ import { useJapanNow } from '../_lib/use-japan-now';
 const weekdays = ['日', '月', '火', '水', '木', '金', '土'] as const;
 /** 前後に動ける月の数 */
 const MONTH_RANGE = 12;
+
+/** 予定表の凡例（マスの文字と意味）。dayShortLabel（lib/range-schedule.ts）が出す語に合わせる */
+const legendCommon = [
+  ['制限あり', '時間などに制限があります'],
+  ['利用不可', '大会などで終日使えません'],
+  ['確認中', '大会などがあり、射撃場に確認中です'],
+  ['休場', '休場日'],
+  ['未確認', '予定表を読み込めていません'],
+] as const;
+const legend = [['開場', '一般練習・ビーム体験とも通常どおり'], ...legendCommon] as const;
+const legendFocused = [['利用可', '通常どおり'], ...legendCommon] as const;
 
 const buttonBase =
   'inline-flex min-h-11 items-center rounded-sm border px-3 text-sm font-bold focus-visible:ring-2 focus-visible:ring-range-600 focus-visible:ring-offset-2 focus-visible:outline-none';
@@ -68,6 +80,12 @@ function dayDetails(day: DayStatus): string {
 interface RangeCalendarProps {
   /** マスに出す項目。体験のページではビーム体験だけの状況を出す */
   focus?: ServiceKey;
+  /**
+   * 表の下に、その月の大会・臨時休場などの一覧を出すか
+   *
+   * 施設トップでは、上の「お知らせ」と同じ予定が並ぶので出さない。
+   */
+  showList?: boolean;
 }
 
 /**
@@ -76,7 +94,7 @@ interface RangeCalendarProps {
  * 施設トップの「本日」の欄と同じ予定・同じ判定（lib/range-schedule.ts）を使う。
  * 日付のボタンは矢印キーで移動でき（Tab で入るのは選んだ日付だけ）、Enter で詳しい案内を開き、閉じるとその日付に戻る。
  */
-export function RangeCalendar({ focus }: RangeCalendarProps) {
+export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
   const now = useJapanNow();
   const today = now?.date;
   // 表示する月と、Tab で入る日付。利用者が動かすまでは今日（日付が分かるまでは null）
@@ -247,56 +265,66 @@ export function RangeCalendar({ focus }: RangeCalendarProps) {
             </tbody>
           </table>
 
-          <p className="mt-2 text-xs leading-relaxed text-stone-700">
-            {focus
-              ? `マスの文字は${serviceLabels[focus]}の状況です。`
-              : 'マスの文字は一般練習とビーム体験を合わせた状況です。'}
-            「開場」「利用可」は通常どおり、「制限あり」は時間などに制限あり、「確認中」は大会などで利用できる時間を確認中、「未確認」は予定表を読み込めていない日です。
-          </p>
+          {/* 凡例。マスの文字の意味を、語ごとに短く書く */}
+          <div className="mt-2 text-xs leading-relaxed text-stone-700">
+            <p>{focus ? `マスは${serviceLabels[focus]}の状況です。` : 'マスは一般練習とビーム体験の状況です。'}</p>
+            <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5">
+              {(focus ? legendFocused : legend).map(([term, meaning]) => (
+                <div key={term} className="flex gap-1">
+                  <dt className="font-bold text-stone-900">{term}</dt>
+                  <dd>{meaning}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
 
-          <section aria-labelledby={`${inputId}-list`} className="mt-5">
-            <h3 id={`${inputId}-list`} className="text-base font-bold text-stone-900">
-              {formatMonth(month)}の大会・臨時の変更
-            </h3>
-            {schedule.state === 'ready' ? (
-              listed.length > 0 ? (
-                <ul className="mt-2 divide-y divide-stone-200 border-y border-stone-300">
-                  {listed.map((day) => (
-                    <li key={day.date}>
-                      <button
-                        type="button"
-                        onClick={() => dialog.open(day.date)}
-                        className="hover:bg-range-50 focus-visible:ring-range-600 block w-full py-2.5 text-left focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
-                      >
-                        <span className="text-range-800 block text-sm font-bold underline-offset-2">
-                          {formatMonthDay(day.date)}
-                          <span className="ml-2 text-stone-900">
-                            {!day.facility.open
-                              ? `休場（${day.facility.reason}）`
-                              : notableEvents(day)
-                                  .map(({ event }) => event.title)
-                                  .join('・') || day.general.reasons.join('・')}
+          {showList && (
+            <section aria-labelledby={`${inputId}-list`} className="mt-5">
+              <h3 id={`${inputId}-list`} className="text-base font-bold text-stone-900">
+                {formatMonth(month)}の予定
+              </h3>
+              {schedule.state === 'ready' ? (
+                listed.length > 0 ? (
+                  <ul className="mt-2 divide-y divide-stone-200 border-y border-stone-300">
+                    {listed.map((day) => (
+                      <li key={day.date}>
+                        <button
+                          type="button"
+                          onClick={() => dialog.open(day.date)}
+                          className="hover:bg-range-50 focus-visible:ring-range-600 block w-full py-2.5 text-left focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+                        >
+                          <span className="text-range-800 block text-sm font-bold underline-offset-2">
+                            {formatMonthDay(day.date)}
+                            <span className="ml-2 text-stone-900">
+                              {!day.facility.open
+                                ? `休場（${day.facility.reason}）`
+                                : notableEvents(day)
+                                    .map(({ event }) => event.title)
+                                    .join('・') || day.general.reasons.join('・')}
+                            </span>
                           </span>
-                        </span>
-                        {day.facility.open && (
-                          <span className="mt-0.5 block text-xs text-stone-700">
-                            一般練習：{describeService('general', day.general, day.facility)}／ビーム体験：
-                            {describeService('beam', day.beam, day.facility)}
-                          </span>
-                        )}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                          {day.facility.open && (
+                            <span className="mt-0.5 block text-xs text-stone-700">
+                              {joinServiceTexts({
+                                general: describeService('general', day.general, day.facility),
+                                beam: describeService('beam', day.beam, day.facility),
+                              })}
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-sm text-stone-700">大会や臨時の休場・開場の予定はありません。</p>
+                )
               ) : (
-                <p className="mt-2 text-sm text-stone-700">大会・臨時の変更はありません（通常の休場日を除く）。</p>
-              )
-            ) : (
-              <p className="mt-2 text-sm text-stone-700">
-                {schedule.state === 'error' ? '予定表を読み込めませんでした。' : '予定表を読み込んでいます。'}
-              </p>
-            )}
-          </section>
+                <p className="mt-2 text-sm text-stone-700">
+                  {schedule.state === 'error' ? '予定表を読み込めませんでした。' : '予定表を読み込んでいます。'}
+                </p>
+              )}
+            </section>
+          )}
 
           <form
             className="mt-5 flex flex-wrap items-end gap-2"

@@ -648,10 +648,30 @@ export function dayShortLabel(day: DayStatus, focus?: ServiceKey): string {
   return toneLabels.limited;
 }
 
-/** 根拠の短い説明（「通常の予定」「予定表で確認済み」など） */
+/**
+ * その日の見出しの一語（「本日の利用案内」の日付の横・日付の詳しい案内の冒頭）
+ *
+ * 大会などで一般練習・ビーム体験とも終日使えない日は、開場していても月の表のマスと同じ「利用不可」とする
+ * （「開場日」だけを読んで来場しないように）。
+ */
+export function dayHeadline(day: DayStatus): '休場日' | '利用不可' | '開場日' {
+  if (!day.facility.open) return '休場日';
+  const closed = (['general', 'beam'] as const).every(
+    (key) => serviceTone(key, day[key], day.facility) === 'unavailable',
+  );
+  return closed ? '利用不可' : '開場日';
+}
+
+/** 一般練習・ビーム体験の文を一文にまとめる。同じなら「一般練習・ビーム体験とも終日利用不可」 */
+export function joinServiceTexts(texts: Record<ServiceKey, string>): string {
+  if (texts.general === texts.beam) return `${serviceLabels.general}・${serviceLabels.beam}とも${texts.general}`;
+  return `${serviceLabels.general}は${texts.general}、${serviceLabels.beam}は${texts.beam}`;
+}
+
+/** 根拠の短い説明（「通常どおり」「通常と異なる予定あり」など） */
 export const basisLabels: Record<Basis, string> = {
-  regular: '通常の予定',
-  changed: '予定表で確認済みの変更',
+  regular: '通常どおり',
+  changed: '通常と異なる予定あり',
   pending: '利用できる時間を確認中',
   failed: '予定表を読み込めませんでした',
   loading: '予定表を読み込んでいます',

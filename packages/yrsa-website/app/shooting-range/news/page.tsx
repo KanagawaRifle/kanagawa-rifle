@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import {
+  openingHours,
   parkLinks,
   parkSiteLabel,
   shootingRange,
@@ -41,18 +42,23 @@ export default function ShootingRangeNewsPage() {
       <RangeHeader current="news" eyebrow={shootingRange.name} />
 
       <div className="container mx-auto max-w-4xl space-y-14 px-4 pt-6 pb-12 sm:space-y-16 sm:pt-8">
+        {/*
+          冒頭の文。お知らせは予定表を読んでから描くので、最初から出ているこの文を最も大きな文字の塊にしておく
+          （無いと、予定表の後に現れるお知らせの文が LCP になり、読み込みを待つことになる）
+        */}
+        <p className="leading-loose text-stone-800 sm:text-[1.0625rem]">
+          ここに載っていない日は、通常どおり開場しています（{openingHours.closedDay}は休場。
+          {openingHours.closedDayNote}）。
+        </p>
         <RangeSection id="notices" title="現在のお知らせ">
-          <p className="mb-3 text-sm leading-relaxed text-stone-700">
-            臨時休場・臨時開場、大会の日の一般練習・ビーム体験への影響と、射撃場からのお知らせです。今日から2か月先までを載せ、期間の終わったお知らせは表示しません。
-          </p>
           <RangeNotices reserveClass="min-h-[36rem]" />
           <ul className={noteList}>
             <li>
               日ごとの一般練習・ビーム体験の可否は、
               <Link href={`${rangePages.overview.href}#days`} className={inlineLink}>
-                日ごとの利用案内
+                利用カレンダー
               </Link>
-              で日付を選ぶと確かめられます。
+              でご確認ください。
             </li>
             <li>
               荒天などの臨時休場は、

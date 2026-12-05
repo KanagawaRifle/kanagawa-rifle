@@ -57,8 +57,10 @@ describe('RangeNotices', () => {
     expect(items[0]).toHaveTextContent('掲載 2026年11月19日・更新 2026年11月20日');
     expect(items[0]!.querySelector('script')).toBeNull();
     expect(items[1]).toHaveTextContent('休場12月16日（水）');
-    expect(items[2]).toHaveTextContent('利用への影響12月26日（土）');
-    expect(items[2]).toHaveTextContent('一般練習：終日利用不可／ビーム体験：終日利用不可');
+    expect(items[2]).toHaveTextContent('利用制限12月26日（土）');
+    expect(items[2]).toHaveTextContent('一般練習・ビーム体験とも終日利用不可');
+    // 大会の予定を書き換えた日は、来場する人には意味がないので出さない
+    expect(items[2]).not.toHaveTextContent('更新');
     expect(screen.queryByText('終わった告知')).toBeNull();
   });
 

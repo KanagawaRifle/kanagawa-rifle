@@ -101,7 +101,7 @@ const arrivalSteps: Step[] = [
       <>
         公園の{facility.parking.overflowFee}駐車場です。料金と入庫できる時間は
         <ParkLink href={parkLinks.access}>公園の交通アクセス</ParkLink>
-        、台風被害による変則的な運営や工事の予定は
+        、臨時の運用は
         <ParkLink href={parkLinks.news}>公園のお知らせ</ParkLink>
         でご確認ください。公園の中から射撃場へは、{accessSummary.inPark}。
       </>
@@ -172,9 +172,6 @@ export default function ShootingRangeAccessPage() {
         </RangeSection>
 
         <RangeSection id="in-park" title="駐車場から受付まで">
-          <p className="mb-4 text-sm leading-relaxed text-stone-800">
-            射撃場（エアライフル場）は、公園のアーチェリー場を抜けた先にあります。来場から受付までの順にご案内します。
-          </p>
           <RouteSteps label="駐車場から受付までの順路" steps={arrivalSteps} />
           <p className="mt-4 text-sm text-stone-700">
             ※利用券の購入から受付までの手順は、
@@ -261,9 +258,7 @@ function RouteSteps({ label, steps }: { label: string; steps: Step[] }) {
               )}
             />
             <div>
-              <p className={cn('leading-snug font-bold text-stone-900', isLast && 'text-range-800 text-lg')}>
-                {step.title}
-              </p>
+              <p className={cn('leading-snug font-bold text-stone-900', isLast && 'text-range-800')}>{step.title}</p>
               {step.description && <p className="mt-0.5 text-sm text-stone-700">{step.description}</p>}
               {step.photo && <PhotoSlot photo={step.photo} className="mt-2" />}
               {step.duration && (

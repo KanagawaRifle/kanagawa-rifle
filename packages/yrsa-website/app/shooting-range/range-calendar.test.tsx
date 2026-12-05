@@ -97,16 +97,35 @@ describe('RangeCalendar', () => {
     });
     setJapanTime('2026-12-05T10:00');
     await renderCalendar();
-    const list = screen.getByRole('region', { name: '2026年12月の大会・臨時の変更' });
+    const list = screen.getByRole('region', { name: '2026年12月の予定' });
     const items = within(list)
       .getAllByRole('listitem')
       .map((item) => item.textContent);
     expect(items).toEqual([
-      '12月5日（土）冬季ランクリスト競技会一般練習：確認中／ビーム体験：確認中',
-      '12月6日（日）冬季ランクリスト競技会一般練習：確認中／ビーム体験：確認中',
+      '12月5日（土）冬季ランクリスト競技会一般練習・ビーム体験とも確認中',
+      '12月6日（日）冬季ランクリスト競技会一般練習・ビーム体験とも確認中',
       '12月16日（水）休場（臨時休場）',
-      '12月26日（土）月例会一般練習：13:00から利用可／ビーム体験：終日利用不可',
+      '12月26日（土）月例会一般練習は13:00から利用可、ビーム体験は終日利用不可',
     ]);
+  });
+
+  it('tells the class evening once, without calling the class an all-day event', async () => {
+    mockCalendar({ main: [allDayItem('射撃教室', '2026-12-08')] });
+    setJapanTime('2026-12-05T10:00');
+    await renderCalendar();
+    fireEvent.click(cellButton(/^12月8日（火）/));
+    const dialog = await screen.findByRole('dialog', { name: '12月8日（火）の利用案内' });
+    expect(within(dialog).getByText('射撃教室').closest('p')).toHaveTextContent(/^射撃教室$/);
+    expect(dialog).toHaveTextContent('一般利用への影響：一般利用はできます。');
+    expect(within(dialog).getAllByText(/混み合うことがあります/)).toHaveLength(1);
+  });
+
+  it('leaves the list of the month out on the overview, where the notices list the same days', async () => {
+    mockCalendar({ annual: [rankList] });
+    setJapanTime('2026-12-05T10:00');
+    const { container } = render(<RangeCalendar showList={false} />);
+    await waitFor(() => expect(container).toHaveTextContent('予定表の更新'));
+    expect(screen.queryByRole('region', { name: '2026年12月の予定' })).toBeNull();
   });
 
   it('looks up a date typed into the date field', async () => {
@@ -165,7 +184,7 @@ describe('one change on the calendar', () => {
       const panel = screen.getByRole('region', { name: '本日の利用案内' });
       await waitFor(() => expect(panel).toHaveTextContent('予定表の更新'));
       const fromWeek = await dialogText(within(panel).getByRole('button', { name: /12月26日（土）/ }));
-      const days = screen.getByRole('region', { name: '日ごとの利用案内' });
+      const days = screen.getByRole('region', { name: '利用カレンダー' });
       await waitFor(() => expect(days).toHaveTextContent('予定表の更新'));
       const fromMonth = await dialogText(cellButton(/^12月26日（土）/, days));
       for (const text of [fromWeek, fromMonth]) expect(text).toContain(`ビーム体験${beamText}`);

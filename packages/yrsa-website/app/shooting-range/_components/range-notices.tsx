@@ -21,8 +21,8 @@ const NOTICE_DAYS = 62;
 /** 種類の札。色だけに頼らず、文字で種類を示す */
 const categoryClass: Record<NoticeCategory, string> = {
   休場: 'border-red-700 text-red-700',
-  開場: 'border-range-700 text-range-800',
-  利用への影響: 'border-amber-800 text-amber-800',
+  臨時開場: 'border-range-700 text-range-800',
+  利用制限: 'border-amber-800 text-amber-800',
   お知らせ: 'border-stone-500 text-stone-800',
 };
 
@@ -54,7 +54,7 @@ interface RangeNoticesProps {
 }
 
 /**
- * 射撃場のお知らせの一覧（臨時休場・臨時開場・大会による一般利用への影響・担当者のお知らせ）
+ * 射撃場のお知らせの一覧（臨時休場・臨時開場・大会による利用制限・担当者のお知らせ）
  *
  * 予定表から作るので、担当者が予定表を書き換えれば配布なしで変わる（lib/range-notices.ts）。
  * 期間の終わったお知らせは出さない。

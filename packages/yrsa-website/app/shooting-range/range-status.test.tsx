@@ -93,6 +93,24 @@ describe('RangeStatusPanel', () => {
     expect(panel).not.toHaveTextContent('利用できます');
   });
 
+  it('heads a day closed to the public all day by a competition 利用不可, not 開場日', async () => {
+    mockCalendar({
+      annual: [allDayItem('月例会', '2026-12-26', '2026-12-26', '一般練習：終日不可<br>ビーム体験：終日不可')],
+    });
+    setJapanTime('2026-12-26T10:00');
+    const panel = await renderPanel();
+    expect(panel).toHaveTextContent('12月26日（土）利用不可');
+    expect(panel).not.toHaveTextContent('開場日');
+    expect(panel).toHaveTextContent('月例会のため');
+
+    // 日付の詳しい案内も同じ見出しにし、「通常どおり」とは書かない
+    fireEvent.click(within(panel).getByRole('button', { name: /^12月26日（土）/ }));
+    const dialog = await screen.findByRole('dialog', { name: '12月26日（土）の利用案内' });
+    expect(dialog).toHaveTextContent('利用不可');
+    expect(dialog).not.toHaveTextContent('通常どおり');
+    expect(dialog).toHaveTextContent('一般利用への影響：一般練習・ビーム体験とも終日不可');
+  });
+
   it('suspends the beam rifle in the morning only, as written on the calendar', async () => {
     mockCalendar({
       main: [allDayItem('講習会', '2026-12-12', '2026-12-12', 'ビーム体験：午前のみ休止<br>一般練習：通常どおり')],
@@ -100,7 +118,7 @@ describe('RangeStatusPanel', () => {
     setJapanTime('2026-12-12T10:00');
     const panel = await renderPanel();
     expect(todayText(panel, 'ビーム体験')).toContain('本日は12:00から受付（15:00まで）');
-    expect(panel).toHaveTextContent('講習会による変更（予定表で確認済み）');
+    expect(panel).toHaveTextContent('講習会のため');
     expect(todayText(panel, '一般練習')).toContain('利用できます（21:00まで・最終受付 20:00）');
   });
 

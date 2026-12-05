@@ -70,6 +70,34 @@ html {
   }
 }
 
+/*
+ * 「電話・経路」のボタン列は、ページの先頭では画面の下に隠し、スクロールに合わせて下から出す。
+ * 高さ 640px の画面でも、施設トップの「本日の利用案内」（別の日を調べる・1週間の帯）を覆わない。
+ * スクロールに連動するアニメーションに対応しないブラウザでは、これまでどおり最初から出す。
+ * 動きを減らす設定では、滑らせずに切り替える。
+ */
+@supports (animation-timeline: scroll()) {
+  @media (width < 40rem) {
+    [data-range-action-bar] {
+      animation: range-action-bar-in linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 10rem;
+    }
+  }
+
+  @media (width < 40rem) and (prefers-reduced-motion: reduce) {
+    [data-range-action-bar] {
+      animation-timing-function: steps(1, jump-end);
+    }
+  }
+}
+
+@keyframes range-action-bar-in {
+  from {
+    translate: 0 100%;
+  }
+}
+
 body {
   font-family: Arial, Helvetica, sans-serif;
   color: var(--foreground);

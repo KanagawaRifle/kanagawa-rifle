@@ -43,9 +43,9 @@ describe('UpcomingCompetitions', () => {
     setJapanTime('2026-12-05T10:00');
     render(<UpcomingCompetitions />);
     await waitFor(() => expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(4));
-    // 終わった大会と教室は載せず、日付の順に並べる
+    // 終わった大会と教室は載せず、日付の順に並べる。始まっている大会には「開催中」と添える
     expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
-      '12月5日（土）〜12月6日（日）冬季ランクリスト競技会',
+      '12月5日（土）〜12月6日（日）冬季ランクリスト競技会開催中',
       '12月26日（土）月例会',
       '1月9日（土）〜1月10日（日）冬季ランクリスト競技会',
       '3月6日（土）三県大口径長瀞大会',
@@ -58,7 +58,7 @@ describe('UpcomingCompetitions', () => {
       'https://forms.gle/PMy9ES3DSEY1Yuso6',
     );
     expect(within(monthly).getByRole('link', { name: /参加者名簿/ })).toBeVisible();
-    expect(monthly).toHaveTextContent('12月26日（土） 一般練習：13:00から利用可／ビーム体験：終日利用不可');
+    expect(monthly).toHaveTextContent('12月26日（土） 一般練習は13:00から利用可、ビーム体験は終日利用不可');
 
     const january = competition(/1月9日（土）〜1月10日（日）/);
     expect(january).toHaveTextContent('12月26日（土）まで（期日の2週間前までに必着）');
@@ -67,7 +67,7 @@ describe('UpcomingCompetitions', () => {
     expect(january).toHaveTextContent('射座割：公開予定');
     expect(january).toHaveTextContent('成績：公開予定');
     expect(within(january).getByRole('link', { name: /受付名簿/ })).toBeVisible();
-    expect(january).toHaveTextContent('1月9日（土） 一般練習：確認中／ビーム体験：確認中');
+    expect(january).toHaveTextContent('1月9日（土） 一般練習・ビーム体験とも確認中');
 
     expect(competition(/12月5日（土）〜12月6日（日）/)).toHaveTextContent('締切済み');
     const elsewhere = competition(/長瀞/);

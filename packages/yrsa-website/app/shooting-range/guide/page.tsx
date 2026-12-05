@@ -91,7 +91,7 @@ const faqGroups: { title: string; items: FAQItem[] }[] = [
       },
       {
         question: '天候などで休場することはありますか？',
-        answer: `${visitInfo.closure}。臨時休場や大会による利用の制限は、射撃場のお知らせのページにまとめています。`,
+        answer: `${visitInfo.closure}。臨時休場や大会による利用の制限は、射撃場のお知らせのページに載せます。`,
       },
     ],
   },
@@ -121,7 +121,7 @@ const faqGroups: { title: string; items: FAQItem[] }[] = [
     items: [
       {
         question: '予約は必要ですか？',
-        answer: `${visitInfo.reservation}。ただし、大会等で利用できない日がありますので、来場前にスケジュールをご確認ください。`,
+        answer: `${visitInfo.reservation}。ただし、大会などで利用できない日があるので、来場前に利用カレンダーをご確認ください。`,
       },
       {
         question: '団体で利用できますか？',
@@ -212,7 +212,7 @@ const toc = [
   { id: 'fees', label: '利用料金' },
   { id: 'before-visit', label: 'ご来場の前に' },
   { id: 'flow', label: 'ご利用の流れ' },
-  { id: 'schedule', label: 'スケジュール' },
+  { id: 'schedule', label: '利用カレンダー' },
   { id: 'faq', label: 'よくある質問' },
 ];
 
@@ -229,9 +229,9 @@ const beforeVisit: InfoItem[] = [
     answer: '不要',
     children: (
       <>
-        大会等で利用できない日があります。
+        大会などで利用できない日があります。
         <a href="#schedule" className={inlineLink}>
-          スケジュール
+          利用カレンダー
         </a>
         をご確認ください。
       </>
@@ -242,7 +242,7 @@ const beforeVisit: InfoItem[] = [
     answer: '現金のみ',
     children: `券売機で利用券をお求めください。${visitInfo.ticket}。`,
   },
-  { label: 'お子さま', answer: openingHours.beamRifle.eligibility, children: `${visitInfo.children}。` },
+  { label: 'お子さまの体験', answer: openingHours.beamRifle.eligibility, children: `${visitInfo.children}。` },
   { label: '見学', answer: 'できます' },
   { label: '服装・靴', answer: '指定はありません', children: '外履きのままお入りいただけます。' },
   { label: '飲食', answer: '場内で飲食できます' },
@@ -262,11 +262,11 @@ const beforeVisit: InfoItem[] = [
           {parkSiteLabel}
           <span className="sr-only">（新しいタブで開きます）</span>
         </a>
-        と当ホームページの
+        と、このサイトの
         <Link href={rangePages.news.href} className={inlineLink}>
           お知らせ
         </Link>
-        でお知らせします。
+        に載せます。
       </>
     ),
   },
@@ -358,10 +358,7 @@ export default function ShootingRangeGuidePage() {
           </p>
         </RangeSection>
 
-        <RangeSection id="schedule" title="スケジュール">
-          <p className="mb-3 text-sm leading-relaxed text-stone-700">
-            休場日と、大会の日の一般練習・ビーム体験の可否です。日付を選ぶと、その日の予定と大会の案内を表示します。
-          </p>
+        <RangeSection id="schedule" title="利用カレンダー">
           <RangeCalendar />
         </RangeSection>
 
