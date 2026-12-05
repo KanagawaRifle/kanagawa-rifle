@@ -7,6 +7,8 @@ import {
   facility,
   parkLinks,
   parkingSummary,
+  type RangePhoto,
+  rangePhotos,
   shootingRange,
   shootingRangeAddress,
   shootingRangeDirectionsUrl,
@@ -20,6 +22,7 @@ import { cn } from '@/lib/utils';
 
 import { FactRow, FactTable } from '../_components/fact-table';
 import { JsonLd } from '../_components/json-ld';
+import { PhotoSlot } from '../_components/photo-slot';
 import { RangeHeader } from '../_components/range-header';
 import { RangeSection } from '../_components/range-section';
 import { createRangeMetadata } from '../_lib/metadata';
@@ -60,6 +63,8 @@ interface Step {
   description?: React.ReactNode;
   /** 次の地点までの所要時間 */
   duration?: string;
+  /** その地点の写真（まだなければ「写真を準備しています」の枠） */
+  photo?: RangePhoto;
 }
 
 const carRoute: Step[] = [
@@ -88,6 +93,7 @@ const arrivalSteps: Step[] = [
   {
     title: `1. ${facility.parking.name}`,
     description: `${parkingSummary}・無料です。台数が少ないので、満車のことがあります。`,
+    photo: rangePhotos.parking,
   },
   {
     title: `2. 満車のときは ${facility.parking.overflowName}（${facility.parking.overflowFee}）`,
@@ -100,9 +106,10 @@ const arrivalSteps: Step[] = [
         でご確認ください。公園の中から射撃場へは、{accessSummary.inPark}。
       </>
     ),
+    photo: rangePhotos.overflowJunction,
   },
-  { title: '3. 券売機で利用券を買う', description: `${ticketFlow.buy}。` },
-  { title: `4. 射撃場の受付`, description: `${ticketFlow.reception}。` },
+  { title: '3. 券売機で利用券を買う', description: `${ticketFlow.buy}。`, photo: rangePhotos.ticketMachine },
+  { title: `4. 射撃場の受付`, description: `${ticketFlow.reception}。`, photo: rangePhotos.reception },
 ];
 
 const transitRoute: Step[] = [
@@ -258,6 +265,7 @@ function RouteSteps({ label, steps }: { label: string; steps: Step[] }) {
                 {step.title}
               </p>
               {step.description && <p className="mt-0.5 text-sm text-stone-700">{step.description}</p>}
+              {step.photo && <PhotoSlot photo={step.photo} className="mt-2" />}
               {step.duration && (
                 <p className="bg-range-50 text-range-800 mt-2 inline-block rounded-sm px-2 py-0.5 text-sm font-bold tabular-nums">
                   {step.duration}

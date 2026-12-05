@@ -249,6 +249,37 @@ export const scheduleRules = {
   otherVenues: ['長瀞', '伊勢原', '千葉県射撃場'],
 } as const;
 
+/** 現地の写真。src が無いものは「写真を準備しています」の枠を出す */
+export interface RangePhoto {
+  /** 写真の下に出す説明（場所の名前） */
+  caption: string;
+  /** 写真の代替テキスト。src を入れるときに必ず書く */
+  alt?: string;
+  /** public からのパス（例: /images/shooting-range/ticket-machine.jpg）。AVIF・WebP があれば avif・webp も入れる */
+  src?: string;
+  avif?: string;
+  webp?: string;
+  width?: number;
+  height?: number;
+}
+
+/**
+ * 掲載したい現地の写真（2026-12-05 時点では未撮影。実在の場所や設備を生成画像で代用しない）
+ *
+ * 撮影したら public/images/shooting-range/ に置き、src・alt・width・height を書く。人が写る写真は掲載の同意を取る。
+ */
+export const rangePhotos: Record<
+  'parking' | 'overflowJunction' | 'ticketMachine' | 'reception' | 'beamExperience' | 'beamScreen',
+  RangePhoto
+> = {
+  parking: { caption: '射撃場専用駐車場の入口' },
+  overflowJunction: { caption: '第2駐車場から射撃場への分かれ道' },
+  ticketMachine: { caption: 'アーチェリー場の手前の事務所にある券売機' },
+  reception: { caption: '射撃場（エアライフル場）の受付' },
+  beamExperience: { caption: 'ビームライフル体験の様子' },
+  beamScreen: { caption: '当たった位置と得点が出る画面' },
+};
+
 /** ビームライフル体験でできること（協会に確認、2026-12-05） */
 export const beamRifleExperience = {
   seated: '初めての方やお子さまは、座って銃を台に載せて撃てます',

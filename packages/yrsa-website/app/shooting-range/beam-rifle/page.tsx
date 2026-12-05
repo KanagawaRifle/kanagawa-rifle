@@ -14,6 +14,7 @@ import {
   formatTime,
   formatYen,
   openingHours,
+  rangePhotos,
   shootingRange,
   shootingRangePlaceId,
   shootingRangePlaceSchema,
@@ -28,6 +29,7 @@ import { BeamRifleTotalTable } from '../_components/fee-tables';
 import { InfoList, type InfoItem } from '../_components/info-list';
 import { JsonLd } from '../_components/json-ld';
 import { PageToc } from '../_components/page-toc';
+import { PhotoSlot } from '../_components/photo-slot';
 import { RangeCalendar } from '../_components/range-calendar';
 import { RangeHeader } from '../_components/range-header';
 import { RangeSection } from '../_components/range-section';
@@ -240,6 +242,10 @@ export default function BeamRiflePage() {
 
         <RangeSection id="what" title="体験の内容">
           <p className="leading-loose text-stone-900">{experienceText}</p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <PhotoSlot photo={rangePhotos.beamExperience} />
+            <PhotoSlot photo={rangePhotos.beamScreen} />
+          </div>
         </RangeSection>
 
         <RangeSection id="steps" title="当日の流れ">

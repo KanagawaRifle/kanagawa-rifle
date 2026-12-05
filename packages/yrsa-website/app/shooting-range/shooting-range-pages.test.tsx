@@ -21,6 +21,7 @@ import {
   openingHours,
   parkLinks,
   parkManagement,
+  rangePhotos,
   shootingRange,
   shootingRangeDirectionsUrl,
   toInternationalPhone,
@@ -640,6 +641,22 @@ describe('shooting range access page', () => {
     );
     const sections = [...document.querySelectorAll('section[id]')].map((section) => section.id);
     expect(sections.indexOf('in-park')).toBeLessThan(sections.indexOf('by-car'));
+  });
+
+  it('keeps a labelled place for a photo at each point, without standing in a generated image', () => {
+    const { container } = render(<AccessPage />);
+    const arrival = screen.getByRole('region', { name: '駐車場から受付まで' });
+    const captions = within(arrival)
+      .getAllByRole('figure')
+      .map((figure) => figure.querySelector('figcaption')?.textContent);
+    expect(captions).toEqual([
+      rangePhotos.parking.caption,
+      rangePhotos.overflowJunction.caption,
+      rangePhotos.ticketMachine.caption,
+      rangePhotos.reception.caption,
+    ]);
+    expect(container.querySelectorAll('[data-photo-placeholder]')).toHaveLength(4);
+    expect(within(arrival).getAllByText('写真を準備しています')).toHaveLength(4);
   });
 
   it('states only confirmed barrier-free facts and says whom to ask about the rest', () => {
