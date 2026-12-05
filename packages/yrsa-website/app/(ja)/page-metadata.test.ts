@@ -111,8 +111,9 @@ describe('page titles', () => {
 
 describe('language versions', () => {
   it('link each range page to its Japanese and English versions, with Japanese as the default', async () => {
+    // ページ切り替えの6ページとお問い合わせの、日本語と英語
     const pages = (await collectPages()).filter(({ route }) => route.includes('/shooting-range'));
-    expect(pages).toHaveLength(12);
+    expect(pages).toHaveLength(14);
     for (const { route, metadata } of pages) {
       const japanese = route.replace(/^\/en/, '');
       expect(metadata.alternates?.languages, route).toEqual({
@@ -126,7 +127,7 @@ describe('language versions', () => {
 
   it('lists both language versions in the sitemap with their alternates', () => {
     const entries = sitemap().filter(({ url }) => url.includes('/shooting-range'));
-    expect(entries).toHaveLength(12);
+    expect(entries).toHaveLength(14);
     for (const { url, alternates } of entries) {
       const japanese = url.replace(`${siteConfig.baseUrl}/en`, siteConfig.baseUrl);
       expect(alternates?.languages, url).toMatchObject({ ja: japanese, 'x-default': japanese });

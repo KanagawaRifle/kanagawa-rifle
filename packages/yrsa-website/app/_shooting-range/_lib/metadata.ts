@@ -7,12 +7,12 @@ import { rangePlaceSchema } from '@/lib/range-info';
 import { getOpengraphImageUrl } from '@/lib/server';
 import { shootingRangeWebPageSchema } from '@/lib/shooting-range';
 
-import { rangeLanguageAlternates, rangePagePath, type RangePageKey } from './pages';
+import { type RangeAnyPageKey, rangeLanguageAlternates, rangePagePath } from './pages';
 
 interface RangeMetadataOptions {
   locale: Locale;
   /** ページ（canonical・og:url・ほかの言語のページの URL に使う） */
-  page: RangePageKey;
+  page: RangeAnyPageKey;
   title: string;
   description: string;
   keywords?: string[];
@@ -89,21 +89,27 @@ export function rangePageJsonLd({
   page,
   name,
   description,
+  type = 'WebPage',
 }: {
   locale: Locale;
-  page: RangePageKey;
+  page: RangeAnyPageKey;
   name: string;
   description: string;
+  /** ページの種類（schema.org の WebPage かその下位の型。お問い合わせは ContactPage） */
+  type?: 'WebPage' | 'ContactPage';
 }) {
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      shootingRangeWebPageSchema({
-        path: localizePath(locale, rangePagePath(page)),
-        name,
-        description,
-        inLanguage: locale,
-      }),
+      {
+        ...shootingRangeWebPageSchema({
+          path: localizePath(locale, rangePagePath(page)),
+          name,
+          description,
+          inLanguage: locale,
+        }),
+        '@type': type,
+      },
       rangePlaceSchema(locale),
     ],
   };

@@ -583,3 +583,11 @@ body {
     animation: none;
   }
 }
+
+/*
+ * reCAPTCHA v3 のバッジ（画面の右下に出る）を隠す。狭い画面では射撃場の「電話・経路」のボタン列と重なるため。
+ * 隠すときに Google が求める文言は、お問い合わせフォームの送信ボタンの上に書いている（contact-form.tsx）。
+ */
+.grecaptcha-badge {
+  visibility: hidden;
+}

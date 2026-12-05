@@ -265,9 +265,9 @@ describe('shooting range layout', () => {
   });
 
   it('gives search engines the date the range information last changed', () => {
-    // 6ページの日本語と英語
+    // ページ切り替えの6ページとお問い合わせの、日本語と英語
     const rangeEntries = sitemap().filter((entry) => entry.url.includes('/shooting-range'));
-    expect(rangeEntries).toHaveLength(12);
+    expect(rangeEntries).toHaveLength(14);
     for (const entry of rangeEntries) expect(entry.lastModified).toEqual(new Date(infoUpdatedAt));
   });
 

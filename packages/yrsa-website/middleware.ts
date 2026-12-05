@@ -23,12 +23,14 @@ export function middleware(_request: NextRequest) {
   const evalSource = process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'";
   const cspDirectives = [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${evalSource} https://www.googletagmanager.com https://www.google-analytics.com https://apis.google.com`,
+    // reCAPTCHA（射撃場のお問い合わせフォーム）は www.google.com・www.gstatic.com の /recaptcha/ から読み、
+    // トークンを作るときに www.google.com/recaptcha/ へ通信する（connect-src）
+    `script-src 'self' 'unsafe-inline'${evalSource} https://www.googletagmanager.com https://www.google-analytics.com https://apis.google.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "img-src 'self' data: blob: https: http:",
     "font-src 'self' data: https://fonts.gstatic.com",
-    "connect-src 'self' https://www.google-analytics.com https://www.googleapis.com https://content.googleapis.com",
-    "frame-src 'self' https://calendar.google.com https://www.google.com",
+    "connect-src 'self' https://www.google-analytics.com https://www.googleapis.com https://content.googleapis.com https://www.google.com/recaptcha/",
+    "frame-src 'self' https://calendar.google.com https://www.google.com https://recaptcha.google.com/recaptcha/",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

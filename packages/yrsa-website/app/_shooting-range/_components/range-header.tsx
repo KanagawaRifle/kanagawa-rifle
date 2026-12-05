@@ -12,7 +12,7 @@ import { PageToc } from './page-toc';
 import { PhotoFill } from './range-photo';
 import { RangeSectionBar } from './range-section-bar';
 import { RangeLockup } from './range-site-header';
-import { rangePages, type RangePageKey } from '../_lib/pages';
+import { type RangeAnyPageKey, rangePageHeading, rangePageHref, rangePages } from '../_lib/pages';
 import { displayFont, pageContainer, printOnWhite, prose } from '../_lib/styles';
 
 /**
@@ -32,7 +32,8 @@ const navText = {
   },
 } satisfies Record<Locale, unknown>;
 
-export function RangeNav({ locale, current }: { locale: Locale; current: RangePageKey }) {
+/** current がページ切り替えに出さないページ（rangeSubPages）なら、どの項目にも印を付けない */
+export function RangeNav({ locale, current }: { locale: Locale; current: RangeAnyPageKey }) {
   return (
     // 上のサイトのヘッダーと一続きに見せる（間に線を引かない）。幅 360px でも6つが1行に収まるよう、字間は空けない。
     // 幅 1024px 以上では左端に施設名を置き、施設名とページ切り替えで1本の細い帯にする（サイトのヘッダーは出さない）
@@ -103,7 +104,7 @@ function RangeBreadcrumb({
   className,
 }: {
   locale: Locale;
-  current: RangePageKey;
+  current: RangeAnyPageKey;
   className?: string;
 }) {
   const isOverview = current === 'overview';
@@ -115,7 +116,7 @@ function RangeBreadcrumb({
       homeLang={locale === 'ja' ? undefined : 'ja'}
       label={t.breadcrumb}
       items={isOverview ? [] : [{ name: t.range, href: pages.overview.href }]}
-      current={isOverview ? t.range : pages[current].heading}
+      current={isOverview ? t.range : rangePageHeading(locale, current)}
       tone="inverse"
       // 射撃場の外（協会トップ）へは、押したときに読み込む（開くたびに先読みしない）
       prefetch={false}
@@ -130,7 +131,7 @@ function RangeBreadcrumb({
  * 切り替え先の言語の名前を、その言語で書く（「English」「日本語」）。言語ごとにルートのレイアウトが違うので、
  * 押したときにページ全体を読み込み直す。開くたびに先読みはしない。
  */
-function LanguageSwitch({ locale, current }: { locale: Locale; current: RangePageKey }) {
+function LanguageSwitch({ locale, current }: { locale: Locale; current: RangeAnyPageKey }) {
   return (
     <ul aria-label={navText[locale].languages} className="flex shrink-0 gap-x-4 text-xs sm:text-sm" role="list">
       {locales
@@ -138,7 +139,7 @@ function LanguageSwitch({ locale, current }: { locale: Locale; current: RangePag
         .map((other) => (
           <li key={other}>
             <Link
-              href={rangePages[other][current].href}
+              href={rangePageHref(other, current)}
               hrefLang={other}
               lang={other}
               prefetch={false}
@@ -167,7 +168,7 @@ export function TitleBand({
   credit,
 }: {
   locale: Locale;
-  current: RangePageKey;
+  current: RangeAnyPageKey;
   /** 見出し（h1） */
   children: React.ReactNode;
   /** 帯の下の端の左に添える一行（施設トップの所在地など） */
@@ -273,8 +274,8 @@ export function RangeOverviewTitle({ locale }: { locale: Locale }) {
 
 interface RangeHeaderProps {
   locale: Locale;
-  /** 表示中のページ（施設トップ以外） */
-  current: Exclude<RangePageKey, 'overview'>;
+  /** 表示中のページ（施設トップ以外。ページ切り替えに出さないページも含む） */
+  current: Exclude<RangeAnyPageKey, 'overview'>;
   /**
    * 見出しのすぐ下に置く導入の文（体験・大会・お知らせのページ）
    *
@@ -291,7 +292,7 @@ interface RangeHeaderProps {
  * position は写真の帯に合わせて切り抜く位置。narrow は幅 768px 未満の帯（3:1）に合わせて切り抜いた小さな画像。
  */
 export const headPhotos: Record<
-  Exclude<RangePageKey, 'overview'>,
+  Exclude<RangeAnyPageKey, 'overview'>,
   { photo: ProvisionalPhoto; position: string; narrow: NarrowImage }
 > = {
   beamRifle: { photo: provisionalPhotos.rangeLanes, position: 'object-[50%_60%]', narrow: narrowImages.rangeLanes },
@@ -303,6 +304,8 @@ export const headPhotos: Record<
   },
   access: { photo: provisionalPhotos.keikyuTrain, position: 'object-[50%_55%]', narrow: narrowImages.keikyuTrain },
   news: { photo: provisionalPhotos.poppyField2, position: 'object-[50%_60%]', narrow: narrowImages.poppyField2 },
+  // 問い合わせ先の射撃場そのものの写真（利用案内のページと同じ射場の正面）
+  contact: { photo: provisionalPhotos.rangeFront, position: 'object-[50%_70%]', narrow: narrowImages.rangeFront },
 };
 
 /**
@@ -332,7 +335,7 @@ export function RangeHeader({ locale, current, lead, toc }: RangeHeaderProps) {
             {...skipTarget}
             className={cn(titleText, skipTargetClass, 'text-[clamp(2rem,8vw,4.5rem)] leading-[1.15]')}
           >
-            <RiseText>{rangePages[locale][current].heading}</RiseText>
+            <RiseText>{rangePageHeading(locale, current)}</RiseText>
           </h1>
         </TitleBand>
         {(lead || toc) && (
