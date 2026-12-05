@@ -88,6 +88,11 @@ export default function ShootingRangePage() {
           {/* 要点の文章を先に置き、写真はその下。写真は最初の画面に入るので遅延読み込みせず優先して取得する */}
           <picture className="block overflow-hidden rounded-sm bg-stone-100">
             <source
+              type="image/avif"
+              srcSet={`${shootingRange.heroImage.avif} 640w, ${shootingRange.heroImage.avif2x} 1280w`}
+              sizes={heroSizes}
+            />
+            <source
               type="image/webp"
               srcSet={`${shootingRange.heroImage.webp} 640w, ${shootingRange.heroImage.webp2x} 1280w`}
               sizes={heroSizes}

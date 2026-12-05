@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { useEffect, useRef, useState } from 'react';
 
 function CalendarPlaceholder() {
   return (
@@ -18,15 +19,38 @@ const ModernCalendar = dynamic(() => import('./modern-calendar').then((module) =
   loading: CalendarPlaceholder,
 });
 
+/** 画面に入る少し前から読み込み始める距離 */
+const PRELOAD_MARGIN = '600px 0px';
+
 /**
  * 射撃場カレンダーの遅延読み込み
  *
- * FullCalendar はページ本体より後に読み込む。読み込みの前後で下の内容がずれないよう高さを確保する。
+ * FullCalendar は重いので、カレンダーが画面に近づいてから読み込む（料金だけを見る人には読み込ませない）。
+ * 読み込みの前後で下の内容がずれないよう高さを確保する。
  */
 export function LazyModernCalendar() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [isNear, setIsNear] = useState(false);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsNear(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: PRELOAD_MARGIN },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div className="min-h-[480px] sm:min-h-[640px]">
-      <ModernCalendar />
+    <div ref={ref} className="min-h-[480px] sm:min-h-[640px]">
+      {isNear ? <ModernCalendar /> : <CalendarPlaceholder />}
     </div>
   );
 }
