@@ -31,24 +31,20 @@ export const metadata: Metadata = {
 };
 
 const boardMembers = [
-  { role: '会長', name: '杉田　惺' },
-  { role: '副会長', name: '山本勝巳' },
-  { role: '副会長', name: '小牧　豊' },
-  { role: '副会長', name: '坂本俊介' },
-  { role: '理事長', name: '廣田眞作' },
-  { role: '副理事長', name: '鈴木秀一' },
-  { role: '監事', name: '山本雅章' },
-  { role: '監事', name: '仁禮正美' },
-  { role: '理事', name: '小室美栄子' },
-  { role: '理事', name: '杉江養一' },
-  { role: '理事', name: '鈴木康平' },
-  { role: '理事', name: '栗山公秀' },
-  { role: '理事', name: 'マティウスミカ' },
-  { role: '理事', name: '菅原嗣高' },
-  { role: '理事', name: '桂　玲子' },
-  { role: '会計', name: '中村敬夫' },
-  { role: '会計', name: '辻　薫' },
-  { role: '相談役', name: '竹内英明' },
+  { role: '会長', name: '杉田 惺' },
+  { role: '副会長', name: '山本 勝巳' },
+  { role: '副会長', name: '小牧 豊' },
+  { role: '副会長', name: '坂本 俊介' },
+  { role: '理事長', name: '廣田 眞作' },
+  { role: '副理事長', name: '鈴木 秀一' },
+  { role: '監事', name: '山本 雅章' },
+  { role: '理事', name: '小室 美栄子' },
+  { role: '理事', name: '杉江 養一' },
+  { role: '理事', name: '鈴木 康平' },
+  { role: '理事', name: '栗山 公秀' },
+  { role: '理事', name: '桂 玲子' },
+  { role: '会計', name: '中村 敬夫' },
+  { role: '会計', name: '辻 薫' },
 ];
 
 export default function AboutPage() {
