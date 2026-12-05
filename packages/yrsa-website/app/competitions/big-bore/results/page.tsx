@@ -5,7 +5,7 @@ import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import iconBigBoreImage from '../../_assets/icon-big-bore.gif';
-import { Win95Toolbar, Win95Window } from '../../_components';
+import { ScrollRegion, Win95Toolbar, Win95Window } from '../../_components';
 
 export const metadata: Metadata = {
   title: '長瀞大会結果',
@@ -77,7 +77,7 @@ export default function BigBoreResultsPage() {
 
         <section className="w95-group">
           <h2 className="w95-group-title">300m P60（プローン60発）</h2>
-          <div className="w95-field w95-flush overflow-x-auto">
+          <ScrollRegion label="300m P60（プローン60発）" className="w95-field w95-flush overflow-x-auto">
             <table className="w95-table min-w-[600px] text-xs">
               <thead>
                 <tr>
@@ -109,12 +109,12 @@ export default function BigBoreResultsPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         </section>
 
         <section className="w95-group">
           <h2 className="w95-group-title">300m CM40（クラウンマッチ40発）</h2>
-          <div className="w95-field w95-flush overflow-x-auto">
+          <ScrollRegion label="300m CM40（クラウンマッチ40発）" className="w95-field w95-flush overflow-x-auto">
             <table className="w95-table min-w-[300px] text-xs">
               <thead>
                 <tr>
@@ -135,7 +135,7 @@ export default function BigBoreResultsPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         </section>
 
         <p className="w95-note">注: プライバシー保護のため、氏名はイニシャル表記となっています。</p>

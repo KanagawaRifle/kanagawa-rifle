@@ -5,7 +5,7 @@ import googleCalendarPlugin from '@fullcalendar/google-calendar';
 import listPlugin from '@fullcalendar/list';
 import FullCalendar from '@fullcalendar/react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { env } from '@/lib/env';
 import { sanitizeHtml } from '@/lib/sanitize';
@@ -74,11 +74,13 @@ export function TerminalCalendar() {
   const [selectedEvent, setSelectedEvent] = useState<EventDetail | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [fiscalYear, setFiscalYear] = useState(getCurrentFiscalYear());
+  // 最初の予定を読み込み終えるまで、後ろのコマンドの行を隠す（terminal.module.css の .afterCalendar）
+  const wrapperRef = useRef<HTMLDivElement>(null);
 
   const fiscalYearRange = getFiscalYearRange(fiscalYear);
 
   return (
-    <div className={styles.wrapper}>
+    <div ref={wrapperRef} className={styles.wrapper} data-calendar-loading="">
       <FullCalendar
         key={fiscalYear}
         plugins={[listPlugin, googleCalendarPlugin]}
@@ -126,6 +128,13 @@ export function TerminalCalendar() {
         initialDate={fiscalYearRange.start}
         titleFormat={() => `${fiscalYearRange.fiscalYear}年度`}
         height="auto"
+        loading={(isLoading) => {
+          // 状態を変えて描き直すと、FullCalendar が予定を読み込み直す（eventSources などが新しい値になる）ので、
+          // 属性を直接外す。予定は同じ処理の中で描かれるので、次の描画の前に外す
+          if (!isLoading) {
+            requestAnimationFrame(() => wrapperRef.current?.removeAttribute('data-calendar-loading'));
+          }
+        }}
         eventClick={(info) => {
           info.jsEvent.preventDefault();
           const event = info.event;

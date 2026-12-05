@@ -96,6 +96,9 @@ export function ModernCalendar() {
         // 矢印アイコンは名前のない画像として読み上げられるので、文字のボタンにする
         buttonIcons={false}
         buttonText={{ prev: '前の月', next: '次の月' }}
+        // 日付のマスは日付だけを名前にしているが、予定の入ったマスでは中の予定の文字が名前に含まれなくなる。
+        // 名前は中身（日付と予定）から決めさせる
+        dayCellDidMount={({ el }) => el.removeAttribute('aria-labelledby')}
         height="auto"
         contentHeight="auto"
         aspectRatio={1.5}

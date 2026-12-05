@@ -1,9 +1,10 @@
 import '@testing-library/jest-dom/vitest';
 import type { CalendarOptions, EventClickArg } from '@fullcalendar/core';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { GoogleCalendar } from './_components/google-calendar';
+import { LazyGoogleCalendar } from './_components/lazy-google-calendar';
 import { TerminalCalendar } from './projects/_components/terminal-calendar';
 import { LazyModernCalendar } from './shooting-range/_components/lazy-modern-calendar';
 import { ModernCalendar } from './shooting-range/_components/modern-calendar';
@@ -125,5 +126,83 @@ describe('shooting range calendar loading', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+/** IntersectionObserver を差し替え、作られた監視を返す */
+function stubIntersectionObserver() {
+  const observers: { callback: IntersectionObserverCallback }[] = [];
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      callback: IntersectionObserverCallback;
+      constructor(callback: IntersectionObserverCallback) {
+        this.callback = callback;
+        observers.push(this);
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  return observers;
+}
+
+describe('home calendar loading', () => {
+  it('waits to load the calendar until it comes near the screen and shows nothing before that', async () => {
+    const observers = stubIntersectionObserver();
+    try {
+      const { container } = render(<LazyGoogleCalendar />);
+      expect(container).toHaveTextContent('');
+      expect(screen.queryByLabelText('calendar fixture')).not.toBeInTheDocument();
+      act(() => {
+        observers[0]!.callback(
+          [{ isIntersecting: true } as IntersectionObserverEntry],
+          observers[0] as unknown as IntersectionObserver,
+        );
+      });
+      expect(await screen.findByLabelText('calendar fixture')).toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe('home calendar accessibility', () => {
+  it('names the month buttons and hides the unnamed arrow icons from screen readers', async () => {
+    const { container } = render(<GoogleCalendar />);
+    expect(state.options.buttonHints).toMatchObject({ prev: '前の月', next: '次の月' });
+    const icon = document.createElement('span');
+    icon.className = 'fc-icon fc-icon-chevron-left';
+    icon.setAttribute('role', 'img');
+    container.firstElementChild!.append(icon);
+    await waitFor(() => expect(icon).toHaveAttribute('aria-hidden', 'true'));
+  });
+
+  it.each([
+    { label: 'home', Calendar: GoogleCalendar },
+    { label: 'shooting range', Calendar: ModernCalendar },
+  ])('lets the $label day cells take their names from the date and the events in them', ({ Calendar }) => {
+    render(<Calendar />);
+    const cell = document.createElement('td');
+    cell.setAttribute('aria-labelledby', 'fc-dom-1');
+    state.options.dayCellDidMount!({ el: cell } as unknown as Parameters<
+      NonNullable<CalendarOptions['dayCellDidMount']>
+    >[0]);
+    expect(cell).not.toHaveAttribute('aria-labelledby');
+  });
+});
+
+describe('annual plan calendar loading', () => {
+  it('marks itself as loading until the first events arrive', async () => {
+    const { container } = render(<TerminalCalendar />);
+    const wrapper = container.firstElementChild!;
+    expect(wrapper).toHaveAttribute('data-calendar-loading');
+    act(() => state.options.loading!(true));
+    expect(wrapper).toHaveAttribute('data-calendar-loading');
+    act(() => state.options.loading!(false));
+    await waitFor(() => expect(wrapper).not.toHaveAttribute('data-calendar-loading'));
+    // 年度を切り替えて読み込み直しても、後ろの行は隠さない
+    act(() => state.options.loading!(true));
+    expect(wrapper).not.toHaveAttribute('data-calendar-loading');
   });
 });

@@ -4,7 +4,7 @@ import { EventSchema } from '@/components';
 import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
-import { Win95Button, Win95Toolbar, Win95Window } from '../_components';
+import { ScrollRegion, Win95Button, Win95Toolbar, Win95Window } from '../_components';
 
 export const metadata: Metadata = {
   title: '狩猟銃射撃大会',
@@ -66,7 +66,7 @@ export default function HuntingPage() {
 
           <section className="w95-group">
             <h2 className="w95-group-title">競技規則</h2>
-            <div className="w95-field w95-flush overflow-x-auto">
+            <ScrollRegion label="競技規則" className="w95-field w95-flush overflow-x-auto">
               <table className="w95-table">
                 <tbody>
                   <tr>
@@ -125,7 +125,7 @@ export default function HuntingPage() {
                   </tr>
                 </tbody>
               </table>
-            </div>
+            </ScrollRegion>
           </section>
 
           <section className="w95-group">
@@ -148,7 +148,7 @@ export default function HuntingPage() {
 
           <section className="w95-group flex flex-col gap-2">
             <h2 className="w95-group-title">姿勢と採点方法</h2>
-            <div className="w95-field w95-flush overflow-x-auto">
+            <ScrollRegion label="姿勢と採点方法" className="w95-field w95-flush overflow-x-auto">
               <table className="w95-table text-xs">
                 <thead>
                   <tr>
@@ -185,7 +185,7 @@ export default function HuntingPage() {
                   </tr>
                 </tbody>
               </table>
-            </div>
+            </ScrollRegion>
             <p className="text-center font-bold">合計90点満点にて競われる。</p>
           </section>
 

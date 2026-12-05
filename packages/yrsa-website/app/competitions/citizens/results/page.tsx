@@ -6,7 +6,7 @@ import type { Metadata } from 'next';
 import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
-import { Win95Toolbar, Win95Window } from '../../_components';
+import { ScrollRegion, Win95Toolbar, Win95Window } from '../../_components';
 
 export const metadata: Metadata = {
   title: '市民大会結果',
@@ -144,7 +144,7 @@ function hasSeriesScores(event: string): boolean {
   return event.includes('ARS') || event.includes('AP') || event.includes('50m');
 }
 
-function ResultTable({ eventData }: { eventData: EventData }) {
+function ResultTable({ date, eventData }: { date: string; eventData: EventData }) {
   const showSeries = hasSeriesScores(eventData.event);
   const showXCount = eventData.results.some((r) => r.xCount > 0);
   const showNote = eventData.results.some((r) => r.note);
@@ -152,7 +152,10 @@ function ResultTable({ eventData }: { eventData: EventData }) {
   return (
     <section className="w95-group">
       <h3 className="w95-group-title">{getEventDisplayName(eventData.event)}</h3>
-      <div className="w95-field w95-flush overflow-x-auto">
+      <ScrollRegion
+        label={`${date} ${getEventDisplayName(eventData.event)}`}
+        className="w95-field w95-flush overflow-x-auto"
+      >
         <table className="w95-table min-w-[400px] text-xs">
           <thead>
             <tr>
@@ -195,7 +198,7 @@ function ResultTable({ eventData }: { eventData: EventData }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
     </section>
   );
 }
@@ -225,7 +228,7 @@ export default function CitizensResultsPage() {
           <section key={yearData.date} className="w95-group flex flex-col gap-2">
             <h2 className="w95-group-title">{yearData.date}</h2>
             {yearData.events.map((eventData) => (
-              <ResultTable key={eventData.event} eventData={eventData} />
+              <ResultTable key={eventData.event} date={yearData.date} eventData={eventData} />
             ))}
           </section>
         ))}

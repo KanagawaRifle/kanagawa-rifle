@@ -6,7 +6,8 @@ import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import iconMonthlyImage from '../../_assets/icon-monthly.gif';
-import { ApiDocsModal, Win95Button, Win95Toolbar, Win95Window } from '../../_components';
+import { ScrollRegion, Win95Button, Win95Toolbar, Win95Window } from '../../_components';
+import { ApiDocsModal } from '../../_components/api-docs-modal';
 
 export const metadata: Metadata = {
   title: '月例会（G4）結果',
@@ -55,7 +56,7 @@ export default async function MonthlyResultsPage() {
           <p className="font-bold">大会結果一覧</p>
         </div>
 
-        <div className="w95-field w95-flush overflow-x-auto">
+        <ScrollRegion label="年度ごとの大会結果" className="w95-field w95-flush overflow-x-auto">
           <table className="w95-table">
             <thead>
               <tr>
@@ -80,7 +81,7 @@ export default async function MonthlyResultsPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
 
         <p className="w95-note">年度は4月から翌年3月までです。</p>
       </Win95Window>

@@ -95,16 +95,20 @@ export default function ProjectsPage() {
           <Command label="年間予定">calendar</Command>
           <TerminalCalendar />
 
-          <Command label="サイト内のページ">ls ~</Command>
-          <ul className="flex flex-wrap gap-x-[2ch]">
-            {directories.map(({ name, href }) => (
-              <li key={name} className={styles.dir}>
-                {href ? <Link href={href}>{name}/</Link> : `${name}/`}
-              </li>
-            ))}
-          </ul>
+          {/* 端末と同じく、calendar の出力が出終わってから次のコマンドを出す（読み込みで下の行が押し下げられて見えないように） */}
+          <div className={styles.afterCalendar}>
+            <Command label="サイト内のページ">ls ~</Command>
+            {/* 折り返したときは行の間を 4px 空け、上下のリンクの中心を 24px 以上離す（WCAG 2.2 の 2.5.8） */}
+            <ul className="flex flex-wrap gap-x-[2ch] gap-y-1">
+              {directories.map(({ name, href }) => (
+                <li key={name} className={styles.dir}>
+                  {href ? <Link href={href}>{name}/</Link> : `${name}/`}
+                </li>
+              ))}
+            </ul>
 
-          <Command />
+            <Command />
+          </div>
         </div>
       </div>
     </div>

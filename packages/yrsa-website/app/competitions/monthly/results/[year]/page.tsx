@@ -13,7 +13,7 @@ import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import iconMonthlyImage from '../../../_assets/icon-monthly.gif';
-import { Win95Toolbar, Win95Window } from '../../../_components';
+import { ScrollRegion, Win95Toolbar, Win95Window } from '../../../_components';
 
 interface PageProps {
   params: Promise<{ year: string }>;
@@ -49,11 +49,11 @@ export async function generateStaticParams() {
   }));
 }
 
-function ResultsTable({ results }: { results: ResultRecord[] }) {
+function ResultsTable({ results, label }: { results: ResultRecord[]; label: string }) {
   const maxSeries = Math.max(...results.map((r) => r.series.length));
 
   return (
-    <div className="w95-field w95-flush overflow-x-auto">
+    <ScrollRegion label={label} className="w95-field w95-flush overflow-x-auto">
       <table className="w95-table min-w-[600px] text-xs">
         <thead>
           <tr>
@@ -100,7 +100,7 @@ function ResultsTable({ results }: { results: ResultRecord[] }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
 
@@ -143,7 +143,7 @@ export default async function FiscalYearResultsPage({ params }: PageProps) {
             {Array.from(eventGroups.entries()).map(([eventName, eventResults]) => (
               <section key={eventName} className="w95-group">
                 <h3 className="w95-group-title">{eventName}</h3>
-                <ResultsTable results={eventResults} />
+                <ResultsTable results={eventResults} label={`${formatDateJapanese(dateStr)} ${eventName}`} />
               </section>
             ))}
           </section>

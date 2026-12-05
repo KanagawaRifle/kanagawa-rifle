@@ -6,7 +6,7 @@ import type { Metadata } from 'next';
 import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
-import { Win95Toolbar, Win95Window } from '../../_components';
+import { ScrollRegion, Win95Toolbar, Win95Window } from '../../_components';
 
 export const metadata: Metadata = {
   title: '狩猟銃射撃大会結果',
@@ -146,11 +146,19 @@ function loadData(): FiscalYearData[] {
   return parseCSV(csvContent);
 }
 
-function ResultTable({ results, scoringType }: { results: Result[]; scoringType: 'ring' | 'point' }) {
+function ResultTable({
+  results,
+  scoringType,
+  label,
+}: {
+  results: Result[];
+  scoringType: 'ring' | 'point';
+  label: string;
+}) {
   const isRing = scoringType === 'ring';
 
   return (
-    <div className="w95-field w95-flush overflow-x-auto">
+    <ScrollRegion label={label} className="w95-field w95-flush overflow-x-auto">
       <table className="w95-table min-w-[500px] text-xs">
         <thead>
           <tr>
@@ -179,7 +187,7 @@ function ResultTable({ results, scoringType }: { results: Result[]; scoringType:
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }
 
@@ -213,7 +221,11 @@ export default function HuntingResultsPage() {
                   第{round.round}回 {round.dateRange && `（${round.dateRange}）`}
                   <span className="font-normal">（{round.scoringType === 'ring' ? '環点制' : '点数制'}）</span>
                 </h3>
-                <ResultTable results={round.results} scoringType={round.scoringType} />
+                <ResultTable
+                  results={round.results}
+                  scoringType={round.scoringType}
+                  label={`${fy.fiscalYear} 第${round.round}回`}
+                />
               </section>
             ))}
           </section>

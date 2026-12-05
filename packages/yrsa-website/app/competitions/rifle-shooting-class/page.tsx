@@ -6,7 +6,7 @@ import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import iconShootingClassImage from '../_assets/icon-shooting-class.gif';
-import { Win95Button, Win95Toolbar, Win95Window } from '../_components';
+import { ScrollRegion, Win95Button, Win95Toolbar, Win95Window } from '../_components';
 
 export const metadata: Metadata = {
   title: 'ライフル射撃教室',
@@ -82,7 +82,7 @@ export default function RifleShootingClassPage() {
 
           <section className="w95-group">
             <h2 className="w95-group-title">キッズライフル射撃競技会について</h2>
-            <div className="w95-field w95-flush overflow-x-auto">
+            <ScrollRegion label="キッズライフル射撃競技会について" className="w95-field w95-flush overflow-x-auto">
               <table className="w95-table">
                 <tbody>
                   <tr>
@@ -111,7 +111,7 @@ export default function RifleShootingClassPage() {
                   </tr>
                 </tbody>
               </table>
-            </div>
+            </ScrollRegion>
           </section>
 
           <section className="w95-group">

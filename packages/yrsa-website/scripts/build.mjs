@@ -28,4 +28,8 @@ if (validation) {
   env.NEXT_PUBLIC_GA_MEASUREMENT_ID = '';
 }
 
-process.exitCode = node([require.resolve('next/dist/bin/next'), 'build'], env);
+const status = node([require.resolve('next/dist/bin/next'), 'build'], env);
+if (status !== 0) process.exit(status);
+
+// ブラウザに送る JavaScript を読み込み時にコンパイルさせ、ハイドレーション前の長いタスクを減らす
+run('scripts/add-compile-hints.ts');

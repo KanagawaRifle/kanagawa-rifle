@@ -62,7 +62,8 @@ const sitePages = [
   { href: '/shooting-range', label: '射撃場' },
   { href: '/competitions', label: '競技会' },
   { href: '/projects', label: '年間予定' },
-  { href: '/links', label: 'リンク' },
+  // 「リンク」だけでは行き先が分からないので、読み上げと検索には見えない「集」を足して「リンク集」と伝える
+  { href: '/links', label: 'リンク', hiddenSuffix: '集' },
 ];
 
 /**
@@ -82,7 +83,10 @@ export default function AboutPage() {
           {sitePages.map((page, index) => (
             <Fragment key={page.href}>
               {index > 0 && <span aria-hidden="true"> | </span>}
-              <Link href={page.href}>{page.label}</Link>
+              <Link href={page.href}>
+                {page.label}
+                {page.hiddenSuffix && <span className="sr-only">{page.hiddenSuffix}</span>}
+              </Link>
             </Fragment>
           ))}
         </p>
@@ -223,7 +227,7 @@ export default function AboutPage() {
 
       <h2 id="related">関連リンク</h2>
 
-      <ul>
+      <ul className="cern-link-list">
         <li>
           <a href="http://www.riflesports.jp/" target="_blank" rel="noopener noreferrer">
             日本ライフル射撃協会

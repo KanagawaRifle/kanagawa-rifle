@@ -52,6 +52,24 @@
   padding: 10px 12px 14px;
 }
 
+/*
+ * calendar の出力（予定の一覧）は、ブラウザで予定を読み込んでから伸びる。
+ * 端末と同じく出終わるまで後ろのコマンドの行を出さず、押し下げられて動いて見えないようにする（terminal-calendar.tsx）。
+ * スクリプトが動かないときは隠さない。読み込めないまま 5 秒たったら出す
+ */
+@media (scripting: enabled) {
+  [data-calendar-loading] ~ .afterCalendar {
+    visibility: hidden;
+    animation: show-after-calendar 0s 5s forwards;
+  }
+}
+
+@keyframes show-after-calendar {
+  to {
+    visibility: visible;
+  }
+}
+
 .screen p,
 .screen pre {
   margin: 0;

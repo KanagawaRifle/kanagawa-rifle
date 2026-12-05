@@ -5,7 +5,7 @@ import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import iconYoungStarImage from '../_assets/icon-young-star.gif';
-import { Win95Button, Win95Toolbar, Win95Window } from '../_components';
+import { ScrollRegion, Win95Button, Win95Toolbar, Win95Window } from '../_components';
 
 export const metadata: Metadata = {
   title: 'ヤングスターファイナル（G3）',
@@ -65,7 +65,7 @@ export default function YoungStarFinalPage() {
           <Image src={iconYoungStarImage} alt="ヤングスターファイナル" />
         </div>
 
-        <div className="w95-field w95-flush overflow-x-auto">
+        <ScrollRegion label="年度ごとの要項と結果" className="w95-field w95-flush overflow-x-auto">
           <table className="w95-table">
             <thead>
               <tr>
@@ -110,7 +110,7 @@ export default function YoungStarFinalPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
 
         <section className="w95-group">
           <h2 className="w95-group-title">大会概要</h2>

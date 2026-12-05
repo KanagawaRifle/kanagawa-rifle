@@ -6,7 +6,7 @@ import { getRifleClassFiscalYears } from '@/lib/rifle-shooting-class';
 import { getOpengraphImageUrl } from '@/lib/server';
 
 import iconShootingClassImage from '../../_assets/icon-shooting-class.gif';
-import { Win95Button, Win95Toolbar, Win95Window } from '../../_components';
+import { ScrollRegion, Win95Button, Win95Toolbar, Win95Window } from '../../_components';
 
 export const metadata: Metadata = {
   title: 'ライフル射撃教室 大会結果',
@@ -46,7 +46,7 @@ export default async function RifleShootingClassResultsPage() {
           <p className="font-bold">大会結果一覧</p>
         </div>
 
-        <div className="w95-field w95-flush overflow-x-auto">
+        <ScrollRegion label="年度ごとの大会結果" className="w95-field w95-flush overflow-x-auto">
           <table className="w95-table">
             <thead>
               <tr>
@@ -84,7 +84,7 @@ export default async function RifleShootingClassResultsPage() {
               })}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
 
         <p className="w95-note">年度は4月から翌年3月までです。</p>
       </Win95Window>
