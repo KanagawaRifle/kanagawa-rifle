@@ -16,6 +16,7 @@ import {
   shootingRange,
   shootingRangeAddress,
   shootingRangeDirectionsUrl,
+  shootingRangeMapEmbedUrl,
   shootingRangeMapUrl,
   shootingRangePlaceSchema,
   shootingRangeWebPageSchema,
@@ -31,7 +32,16 @@ import { RangeSection } from '../_components/range-section';
 import { RangeShare } from '../_components/range-share';
 import { createRangeMetadata } from '../_lib/metadata';
 import { rangePages } from '../_lib/pages';
-import { inlineLink, noteList, primaryAction, secondaryAction } from '../_lib/styles';
+import {
+  inlineLink,
+  noteList,
+  pageContainer,
+  primaryAction,
+  secondaryAction,
+  sectionBand,
+  sectionStack,
+  subHeading,
+} from '../_lib/styles';
 
 const title = 'アクセス・駐車場【くりはま花の国エアライフル射撃場】';
 const description = `${shootingRange.name}（${shootingRangeAddress}）への行き方。${accessSummary.transit}、${accessSummary.busStopWalk}。お車は横浜横須賀道路 佐原ICから。射撃場専用の無料駐車場（${parkingSummary}）あり。`;
@@ -58,9 +68,6 @@ const jsonLd = {
     },
   ],
 };
-
-const mapEmbedUrl =
-  'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3259.3896962305!2d139.7098156!3d35.2216028!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x6018160a9d95ef45%3A0xee17e2df6fda3bcb!2z44GP44KK44Gv44G-6Iqx44Gu5Zu944Ko44Ki44Op44Kk44OV44Or5bCE5pKD5aC0!5e0!3m2!1sja!2sjp!4v1705050269951!5m2!1sja!2sjp';
 
 interface Step {
   title: string;
@@ -146,16 +153,16 @@ export default function ShootingRangeAccessPage() {
   return (
     <>
       <JsonLd data={jsonLd} />
-      <RangeHeader current="access" eyebrow={shootingRange.name} />
+      <RangeHeader current="access" />
 
-      <div className="container mx-auto max-w-4xl space-y-14 px-4 pt-6 pb-12 sm:space-y-16 sm:pt-8">
+      <div className={`${pageContainer} ${sectionStack} pb-20 sm:pb-28`}>
         <RangeSection id="location" title="所在地">
           <address className="text-lg font-bold text-stone-900 not-italic">
             〒{shootingRange.address.postalCode} {shootingRangeAddress}
           </address>
-          <p className="mt-1 text-sm text-stone-600">公園「{shootingRange.park}」の中にあります。</p>
+          <p className="mt-1 text-sm text-stone-700">公園「{shootingRange.park}」の中にあります。</p>
           {/* 経路検索は地図より先に出し、狭い画面でもスクロールせずに押せるようにする */}
-          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+          <div className="mt-5 flex flex-col gap-2 sm:flex-row">
             <a
               href={shootingRangeDirectionsUrl}
               target="_blank"
@@ -188,8 +195,10 @@ export default function ShootingRangeAccessPage() {
             （隠した遅延読み込みの iframe は読み込まれない）
           */}
           <iframe
-            className="mt-4 hidden aspect-video w-full rounded-sm border border-stone-300 sm:block"
-            src={mapEmbedUrl}
+            // 各ページの末尾の「射撃場へのお問い合わせ」の地図は、この地図があるページでは出さない（range-contact.tsx）
+            data-range-map=""
+            className="mt-4 hidden aspect-video w-full border border-stone-200 sm:block"
+            src={shootingRangeMapEmbedUrl}
             title={`${shootingRange.name}の地図`}
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
@@ -198,7 +207,7 @@ export default function ShootingRangeAccessPage() {
 
         <RangeSection id="in-park" title="駐車場から受付まで">
           {/* 写真を見る前に、立ち寄る順番を一行で示す（券売機と受付は別の場所） */}
-          <p className="mb-4 text-sm leading-relaxed font-bold [word-break:auto-phrase] text-stone-900">
+          <p className="mb-6 max-w-[42rem] text-sm leading-relaxed [word-break:auto-phrase] text-stone-800">
             {arrivalOrder.join(' → ')}
           </p>
           <RouteSteps label="駐車場から受付までの順路" steps={arrivalSteps} />
@@ -211,33 +220,36 @@ export default function ShootingRangeAccessPage() {
           </p>
         </RangeSection>
 
-        <RangeSection id="by-car" title="お車でお越しの場合">
-          <RouteSteps label="佐原ICからの道順" steps={carRoute} />
-          <div className="mt-5">
-            <FactTable caption="駐車場">
-              <FactRow label={facility.parking.name}>{parkingSummary}（無料）</FactRow>
-              <FactRow label="満車のとき">
-                {facility.parking.overflow}（公園の{facility.parking.overflowFee}駐車場）をご利用ください。
-                <span className="mt-1 block text-stone-700">
-                  料金・運用：<ParkLink href={parkLinks.access}>公園の交通アクセス</ParkLink>・
-                  <ParkLink href={parkLinks.news}>お知らせ</ParkLink>
-                </span>
-              </FactRow>
-            </FactTable>
-          </div>
-        </RangeSection>
+        {/* 車と電車・バスの道順は、薄い灰色の面に左右に並べる（幅 1024px 以上）。来る手段の違う2つを見比べられる */}
+        <div className={`${sectionBand} grid gap-y-16 lg:grid-cols-2 lg:gap-x-16`}>
+          <RangeSection id="by-car" title="お車でお越しの場合">
+            <RouteSteps label="佐原ICからの道順" steps={carRoute} />
+            <div className="mt-8 border-t border-stone-300 pt-1">
+              <FactTable caption="駐車場">
+                <FactRow label={facility.parking.name}>{parkingSummary}（無料）</FactRow>
+                <FactRow label="満車のとき">
+                  {facility.parking.overflow}（公園の{facility.parking.overflowFee}駐車場）をご利用ください。
+                  <span className="mt-1 block text-stone-700">
+                    料金・運用：<ParkLink href={parkLinks.access}>公園の交通アクセス</ParkLink>・
+                    <ParkLink href={parkLinks.news}>お知らせ</ParkLink>
+                  </span>
+                </FactRow>
+              </FactTable>
+            </div>
+          </RangeSection>
 
-        <RangeSection id="by-train" title="電車・バスでお越しの場合">
-          <RouteSteps label="京急久里浜駅からの道順" steps={transitRoute} />
-          <p className="mt-4 text-sm text-stone-700">
-            ※バスの時刻は
-            <a href={accessSummary.busTimetableUrl} target="_blank" rel="noopener noreferrer" className={inlineLink}>
-              京浜急行バスの時刻・運賃検索
-              <span className="sr-only">（新しいタブで開きます）</span>
-            </a>
-            で、出発地を「京急久里浜駅」、到着地を「JVCケンウッド前」としてお調べください。
-          </p>
-        </RangeSection>
+          <RangeSection id="by-train" title="電車・バスでお越しの場合">
+            <RouteSteps label="京急久里浜駅からの道順" steps={transitRoute} />
+            <p className="mt-4 text-sm text-stone-700">
+              ※バスの時刻は
+              <a href={accessSummary.busTimetableUrl} target="_blank" rel="noopener noreferrer" className={inlineLink}>
+                京浜急行バスの時刻・運賃検索
+                <span className="sr-only">（新しいタブで開きます）</span>
+              </a>
+              で、出発地を「京急久里浜駅」、到着地を「JVCケンウッド前」としてお調べください。
+            </p>
+          </RangeSection>
+        </div>
 
         <RangeSection id="barrier-free" title="バリアフリー">
           <FactTable caption="バリアフリーの情報（確認できたもの）">
@@ -257,13 +269,11 @@ export default function ShootingRangeAccessPage() {
               {disabilityDiscount}。対象となる料金（施設利用料・レンタル料）は射撃場にお問い合わせください。
             </FactRow>
           </FactTable>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <PhotoSlot photo={rangePhotos.accessibleParking} />
             <PhotoSlot photo={rangePhotos.rangeEntrance} />
           </div>
-          <h3 className="mt-6 text-base font-bold [word-break:auto-phrase] text-stone-900">
-            確認中の項目（来場前にお問い合わせください）
-          </h3>
+          <h3 className={`${subHeading} mt-8`}>確認中の項目（来場前にお問い合わせください）</h3>
           <ul className={noteList}>
             {barrierFree.unconfirmed.map((item) => (
               <li key={item}>{item}</li>
@@ -287,7 +297,8 @@ export default function ShootingRangeAccessPage() {
 /**
  * 道順を路線図のように描く。地点を丸で示して縦の線でつなぎ、所要時間は線の横に添える
  *
- * 目的地（射撃場）だけ丸を塗りつぶす。線と丸は CSS で描き、読み上げは地点名・説明・所要時間の順になる。
+ * 線は細い灰色、丸は小さな白抜きにして、目的地（射撃場）だけ施設の色で塗りつぶす。線と丸は CSS で描き、
+ * 読み上げは地点名・説明・所要時間の順になる。
  */
 function RouteSteps({ label, steps }: { label: string; steps: Step[] }) {
   return (
@@ -297,24 +308,20 @@ function RouteSteps({ label, steps }: { label: string; steps: Step[] }) {
         return (
           <li
             key={step.title}
-            className="not-last:before:bg-range-800 relative grid grid-cols-[1.5rem_1fr] gap-x-3 pb-5 not-last:before:absolute not-last:before:top-3 not-last:before:-bottom-3 not-last:before:left-3 not-last:before:w-1 not-last:before:-translate-x-1/2 last:pb-0"
+            className="relative grid grid-cols-[1.25rem_1fr] gap-x-4 pb-8 not-last:before:absolute not-last:before:top-3 not-last:before:-bottom-2 not-last:before:left-2.5 not-last:before:w-px not-last:before:-translate-x-1/2 not-last:before:bg-stone-400 last:pb-0"
           >
             <span
               aria-hidden="true"
               className={cn(
-                'border-range-800 relative z-10 mt-1 h-4 w-4 justify-self-center rounded-full border-4',
-                isLast ? 'bg-range-800 mt-0.5 h-5 w-5' : 'bg-white',
+                'relative z-10 mt-[0.4375rem] h-2.5 w-2.5 justify-self-center rounded-full border-[1.5px]',
+                isLast ? 'border-range-800 bg-range-800' : 'border-stone-600 bg-white',
               )}
             />
             <div>
-              <p className={cn('leading-snug font-bold text-stone-900', isLast && 'text-range-800')}>{step.title}</p>
-              {step.description && <p className="mt-0.5 text-sm text-stone-700">{step.description}</p>}
+              <p className="leading-relaxed font-bold tracking-[0.04em] text-stone-900">{step.title}</p>
+              {step.description && <p className="mt-0.5 text-sm leading-relaxed text-stone-700">{step.description}</p>}
               {step.photo && <PhotoSlot photo={step.photo} className="mt-2" />}
-              {step.duration && (
-                <p className="bg-range-50 text-range-800 mt-2 inline-block rounded-sm px-2 py-0.5 text-sm font-bold tabular-nums">
-                  {step.duration}
-                </p>
-              )}
+              {step.duration && <p className="mt-2 text-sm text-stone-600 tabular-nums">{step.duration}</p>}
             </div>
           </li>
         );

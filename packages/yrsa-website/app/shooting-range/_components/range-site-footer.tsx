@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { siteConfig } from '@/lib/config';
 
 import { rangePages } from '../_lib/pages';
+import { pageContainer } from '../_lib/styles';
 
 /**
  * 協会のサイトのページ（協会のヘッダーのメニューと同じ行き先）
@@ -18,34 +19,40 @@ const associationPages = [
 ] as const;
 
 const footerLink =
-  'inline-flex min-h-6 items-center text-range-100 underline underline-offset-2 hover:text-white focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none';
+  'inline-flex min-h-6 items-center text-range-100 hover:text-white hover:underline hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none';
+
+const footerHeading = 'text-xs text-range-200';
 
 /**
  * 射撃場のページのサイトのフッター（協会のフッターの代わりに出す。components/site-chrome.tsx）
  *
- * 施設案内のデザインに合わせ、濃い緑の帯に協会の事務局・射撃場のページ・協会のページへのリンクを置く。
+ * 濃い緑の面に協会の事務局・射撃場のページ・協会のページへのリンクを置く。
  * 射撃場の連絡先は、すぐ上の「射撃場へのお問い合わせ」（range-contact.tsx）にあるので繰り返さない。
  */
 export function RangeSiteFooter() {
   return (
     <footer className="font-range bg-range-900 text-range-100">
-      <div className="container mx-auto max-w-4xl px-4 py-8 sm:py-10">
-        <div className="grid gap-8 text-sm leading-relaxed sm:grid-cols-3">
+      <div className={`${pageContainer} py-10 sm:py-12`}>
+        <div className="grid gap-8 text-sm leading-relaxed sm:grid-cols-[1.4fr_1fr_1fr]">
           <div>
-            <p className="text-base font-bold text-white">{siteConfig.name}</p>
+            <p className="font-bold text-white">{siteConfig.name}</p>
             <p className="mt-2">事務局</p>
             <address className="not-italic">
               〒{siteConfig.postalCode} {siteConfig.address}
             </address>
+            {/* 文の中のリンクなので、色だけでなく下線でも周りの文字と分ける（axe の link-in-text-block） */}
             <p>
               TEL{' '}
-              <a href={`tel:${siteConfig.telephone}`} className={`${footerLink} tabular-nums`}>
+              <a
+                href={`tel:${siteConfig.telephone}`}
+                className={`${footerLink} tabular-nums underline underline-offset-4`}
+              >
                 {siteConfig.telephone}
               </a>
             </p>
           </div>
           <nav aria-labelledby="range-footer-range">
-            <h2 id="range-footer-range" className="font-bold text-white">
+            <h2 id="range-footer-range" className={footerHeading}>
               射撃場のご案内
             </h2>
             <ul className="mt-2 space-y-1">
@@ -59,7 +66,7 @@ export function RangeSiteFooter() {
             </ul>
           </nav>
           <nav aria-labelledby="range-footer-association">
-            <h2 id="range-footer-association" className="font-bold text-white">
+            <h2 id="range-footer-association" className={footerHeading}>
               協会のページ
             </h2>
             <ul className="mt-2 space-y-1">
@@ -73,7 +80,7 @@ export function RangeSiteFooter() {
             </ul>
           </nav>
         </div>
-        <p className="text-range-200 mt-8 border-t border-white/15 pt-4 text-xs">© {siteConfig.name}</p>
+        <p className="text-range-200 mt-10 border-t border-white/15 pt-4 text-xs">© {siteConfig.name}</p>
       </div>
     </footer>
   );

@@ -1,7 +1,6 @@
 import { siteConfig } from '@/lib/config';
 
 import { CopyLinkButton } from './copy-link-button';
-import { secondaryAction } from '../_lib/styles';
 
 interface RangeShareProps {
   /** ページのパス（canonical と同じ）。サイトの URL を付けて共有する */
@@ -26,22 +25,27 @@ function rangeShareLinks(url: string, title: string) {
   ] as const;
 }
 
-const shareAction = `${secondaryAction} w-full text-center`;
+const shareAction =
+  'inline-flex min-h-10 items-center border border-stone-300 bg-white px-4 text-sm text-stone-800 hover:border-stone-900 hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-range-600 focus-visible:ring-offset-2 focus-visible:outline-none';
 
 /**
  * 「このページを共有する」の節。各ページの本文の最後（射撃場へのお問い合わせの上）に置く
  *
- * 射撃場のページの決まりに合わせ、各社のロゴや色は使わず、サービスの名前を文字で書いたボタンを並べる。
- * 幅 640px 未満では2列×2行、それより広い画面では4つを1行に並べ、どれも同じ幅にする。
+ * 射撃場のページの決まりに合わせ、各社のロゴや色は使わず、サービスの名前を文字で書いた小さなボタンを横に並べる。
+ * 本文の最後に添えるものなので、見出しも小さくし、本文の節より目立たせない。
  */
 export function RangeShare({ path, title }: RangeShareProps) {
   const url = new URL(path, siteConfig.baseUrl).href;
   return (
-    <section aria-labelledby="range-share-heading" className="border-t border-stone-300 pt-6">
-      <h2 id="range-share-heading" className="font-bold text-stone-900">
+    <section
+      aria-labelledby="range-share-heading"
+      // 見出しとボタンを1行に並べ、本文の節より目立たせない（罫線は引かず、前の節とは余白で分ける）
+      className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6"
+    >
+      <h2 id="range-share-heading" className="shrink-0 text-sm text-stone-600">
         このページを共有する
       </h2>
-      <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4" role="list">
+      <ul className="flex flex-wrap gap-2" role="list">
         {rangeShareLinks(url, title).map((link) => (
           <li key={link.label}>
             <a href={link.href} target="_blank" rel="noopener noreferrer" className={shareAction}>

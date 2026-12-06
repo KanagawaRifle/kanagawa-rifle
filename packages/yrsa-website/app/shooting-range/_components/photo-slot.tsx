@@ -32,10 +32,7 @@ export function PhotoSlot({ photo, className }: { photo: RangePhoto; className?:
           />
         </picture>
       ) : (
-        <p
-          data-photo-placeholder
-          className="inline-block border border-dashed border-stone-400 bg-stone-50 px-2 py-0.5 text-xs text-stone-600"
-        >
+        <p data-photo-placeholder className="text-xs text-stone-600">
           写真を準備しています
         </p>
       )}

@@ -1,9 +1,11 @@
 import { beamRifleTotals, feeRevisionDate, formatYen, hourlyFees } from '@/lib/shooting-range';
 
-/** 料金表。見出しの行を施設の色で塗り、金額は大きく右に揃える */
-const headClass = 'bg-range-800 px-3 py-2.5 text-sm font-bold text-white sm:px-6';
-const rowHeadClass = 'px-3 py-3 text-left font-bold text-stone-800 sm:px-4';
-const cellClass = 'px-3 py-3 text-right text-lg font-bold text-stone-900 sm:px-6';
+import { tableHead } from '../_lib/styles';
+
+/** 料金表。見出しの行は塗らずに灰色の罫線で区切り、金額は本文より大きく（料金を探して来る人がすぐ読めるように）右に揃える */
+const headClass = `${tableHead} sm:px-6`;
+const rowHeadClass = 'py-3.5 pr-3 text-left font-normal text-stone-700';
+const cellClass = 'px-3 py-3.5 text-right text-xl font-bold text-stone-900 sm:px-6 sm:text-2xl';
 
 interface FeeRow {
   category: string;
@@ -15,10 +17,10 @@ function FeeTable({ caption, rows, footer }: { caption: string; rows: readonly F
   return (
     <div className="max-w-xl overflow-x-auto">
       <table className="w-full min-w-[300px] border-collapse text-sm tabular-nums">
-        <caption className="pb-2.5 text-left font-bold [word-break:auto-phrase] text-stone-900">{caption}</caption>
+        <caption className="pb-3 text-left font-bold [word-break:auto-phrase] text-stone-900">{caption}</caption>
         <thead>
-          <tr>
-            <th scope="col" className={`${headClass} text-left sm:px-4`}>
+          <tr className="border-b border-stone-400">
+            <th scope="col" className={`${headClass} pl-0 text-left sm:pl-0`}>
               区分
             </th>
             <th scope="col" className={`${headClass} text-right`}>
@@ -29,7 +31,7 @@ function FeeTable({ caption, rows, footer }: { caption: string; rows: readonly F
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-stone-200 border-b border-stone-300">
+        <tbody className="divide-y divide-stone-200 border-b border-stone-200">
           {rows.map((row) => (
             <tr key={row.category}>
               <th scope="row" className={rowHeadClass}>
@@ -43,7 +45,7 @@ function FeeTable({ caption, rows, footer }: { caption: string; rows: readonly F
         {footer && (
           <tfoot>
             <tr>
-              <td className="pt-3 text-stone-800" colSpan={3}>
+              <td className="pt-3 text-stone-700" colSpan={3}>
                 {footer}
               </td>
             </tr>

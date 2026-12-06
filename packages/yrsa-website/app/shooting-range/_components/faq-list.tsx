@@ -1,32 +1,32 @@
 import type { FAQItem } from '@/components';
+import { cn } from '@/lib/utils';
+
+import { prose } from '../_lib/styles';
 
 /**
  * よくある質問の開閉リスト。JavaScript なしで開閉でき、閉じていても本文は検索エンジンに読まれる
  *
- * 開閉の「＋」「−」は SVG ではなく CSS の線で描き、開くと縦の線を消して「−」にする（回すなどの動きは付けない）。
- * 質問の数だけ SVG を置くと DOM とハイドレーションが重くなる。
+ * 開閉の「＋」「−」は SVG ではなく CSS の細い線で描き、開くと縦の線を消して「−」にする（回すなどの動きは付けない）。
+ * 質問の数だけ SVG を置くと DOM とハイドレーションが重くなる。「Q」「A」の記号は置かない。
  */
-export function FaqList({ items }: { items: FAQItem[] }) {
+export function FaqList({ items, flush = true }: { items: FAQItem[]; flush?: boolean }) {
   return (
-    <div className="divide-y divide-stone-200 border-y border-stone-300">
+    // flush: 節の見出しのすぐ下に置くとき、上端に罫線を引く。下線のある小見出しの下に置くときは引かない
+    <div className={cn('divide-y divide-stone-200 border-b border-stone-200', flush && 'border-t border-t-stone-300')}>
       {items.map((item) => (
         <details key={item.question} className="group">
-          <summary className="hover:text-range-800 focus-visible:ring-range-600 flex cursor-pointer list-none items-start gap-3 py-4 font-bold text-stone-900 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset [&::-webkit-details-marker]:hidden">
-            <span aria-hidden="true" className="text-range-700 w-5 shrink-0 text-lg leading-6">
-              Q
-            </span>
-            <span className="flex-1 leading-6">{item.question}</span>
+          <summary className="focus-visible:ring-range-600 flex cursor-pointer list-none items-start gap-4 py-4 font-bold text-stone-900 hover:underline hover:underline-offset-4 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset [&::-webkit-details-marker]:hidden">
+            <span className="flex-1 leading-7">{item.question}</span>
             <span
               aria-hidden="true"
-              className="before:bg-range-700 after:bg-range-700 relative mt-0.5 h-5 w-5 shrink-0 before:absolute before:inset-x-1 before:top-1/2 before:h-0.5 before:-translate-y-1/2 after:absolute after:inset-y-1 after:left-1/2 after:w-0.5 after:-translate-x-1/2 group-open:after:hidden"
+              className="relative mt-1.5 h-4 w-4 shrink-0 before:absolute before:inset-x-0 before:top-1/2 before:h-px before:-translate-y-1/2 before:bg-stone-700 after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 after:bg-stone-700 group-open:after:hidden"
             />
           </summary>
-          <div className="flex gap-3 pr-8 pb-5 text-sm leading-relaxed text-stone-800 sm:text-[0.9375rem]">
-            <span aria-hidden="true" className="w-5 shrink-0 text-lg leading-6 font-bold text-stone-500">
-              A
-            </span>
-            <p className="pt-0.5">{item.answer}</p>
-          </div>
+          <p
+            className={cn(prose, 'max-w-[42rem] pr-8 pb-5 text-sm leading-relaxed text-stone-700 sm:text-[0.9375rem]')}
+          >
+            {item.answer}
+          </p>
         </details>
       ))}
     </div>

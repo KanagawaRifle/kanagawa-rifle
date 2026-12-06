@@ -18,12 +18,12 @@ import { useJapanNow } from '../_lib/use-japan-now';
 /** お知らせを載せる期間（今日から何日先まで） */
 const NOTICE_DAYS = 62;
 
-/** 種類の札。色だけに頼らず、文字で種類を示す */
+/** 種類の文字の色。枠で囲まず、色だけにも頼らず、種類の名前を文字で示す */
 const categoryClass: Record<NoticeCategory, string> = {
-  休場: 'border-red-700 text-red-700',
-  臨時開場: 'border-range-700 text-range-800',
-  利用制限: 'border-amber-800 text-amber-800',
-  お知らせ: 'border-stone-500 text-stone-800',
+  休場: 'text-red-700',
+  臨時開場: 'text-range-800',
+  利用制限: 'text-amber-800',
+  お知らせ: 'text-stone-700',
 };
 
 /** 12月29日（火）〜1月3日（日） */
@@ -102,25 +102,18 @@ export function RangeNotices({ limit, moreHref, headingLevel = 3, reserveClass =
 
   return (
     <div className={reserveClass}>
-      <ul className="divide-y divide-stone-200 border-y border-stone-300">
+      <ul className="divide-y divide-stone-200 border-y border-stone-200 border-t-stone-300">
         {shown.map((notice) => (
-          <li key={notice.key} className="py-3">
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-              <span
-                className={clsx(
-                  'inline-block rounded-sm border px-1.5 py-px text-xs font-bold',
-                  categoryClass[notice.category],
-                )}
-              >
-                {notice.category}
-              </span>
-              <span className="font-bold text-stone-900 tabular-nums">{formatPeriod(notice)}</span>
+          <li key={notice.key} className="py-4">
+            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+              <span className={clsx('font-bold', categoryClass[notice.category])}>{notice.category}</span>
+              <span className="text-stone-700 tabular-nums">{formatPeriod(notice)}</span>
             </p>
-            <Heading className="mt-1 font-bold text-stone-900">{notice.title}</Heading>
-            {notice.summary && <p className="mt-0.5 text-sm leading-relaxed text-stone-800">{notice.summary}</p>}
+            <Heading className="mt-1 text-base font-bold text-stone-900 sm:text-[1.0625rem]">{notice.title}</Heading>
+            {notice.summary && <p className="mt-0.5 text-sm leading-relaxed text-stone-700">{notice.summary}</p>}
             {notice.descriptionHtml && (
               <div
-                className="[&_a]:text-range-700 mt-1 text-sm leading-relaxed text-stone-800 [&_a]:underline [&_li]:my-0.5 [&_ul]:list-disc [&_ul]:pl-4"
+                className="[&_a]:text-range-800 mt-1 text-sm leading-relaxed text-stone-700 [&_a]:underline [&_li]:my-0.5 [&_ul]:list-disc [&_ul]:pl-4"
                 // 担当者が予定表に書いた HTML なので、危険な要素を除いてから表示する
                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(notice.descriptionHtml) }}
               />
@@ -136,7 +129,7 @@ export function RangeNotices({ limit, moreHref, headingLevel = 3, reserveClass =
         ))}
       </ul>
       {moreHref && limit && notices.length > limit && (
-        <Link href={moreHref} className={clsx(textLink, 'mt-2 text-sm')}>
+        <Link href={moreHref} className={clsx(textLink, 'mt-3 text-sm')}>
           すべてのお知らせ（{notices.length}件）
         </Link>
       )}

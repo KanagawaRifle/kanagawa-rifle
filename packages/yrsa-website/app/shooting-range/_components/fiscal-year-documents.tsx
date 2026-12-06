@@ -29,12 +29,12 @@ export function FiscalYearDocumentList({ seriesKey, year }: { seriesKey: string;
   const documents = schedule.state === 'ready' ? fiscalYearDocuments(seriesKey, year, schedule.events) : year.documents;
 
   return (
-    <ul className="mt-2 divide-y divide-stone-200 border-y border-stone-300 text-sm">
+    <ul className="mt-3 divide-y divide-stone-200 border-y border-stone-300 text-sm">
       {documentKeys.map((key) => {
         const document = documents[key];
         return (
           <li key={key} className="grid grid-cols-[5rem_1fr] gap-x-3 py-2.5">
-            <span className="text-range-700 font-bold">{documentLabels[key]}</span>
+            <span className="text-stone-600">{documentLabels[key]}</span>
             <span>
               {document.status === 'published' ? (
                 <DocumentLink documentKey={key} document={document} className={inlineLink} />
@@ -47,7 +47,7 @@ export function FiscalYearDocumentList({ seriesKey, year }: { seriesKey: string;
       })}
       {year.entryList && (
         <li className="grid grid-cols-[5rem_1fr] gap-x-3 py-2.5">
-          <span className="text-range-700 font-bold">{year.entryList.label}</span>
+          <span className="text-stone-600">{year.entryList.label}</span>
           <a href={year.entryList.url} target="_blank" rel="noopener noreferrer" className={inlineLink}>
             申込の受付状況を見る
             <span className="sr-only">（新しいタブで開きます）</span>
