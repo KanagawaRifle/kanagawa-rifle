@@ -346,7 +346,7 @@ export function DayDialog({
             <button
               type="button"
               onClick={close}
-              className="bg-range-800 hover:bg-range-900 focus-visible:ring-range-600 min-h-11 px-5 text-sm font-bold text-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+              className="bg-park-700 hover:bg-park-800 focus-visible:ring-range-600 min-h-11 px-5 text-sm font-bold text-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
             >
               閉じる
             </button>

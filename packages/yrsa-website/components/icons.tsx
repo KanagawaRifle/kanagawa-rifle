@@ -15,7 +15,11 @@ interface IconProps {
   className?: string;
 }
 
-function Svg({ className, children }: IconProps & { children: React.ReactNode }) {
+function Svg({
+  className,
+  children,
+  strokeWidth = 2,
+}: IconProps & { children: React.ReactNode; strokeWidth?: number }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -24,7 +28,7 @@ function Svg({ className, children }: IconProps & { children: React.ReactNode })
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -74,6 +78,39 @@ export function ChevronUpIcon({ className }: IconProps) {
   return (
     <Svg className={className}>
       <path d="m18 15-6-6-6 6" />
+    </Svg>
+  );
+}
+
+/**
+ * 行き先を示す矢印（射撃場のページの「詳しく見る」のリンク・目的別の入口・ページ内の目次・月の切り替え）
+ *
+ * 文字の「→」「↓」は端末の書体で形が変わり、Windows の游ゴシックでは細く長い矢印になって、太字のリンクの横で弱く見えた
+ * （2026-12-07）。どの端末でも同じ形・太さにするため SVG で描き、太字に合わせて線を少し太くする。大きさは文字に合わせて 1em 前後にする。
+ */
+export function ArrowRightIcon({ className }: IconProps) {
+  return (
+    <Svg className={className} strokeWidth={2.5}>
+      <path d="M5 12h14" />
+      <path d="m12 5 7 7-7 7" />
+    </Svg>
+  );
+}
+
+export function ArrowLeftIcon({ className }: IconProps) {
+  return (
+    <Svg className={className} strokeWidth={2.5}>
+      <path d="m12 19-7-7 7-7" />
+      <path d="M19 12H5" />
+    </Svg>
+  );
+}
+
+export function ArrowDownIcon({ className }: IconProps) {
+  return (
+    <Svg className={className} strokeWidth={2.5}>
+      <path d="M12 5v14" />
+      <path d="m19 12-7 7-7-7" />
     </Svg>
   );
 }

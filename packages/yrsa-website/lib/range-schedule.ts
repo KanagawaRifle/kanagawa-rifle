@@ -752,10 +752,26 @@ const shortToHeadline: Record<string, DayHeadline> = {
   [toneLabels.unknown]: '未確認',
 };
 
+/**
+ * joinServiceTexts の文を、種目の名前の部分（「一般練習は」など）と答え（「終日利用不可」など）に分けたもの
+ *
+ * 画面では答えを1つのまとまりとして組み、「終日利用」「不可」のように答えの途中で折り返さないために使う。
+ */
+export function serviceTextParts(texts: Record<ServiceKey, string>): { label: string; text: string }[] {
+  if (texts.general === texts.beam) {
+    return [{ label: `${serviceLabels.general}・${serviceLabels.beam}とも`, text: texts.general }];
+  }
+  return [
+    { label: `${serviceLabels.general}は`, text: texts.general },
+    { label: `、${serviceLabels.beam}は`, text: texts.beam },
+  ];
+}
+
 /** 一般練習・ビーム体験の文を一文にまとめる。同じなら「一般練習・ビーム体験とも終日利用不可」 */
 export function joinServiceTexts(texts: Record<ServiceKey, string>): string {
-  if (texts.general === texts.beam) return `${serviceLabels.general}・${serviceLabels.beam}とも${texts.general}`;
-  return `${serviceLabels.general}は${texts.general}、${serviceLabels.beam}は${texts.beam}`;
+  return serviceTextParts(texts)
+    .map((part) => part.label + part.text)
+    .join('');
 }
 
 /**

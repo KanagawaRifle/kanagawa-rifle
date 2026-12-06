@@ -87,7 +87,40 @@ export const parkLinks = {
    * 台風被害による一部開園中の案内。アーチェリー場連絡通路からハーブ園まで徒歩約10分で「階段や急な斜面がございます」とある。
    */
   partialOpeningNotice: 'https://www.kanagawaparks.com/kurihama/news/2026101916220410559.html',
+  /** 公園の「お花情報」。花畑ごとの季節の花と、園内で見られる花の一覧がある（2026-12-06 に本文を確認） */
+  flowers: 'https://www.kanagawaparks.com/kurihama/flowerinfo.html',
+  /** 公園の「公園だより」。公園のスタッフが最新の開花を伝える（2026-12-06 時点の最新は「12月4日 開花情報」） */
+  blog: 'https://www.kanagawaparks.com/kurihama/blog/',
 } as const;
+
+/** 季節。公園の「お花情報」は見ごろを月でなく季節で書いているので、季節で示す */
+export const seasons = ['春', '夏', '秋', '冬'] as const;
+export type Season = (typeof seasons)[number];
+
+/**
+ * 公園の花畑で見られる季節の花（施設トップの「射撃場のある公園」）
+ *
+ * 公園の「お花情報」（parkLinks.flowers、2026-12-06 に本文を確認）の「花畑のご紹介」から、花畑ごとの季節の花を書き写した。
+ * ポピー・コスモス園は「春にはポピー、秋にはコスモスが約100万本」、天空の花畑は「春にはネモフィラ、夏にはヒマワリ、冬～春にはナノハナ」。
+ * 公園は「開花のスケジュールは年によって調整します」としているので、月や日付は書かない。
+ * 並びは春から。color は見ごろの帯の色（花の色）。帯は飾りで、見ごろは season の文字でも示す。
+ * ポピー・コスモス園の「約100万本」は、行に入れると花の名前の列が折り返すので、表の横の注記に書く（park-section.tsx）。
+ */
+export const parkFlowers = [
+  { name: 'ポピー', season: '春', seasons: ['春'], place: 'ポピー・コスモス園', color: '#ec5a2c' },
+  { name: 'ネモフィラ', season: '春', seasons: ['春'], place: '天空の花畑', color: '#5b9ad8' },
+  { name: 'ヒマワリ', season: '夏', seasons: ['夏'], place: '天空の花畑', color: '#f2a100' },
+  { name: 'コスモス', season: '秋', seasons: ['秋'], place: 'ポピー・コスモス園', color: '#e8649a' },
+  { name: 'ナノハナ', season: '冬〜春', seasons: ['冬', '春'], place: '天空の花畑', color: '#f0cf1c' },
+] as const satisfies readonly {
+  name: string;
+  /** 見ごろの季節の文字（公園の表記） */
+  season: string;
+  /** 見ごろの帯を引く季節 */
+  seasons: readonly Season[];
+  place: string;
+  color: string;
+}[];
 
 /** 「神奈川県横須賀市神明町1番地」の形の住所 */
 export const shootingRangeAddress = `${shootingRange.address.region}${shootingRange.address.locality}${shootingRange.address.street}`;

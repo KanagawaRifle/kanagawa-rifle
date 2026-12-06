@@ -2,12 +2,12 @@
 
 import { clsx } from 'clsx';
 import Link from 'next/link';
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 
-import { deadlineFor, matchSeries } from '@/lib/competition-series';
+import { contactEntries, deadlineFor, matchSeries } from '@/lib/competition-series';
 import { eventDocuments } from '@/lib/event-documents';
-import { addDays, type DateKey } from '@/lib/japanese-holidays';
-import { formatMonthDay } from '@/lib/range-days';
+import { addDays, type DateKey, parseDateKey } from '@/lib/japanese-holidays';
+import { formatMonthDay, weekdayLabel } from '@/lib/range-days';
 import {
   addMonths,
   describeService,
@@ -15,7 +15,6 @@ import {
   formatUpdated,
   getDayStatus,
   isNotice,
-  joinServiceTexts,
   monthOf,
   monthsBetween,
   type ScheduleEvent,
@@ -24,8 +23,9 @@ import { shootingRange } from '@/lib/shooting-range';
 
 import { ApplicationContacts } from './application-contacts';
 import { DocumentItem } from './document-item';
+import { ServiceTexts } from './service-texts';
 import { useRangeSchedule } from '../_lib/schedule-client';
-import { compactLink, inlineLink } from '../_lib/styles';
+import { compactLink, figures, inlineLink, listAction, secondaryAction } from '../_lib/styles';
 import { useJapanNow } from '../_lib/use-japan-now';
 
 /** 先の予定を読み込む月数（今月を含む） */
@@ -51,6 +51,40 @@ function formatDates(event: ScheduleEvent) {
   return `${formatMonthDay(event.startDate)}${event.endDate !== event.startDate ? `〜${formatMonthDay(event.endDate)}` : ''}`;
 }
 
+/** 2026-12-05 → 12/5 */
+function slashDate(date: DateKey) {
+  const { month, day } = parseDateKey(date);
+  return `${month}/${day}`;
+}
+
+/**
+ * 一覧の左の列の大きな日付（幅 768px 以上）。競技場の日程表のように、数字を大きく、曜日を小さく添える
+ *
+ * 見出し（h3）にも同じ日付を文字で入れてあるので（読み上げ・検索用）、こちらは読み上げない。
+ */
+function DateBlock({ event }: { event: ScheduleEvent }) {
+  const range = event.endDate !== event.startDate;
+  return (
+    <p aria-hidden="true" className="hidden md:block">
+      <span
+        className={clsx(figures, 'block leading-none font-bold text-stone-900', range ? 'text-2xl' : 'text-[2.25rem]')}
+      >
+        {slashDate(event.startDate)}
+        {range && (
+          <>
+            <span className="mx-0.5 text-stone-500">–</span>
+            {slashDate(event.endDate)}
+          </>
+        )}
+      </span>
+      <span className="mt-1.5 block text-sm text-stone-600">
+        {weekdayLabel(event.startDate)}
+        {range && `〜${weekdayLabel(event.endDate)}`}
+      </span>
+    </p>
+  );
+}
+
 /** 予定表の大会（教室・お知らせを除く。同じ予定は1つにする） */
 function competitionsOf(events: readonly ScheduleEvent[]) {
   return events
@@ -66,21 +100,29 @@ function competitionsOf(events: readonly ScheduleEvent[]) {
 function RecentCompetitions({ events }: { events: readonly ScheduleEvent[] }) {
   if (events.length === 0) return null;
   return (
-    <div className="mt-8">
-      <h3 className="text-base font-bold text-stone-900">終わった大会の成績・資料</h3>
+    <div className="mt-12">
+      <h3 className="text-lg font-bold text-stone-900">終わった大会の成績・資料</h3>
       <p className="mt-1 text-xs text-stone-700">大会が終わってから{RECENT_DAYS}日のあいだ載せます。</p>
-      <ul className="mt-3 divide-y divide-stone-200 border-y border-stone-300 text-sm">
+      <ul className="mt-3 divide-y divide-stone-200 border-y border-stone-300 text-[0.9375rem]">
         {events.map((event) => {
           const series = matchSeries(event.title)!;
           const documents = eventDocuments(series, event, event.startDate);
           const hasResults = documents.items.some((document) => document.key === 'results');
           return (
-            <li key={event.id} className="py-3">
+            // 幅 768px 以上は、日付と大会名を左、資料を右に並べ、資料は大会名の行にそろえる（次回の大会の一覧と同じく、資料は間を空けて横に並べる）
+            <li
+              key={event.id}
+              className="py-3.5 md:grid md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] md:items-end md:gap-x-8"
+            >
+              {/*
+                日付を小さく上に、大会名をその下に置く（次回の大会の一覧の狭い画面と同じ組み方）。日付の後ろに続けると、
+                2日間の大会では左の列に収まらず、「冬季ランクリス」「ト競技会」と名前の途中で折り返した
+              */}
               <p className="font-bold text-stone-900">
-                <span className="font-normal text-stone-700 tabular-nums">{formatDates(event)}</span>
-                <span className="ml-3">{event.title}</span>
+                <span className="block text-sm font-normal text-stone-700 tabular-nums">{formatDates(event)}</span>
+                <span className="mt-0.5 block">{event.title}</span>
               </p>
-              <ul className="mt-1 space-y-0.5 text-stone-800">
+              <ul className="mt-1 flex flex-wrap gap-x-5 gap-y-0.5 text-stone-800 md:mt-0">
                 {documents.items.map(({ key, document }) => (
                   <DocumentItem key={key} documentKey={key} document={document} />
                 ))}
@@ -95,7 +137,7 @@ function RecentCompetitions({ events }: { events: readonly ScheduleEvent[] }) {
                 {!documents.fiscalYear && (
                   <li>
                     <Link href={series.href} className={compactLink}>
-                      {series.name}の案内（要項・過去の成績）
+                      {series.name}の案内<span className="inline-block">（要項・過去の成績）</span>
                     </Link>
                   </li>
                 )}
@@ -164,108 +206,159 @@ export function UpcomingCompetitions() {
 
   return (
     <div className={reserved}>
-      <ol className="divide-y divide-stone-200 border-y border-stone-200 border-t-stone-300">
+      <ol className="border-t border-stone-900">
         {events.map((event) => {
           const series = matchSeries(event.title)!;
           const offsite = eventKind(event) === 'offsite';
           const deadline = deadlineFor(series, event.startDate);
+          const closed = deadline !== undefined && deadline < today;
+          const contacts = contactEntries(series.application?.contacts);
           const documents = eventDocuments(series, event, event.startDate);
           return (
-            // 幅 768px 以上では、お知らせの一覧と同じく左の列に日付と大会名を置き、右に申込締切・申込方法などを続ける
-            <li key={event.id} className="py-5 md:grid md:grid-cols-[16rem_minmax(0,1fr)] md:gap-x-8 md:py-7">
-              <h3 className="font-bold text-stone-900">
-                <span className="block text-sm font-normal text-stone-700 tabular-nums md:text-[0.9375rem] md:text-stone-800">
-                  {formatDates(event)}
-                </span>
-                <span className="mt-0.5 block text-lg leading-snug [word-break:auto-phrase] md:mt-1 md:text-xl">
-                  {event.title}
-                  {/* 読み上げは「日付・大会名・開催中」の順 */}
-                  {event.startDate <= today && (
-                    <span className="ml-3 inline-block text-sm whitespace-nowrap text-red-700">開催中</span>
-                  )}
-                </span>
-              </h3>
-              <dl className="mt-3 grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-2 text-sm sm:grid-cols-[7rem_1fr] md:mt-0.5">
-                <dt className="text-stone-600">申込締切</dt>
-                <dd>
-                  {deadline ? (
-                    <>
-                      {formatMonthDay(deadline)}まで（{series.application!.deadline!.label}）
-                      {deadline < today && <span className="ml-1 font-bold">締切済み</span>}
-                    </>
-                  ) : (
-                    '要項・案内でご確認ください'
-                  )}
-                </dd>
-                <dt className="text-stone-600">申込方法</dt>
-                <dd>
-                  {series.application ? series.application.methods : '大会の案内でご確認ください'}
-                  <ApplicationContacts contacts={series.application?.contacts} />
-                  {series.application?.form && (
-                    // 申込方法の文（「…・FAX」）に続けて読めないよう、リンクは次の行に置く
-                    <span className="block">
-                      <a
-                        href={series.application.form}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={compactLink}
-                      >
-                        申込フォームを開く
-                        <span className="sr-only">（新しいタブで開きます）</span>
-                      </a>
-                    </span>
-                  )}
-                </dd>
-                <dt className="text-stone-600">資料</dt>
-                <dd>
-                  <ul className="space-y-0.5">
-                    {documents.items.map(({ key, document }) => (
-                      <DocumentItem key={key} documentKey={key} document={document} />
-                    ))}
-                    {!documents.fiscalYear && (
-                      <li>
-                        <Link href={series.href} className={compactLink}>
-                          {series.name}の案内（要項・過去の成績）
-                        </Link>
-                      </li>
+            /*
+              競技場の日程表のように、幅 768px 以上は左の列に大きな日付、右に大会名・締切・射撃場の利用・資料、右端に申込を置く。
+              申込締切などの項目名の列を立てた表にはしない（申込書のように見えた。2026-12-07）。
+              大会ごとに同じ電話・FAX・メールを並べず、申込先は開閉できる欄に入れる（申込方法の文は見えるところに置く）
+            */
+            <li
+              key={event.id}
+              className="border-b border-stone-200 py-6 md:grid md:grid-cols-[8.5rem_minmax(0,1fr)] md:gap-x-8 md:py-8 lg:grid-cols-[9.5rem_minmax(0,1fr)_14rem]"
+            >
+              <DateBlock event={event} />
+              <div className="min-w-0">
+                <h3 className="font-bold text-stone-900">
+                  {/* 幅 768px 以上は左の大きな日付が見えるので、見出しの日付は読み上げだけにする */}
+                  <span className="block text-sm font-normal text-stone-700 tabular-nums md:sr-only">
+                    {formatDates(event)}
+                  </span>
+                  <span className="mt-0.5 block text-xl leading-snug [word-break:auto-phrase] md:mt-0 md:text-2xl">
+                    {event.title}
+                    {/* 読み上げは「日付・大会名・開催中」の順 */}
+                    {event.startDate <= today && (
+                      <span className="ml-3 inline-block text-sm whitespace-nowrap text-red-700">開催中</span>
                     )}
-                    {documents.entryList && (
-                      <li>
-                        <a
-                          href={documents.entryList.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={compactLink}
-                        >
-                          {documents.entryList.label}
-                          <span className="sr-only">（新しいタブで開きます）</span>
-                        </a>
-                      </li>
-                    )}
-                  </ul>
-                </dd>
-                <dt className="text-stone-600">一般利用</dt>
-                <dd>
-                  {offsite ? (
-                    '会場は射撃場の外です。射撃場の利用には影響しません。'
-                  ) : (
-                    <ul className="space-y-0.5">
-                      {eventDays(event).map((date) => {
-                        const day = getDayStatus(date, schedule);
-                        return (
-                          <li key={date} className="[word-break:auto-phrase]">
-                            <span className="font-bold tabular-nums">{formatMonthDay(date)}</span>{' '}
-                            {joinServiceTexts({
-                              general: describeService('general', day.general, day.facility),
-                              beam: describeService('beam', day.beam, day.facility),
-                            })}
+                  </span>
+                </h3>
+                <dl className="mt-4 grid gap-x-8 gap-y-3 text-[0.9375rem] leading-relaxed sm:grid-cols-2">
+                  <div>
+                    <dt className="text-xs text-stone-600">申込締切</dt>
+                    <dd className="mt-0.5 text-stone-900">
+                      {deadline ? (
+                        <>
+                          <span className="font-bold">{formatMonthDay(deadline)}まで</span>（
+                          {series.application!.deadline!.label}）
+                          {closed && <span className="ml-1 font-bold">締切済み</span>}
+                        </>
+                      ) : (
+                        '要項・案内でご確認ください'
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-stone-600">射撃場の一般利用</dt>
+                    <dd className="mt-0.5 text-stone-900">
+                      {offsite ? (
+                        '会場は射撃場の外です。射撃場の利用には影響しません。'
+                      ) : (
+                        <ul className="space-y-0.5">
+                          {eventDays(event).map((date) => {
+                            const day = getDayStatus(date, schedule);
+                            return (
+                              <li key={date}>
+                                <span className="font-bold tabular-nums">{formatMonthDay(date)}</span>{' '}
+                                <ServiceTexts
+                                  texts={{
+                                    general: describeService('general', day.general, day.facility),
+                                    beam: describeService('beam', day.beam, day.facility),
+                                  }}
+                                />
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </dd>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <dt className="text-xs text-stone-600">資料</dt>
+                    <dd className="mt-0.5">
+                      {/* 資料は1行に間を空けて並べる（狭い画面では折り返す） */}
+                      <ul className="flex flex-wrap gap-x-5 gap-y-0.5 text-stone-800">
+                        {documents.items.map(({ key, document }) => (
+                          <DocumentItem key={key} documentKey={key} document={document} />
+                        ))}
+                        {!documents.fiscalYear && (
+                          <li>
+                            <Link href={series.href} className={compactLink}>
+                              {series.name}の案内<span className="inline-block">（要項・過去の成績）</span>
+                            </Link>
                           </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </dd>
-              </dl>
+                        )}
+                        {documents.entryList && (
+                          <li>
+                            <a
+                              href={documents.entryList.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={compactLink}
+                            >
+                              {documents.entryList.label}
+                              <span className="sr-only">（新しいタブで開きます）</span>
+                            </a>
+                          </li>
+                        )}
+                      </ul>
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+              {/*
+                申込。申込フォームがあればボタンにし（締切を過ぎた大会は目立たない形）、その下に申込方法の文と、
+                電話・FAX・メールの宛先を開閉できる欄に入れる。幅 1024px 以上は右端の列、狭い画面では内容の下に置く
+              */}
+              <div className="mt-5 text-sm leading-relaxed text-stone-800 md:col-start-2 lg:col-start-3 lg:row-start-1 lg:mt-1">
+                {series.application?.form && (
+                  <a
+                    href={series.application.form}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={clsx(closed ? secondaryAction : listAction, 'w-full sm:w-auto lg:w-full')}
+                  >
+                    申込フォームを開く
+                    <span className="sr-only">（新しいタブで開きます）</span>
+                  </a>
+                )}
+                {/*
+                  申込方法は方法ごとに1つのまとまりにし、「メー」「ル」のように語の途中で折り返さない。文節で折り返す
+                  （word-break: auto-phrase）と、大会の数だけ文節の解析が増え、モバイルの Lighthouse で一覧を描く処理が長くなった
+                */}
+                <p className={clsx(series.application?.form && 'mt-2', 'text-stone-700')}>
+                  申込方法：
+                  {series.application
+                    ? series.application.methods.split('・').map((method, index) => (
+                        <Fragment key={method}>
+                          {index > 0 && '・'}
+                          <span className="inline-block">{method}</span>
+                        </Fragment>
+                      ))
+                    : '大会の案内でご確認ください'}
+                </p>
+                {contacts.length > 0 && (
+                  <details className="group mt-1">
+                    <summary className="focus-visible:ring-range-600 inline-flex min-h-8 cursor-pointer list-none items-center gap-1 font-bold text-stone-900 hover:underline focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+                      <span aria-hidden="true" className="text-park-700 w-3 text-center group-open:hidden">
+                        ＋
+                      </span>
+                      <span aria-hidden="true" className="text-park-700 hidden w-3 text-center group-open:inline">
+                        −
+                      </span>
+                      {/* 宛先は申込方法に挙げたものだけ（電話を受けない大会は「FAX・メール」） */}
+                      申込先（{contacts.map((entry) => entry.label).join('・')}）
+                    </summary>
+                    <ApplicationContacts contacts={series.application?.contacts} className="mt-1 pl-4" />
+                  </details>
+                )}
+              </div>
             </li>
           );
         })}

@@ -30,20 +30,20 @@ export function StepList({ steps }: { steps: readonly Step[] }) {
             className={cn(
               'relative grid grid-cols-[1.25rem_1fr] gap-x-4 pb-7 last:pb-0 lg:block lg:pr-8 lg:pb-0',
               // 次の手順へつなぐ線（縦。幅 1024px 以上は横）
-              'not-last:before:bg-range-200 not-last:before:absolute not-last:before:top-4 not-last:before:-bottom-1 not-last:before:left-2.5 not-last:before:w-0.5 not-last:before:-translate-x-1/2',
+              'not-last:before:bg-park-200 not-last:before:absolute not-last:before:top-4 not-last:before:-bottom-1 not-last:before:left-2.5 not-last:before:w-0.5 not-last:before:-translate-x-1/2',
               'lg:not-last:before:top-[0.4375rem] lg:not-last:before:right-0 lg:not-last:before:bottom-auto lg:not-last:before:left-2 lg:not-last:before:h-0.5 lg:not-last:before:w-auto lg:not-last:before:translate-x-0',
             )}
           >
             <span
               aria-hidden="true"
               className={cn(
-                'border-range-800 relative z-10 mt-[0.4375rem] block h-4 w-4 justify-self-center rounded-full border-2 lg:mt-0 lg:justify-self-start',
-                isLast ? 'bg-range-800' : 'bg-white',
+                'border-park-700 relative z-10 mt-[0.4375rem] block h-4 w-4 justify-self-center rounded-full border-2 lg:mt-0 lg:justify-self-start',
+                isLast ? 'bg-park-700' : 'bg-white',
               )}
             />
             <div className="lg:mt-5">
               <h3 className="text-base leading-7 font-bold text-stone-900 sm:text-lg">
-                <span aria-hidden="true" className={cn(figures, 'text-range-800 mr-2')}>
+                <span aria-hidden="true" className={cn(figures, 'text-park-700 mr-2')}>
                   {index + 1}
                 </span>
                 {step.title}

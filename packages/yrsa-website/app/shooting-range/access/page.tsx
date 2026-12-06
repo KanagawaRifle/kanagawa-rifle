@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { ExternalLinkIcon, NavigationIcon, PhoneIcon } from '@/components/icons';
+import { provisionalPhotos } from '@/lib/provisional-photos';
 import {
   accessSummary,
   arrivalOrder,
@@ -30,7 +31,8 @@ import { AccessMap } from '../_components/access-map';
 import { FactRow, FactTable } from '../_components/fact-table';
 import { JsonLd } from '../_components/json-ld';
 import { hasPhoto, PhotoSlot } from '../_components/photo-slot';
-import { RangeHeader } from '../_components/range-header';
+import { headPhotos, RangeHeader } from '../_components/range-header';
+import { PhotoCredits, PhotoFigure } from '../_components/range-photo';
 import { RangeSection } from '../_components/range-section';
 import { RangeShare } from '../_components/range-share';
 import { createRangeMetadata } from '../_lib/metadata';
@@ -227,8 +229,9 @@ export default function ShootingRangeAccessPage() {
             利用券は{office.mark}事務所の券売機で先に買い、{reception.mark}射撃場の受付で渡します。
             {ticketFlow.notAtReception}。
           </p>
+          {/* 印と地点の名前の間は折り返さない（行末に「→ ③」だけが残り、次の行から名前が始まった） */}
           <p className="mt-2 mb-8 max-w-[42rem] text-sm leading-relaxed [word-break:auto-phrase] text-stone-700">
-            {arrivalOrder.join(' → ')}
+            {arrivalOrder.map((stop) => stop.replace(' ', '\u00a0')).join(' → ')}
           </p>
           {/*
             幅 1024px 以上では、道順を左に、案内図を右に並べて見比べられるようにする（図は画面より高いので、上端に留めない）。
@@ -254,9 +257,10 @@ export default function ShootingRangeAccessPage() {
             </div>
             <AccessMap className="mt-12 lg:mt-1" />
           </div>
-          <p className="mt-8 text-sm leading-relaxed text-stone-700">
-            ※公園の中から来る場合は、{accessSummary.inPark}（{accessSummary.inParkNote}）。
-            利用券の購入から受付までの手順は、
+          {/* 上の要約の文と同じ幅で折り返す（本文の幅いっぱいの1行は長すぎて読みにくく、最後の「い。」だけが次の行に残った） */}
+          <p className="mt-8 max-w-[42rem] text-sm leading-relaxed text-stone-700">
+            {/* 2つの文を1行に続けて書く（行を分けると、句点の後ろに空白が入る） */}
+            {`公園の中から来る場合は、${accessSummary.inPark}（${accessSummary.inParkNote}）。利用券の購入から受付までの手順は、`}
             <Link href={`${rangePages.guide.href}#flow`} className={inlineLink}>
               ご利用の流れ
             </Link>
@@ -270,7 +274,18 @@ export default function ShootingRangeAccessPage() {
             <RouteSteps label="佐原ICからの道順" steps={carRoute} />
             <div className="mt-8 border-t border-stone-300 pt-1">
               <FactTable caption="駐車場">
-                <FactRow label={facility.parking.name}>{parkingSummary}</FactRow>
+                {/* 項目名の列（狭い画面で7字ほど）に収まらないので、「射撃場」の後ろで折り返せるようにする（「駐」「車場」と分かれない） */}
+                <FactRow
+                  label={
+                    <>
+                      {facility.parking.name.slice(0, 3)}
+                      <wbr />
+                      {facility.parking.name.slice(3)}
+                    </>
+                  }
+                >
+                  {parkingSummary}
+                </FactRow>
                 <FactRow label="満車のとき">
                   {facility.parking.overflow}（公園の{facility.parking.overflowFee}駐車場）をご利用ください。
                   <span className="mt-1 block text-stone-700">
@@ -283,9 +298,14 @@ export default function ShootingRangeAccessPage() {
           </RangeSection>
 
           <RangeSection id="by-train" title="電車・バスでお越しの場合">
+            {/* 降りる駅と、バスに乗る駅前のバスターミナルの写真（仮置き。lib/provisional-photos.ts） */}
+            <div className="mb-8 grid grid-cols-2 gap-3 sm:gap-4">
+              <PhotoFigure photo={provisionalPhotos.stationSign} sizes="(min-width: 1024px) 16rem, 50vw" />
+              <PhotoFigure photo={provisionalPhotos.busTerminal} sizes="(min-width: 1024px) 16rem, 50vw" />
+            </div>
             <RouteSteps label="京急久里浜駅からの道順" steps={transitRoute} />
             <p className="mt-4 text-sm text-stone-700">
-              ※バスの時刻は
+              バスの時刻は
               <a href={accessSummary.busTimetableUrl} target="_blank" rel="noopener noreferrer" className={inlineLink}>
                 京浜急行バスの時刻・運賃検索
                 <span className="sr-only">（新しいタブで開きます）</span>
@@ -334,6 +354,10 @@ export default function ShootingRangeAccessPage() {
           </p>
         </RangeSection>
 
+        <PhotoCredits
+          photos={[headPhotos.access.photo, provisionalPhotos.stationSign, provisionalPhotos.busTerminal]}
+        />
+
         <RangeShare path={rangePages.access.href} title={title} />
       </div>
     </>
@@ -356,13 +380,13 @@ function RouteSteps({ label, steps, photoBeside = false }: { label: string; step
         return (
           <li
             key={step.title}
-            className="not-last:before:bg-range-200 relative grid grid-cols-[1.25rem_1fr] gap-x-4 pb-8 not-last:before:absolute not-last:before:top-4 not-last:before:-bottom-1 not-last:before:left-2.5 not-last:before:w-0.5 not-last:before:-translate-x-1/2 last:pb-0"
+            className="not-last:before:bg-park-200 relative grid grid-cols-[1.25rem_1fr] gap-x-4 pb-8 not-last:before:absolute not-last:before:top-4 not-last:before:-bottom-1 not-last:before:left-2.5 not-last:before:w-0.5 not-last:before:-translate-x-1/2 last:pb-0"
           >
             <span
               aria-hidden="true"
               className={cn(
-                'border-range-800 relative z-10 mt-[0.4375rem] h-4 w-4 justify-self-center rounded-full border-2',
-                isLast ? 'bg-range-800' : 'bg-white',
+                'border-park-700 relative z-10 mt-[0.4375rem] h-4 w-4 justify-self-center rounded-full border-2',
+                isLast ? 'bg-park-700' : 'bg-white',
               )}
             />
             <div

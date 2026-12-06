@@ -1,7 +1,6 @@
 'use client';
 
 import { clsx } from 'clsx';
-import Link from 'next/link';
 import { useMemo } from 'react';
 
 import { addDays, type DateKey } from '@/lib/japanese-holidays';
@@ -11,8 +10,9 @@ import { monthsBetween } from '@/lib/range-schedule';
 import { sanitizeHtml } from '@/lib/sanitize';
 import { formatDate, shootingRange } from '@/lib/shooting-range';
 
+import { MoreLink } from './more-link';
 import { useRangeSchedule } from '../_lib/schedule-client';
-import { inlineLink, textLink } from '../_lib/styles';
+import { inlineLink } from '../_lib/styles';
 import { useJapanNow } from '../_lib/use-japan-now';
 
 /** お知らせを載せる期間（今日から何日先まで） */
@@ -136,9 +136,9 @@ export function RangeNotices({ limit, moreHref, headingLevel = 3, reserveClass =
         ))}
       </ul>
       {moreHref && limit && notices.length > limit && (
-        <Link href={moreHref} className={clsx(textLink, 'mt-3 text-sm')}>
+        <MoreLink href={moreHref} className="mt-4">
           すべてのお知らせ（{notices.length}件）
-        </Link>
+        </MoreLink>
       )}
     </div>
   );

@@ -1,5 +1,6 @@
 import { beamRifleTotals, feeRevisionDate, formatYen, hourlyFees } from '@/lib/shooting-range';
 
+import { KeepParens } from './keep-parens';
 import { figures, tableHead } from '../_lib/styles';
 
 /** 料金表。見出しの行は塗らずに灰色の罫線で区切り、金額は本文より大きく（料金を探して来る人がすぐ読めるように）右に揃える */
@@ -17,7 +18,10 @@ function FeeTable({ caption, rows, footer }: { caption: string; rows: readonly F
   return (
     <div className="max-w-xl overflow-x-auto">
       <table className="w-full min-w-[300px] border-collapse text-sm tabular-nums">
-        <caption className="pb-3 text-left font-bold [word-break:auto-phrase] text-stone-900">{caption}</caption>
+        {/* 表題の括弧の中（「（施設利用料＋レンタル料）」など）は途中で折り返さず、2行になるときは行の長さをそろえる */}
+        <caption className="pb-3 text-left font-bold text-balance [word-break:auto-phrase] text-stone-900">
+          <KeepParens text={caption} />
+        </caption>
         <thead>
           <tr className="border-b border-stone-400">
             <th scope="col" className={`${headClass} pl-0 text-left sm:pl-0`}>

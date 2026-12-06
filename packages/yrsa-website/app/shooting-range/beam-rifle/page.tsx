@@ -1,8 +1,7 @@
-import Image from 'next/image';
 import Link from 'next/link';
 
 import { FAQSchema, type FAQItem } from '@/components';
-import { ExternalLinkIcon } from '@/components/icons';
+import { provisionalPhotos } from '@/lib/provisional-photos';
 import {
   airGunPermit,
   beamRifleExperience,
@@ -30,9 +29,11 @@ import { FaqList } from '../_components/faq-list';
 import { BeamRifleTotalTable } from '../_components/fee-tables';
 import { InfoList, type InfoItem } from '../_components/info-list';
 import { JsonLd } from '../_components/json-ld';
+import { MoreLink } from '../_components/more-link';
 import { hasPhoto, PhotoSlot } from '../_components/photo-slot';
 import { RangeCalendar } from '../_components/range-calendar';
-import { RangeHeader } from '../_components/range-header';
+import { headPhotos, RangeHeader } from '../_components/range-header';
+import { PhotoCredits, PhotoFigure } from '../_components/range-photo';
 import { RangeSection } from '../_components/range-section';
 import { RangeShare } from '../_components/range-share';
 import { RangeStatusPanel } from '../_components/range-status';
@@ -48,7 +49,6 @@ import {
   sectionStack,
   subHeading,
   tableHead,
-  textLink,
 } from '../_lib/styles';
 
 const eligibility = openingHours.beamRifle.eligibility;
@@ -82,7 +82,7 @@ export const metadata = createRangeMetadata({
 /**
  * 体験の要点。項目名と短い答えを先に見せる
  *
- * 料金は緑の面の中でいちばん大きく出すので、ここには含めない（ExperienceOverview の先頭に置く）。
+ * 料金はピンクの面の中でいちばん大きく出すので、ここには含めない（ExperienceOverview の先頭に置く）。
  */
 const keyFacts: InfoItem[] = [
   {
@@ -102,7 +102,7 @@ const keyFacts: InfoItem[] = [
     children: (
       <>
         大会などで休止する日があります。
-        <a href="#dates" className="underline decoration-white/60 underline-offset-[0.2em] hover:decoration-white">
+        <a href="#dates" className={inlineLink}>
           体験できる日
         </a>
         をご確認ください。
@@ -238,7 +238,7 @@ export default function BeamRiflePage() {
       <RangeHeader current="beamRifle" lead={intro} toc={toc} />
 
       <div className={`${pageContainer} ${sectionStack} pb-20 sm:pb-28`}>
-        <RangeSection id="overview" title="体験の概要" band="green">
+        <RangeSection id="overview" title="体験の概要" band>
           <ExperienceOverview />
         </RangeSection>
 
@@ -274,16 +274,23 @@ export default function BeamRiflePage() {
               </div>
             </div>
           ) : (
-            <p className={`${prose} max-w-[46rem] text-lg leading-[2] text-stone-800 sm:text-xl sm:leading-[2]`}>
-              {experienceText}
-            </p>
+            // 体験の写真を撮るまでは、レーザー式の銃と得点の画面の写真を仮置きする（lib/provisional-photos.ts）。写真を文より広く取る
+            <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:gap-14">
+              <p className={`${prose} text-lg leading-[2] text-stone-800 sm:text-xl sm:leading-[2]`}>
+                {experienceText}
+              </p>
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:pt-2">
+                <PhotoFigure photo={provisionalPhotos.laserRifle} sizes="(min-width: 1024px) 20rem, 50vw" />
+                <PhotoFigure photo={provisionalPhotos.scoreMonitor} sizes="(min-width: 1024px) 20rem, 50vw" />
+              </div>
+            </div>
           )}
         </RangeSection>
 
         <RangeSection id="steps" title="当日の流れ" band>
           <StepList steps={steps} />
           <p className="mt-4 text-sm text-stone-700">
-            ※駐車場や公園の入口から射撃場までの道順は
+            駐車場や公園の入口から射撃場までの道順は
             <Link href={`${rangePages.access.href}#in-park`} className={inlineLink}>
               アクセス・駐車場
             </Link>
@@ -306,9 +313,9 @@ export default function BeamRiflePage() {
             <li>市内料金は、横須賀市内に在住・在勤・在学の方の料金です。</li>
             <li>{disabilityDiscount}。対象となる料金は射撃場にお問い合わせください。</li>
           </ul>
-          <Link href={`${rangePages.guide.href}#fees`} className={`${textLink} mt-2 text-sm`}>
+          <MoreLink href={`${rangePages.guide.href}#fees`} className="mt-3 text-[0.9375rem]">
             施設利用料金の表（利用案内・料金）
-          </Link>
+          </MoreLink>
         </RangeSection>
 
         <RangeSection id="preparation" title="服装・持ち物">
@@ -327,7 +334,7 @@ export default function BeamRiflePage() {
         <RangeSection id="faq" title="よくある質問" band>
           <FaqList items={faqItems} />
           <p className="mt-4 text-sm text-stone-700">
-            ※開場時間・休場日・駐車場などについては、
+            開場時間・休場日・駐車場などについては、
             <Link href={`${rangePages.guide.href}#faq`} className={inlineLink}>
               利用案内・料金のよくある質問
             </Link>
@@ -353,6 +360,10 @@ export default function BeamRiflePage() {
           </ul>
         </RangeSection>
 
+        <PhotoCredits
+          photos={[headPhotos.beamRifle.photo, provisionalPhotos.laserRifle, provisionalPhotos.scoreMonitor]}
+        />
+
         <RangeShare path={rangePages.beamRifle.href} title={title} />
       </div>
     </>
@@ -360,7 +371,7 @@ export default function BeamRiflePage() {
 }
 
 /**
- * 体験の概要（施設の緑の面）。料金を大きく出し、対象・受付時間などを2列に並べる（幅 1024px 以上は料金を左の列に置く）
+ * 体験の概要（公園のピンクの面）。料金を大きく出し、対象・受付時間などを2列に並べる（幅 1024px 以上は料金を左の列に置く）
  *
  * 料金は市外から訪れる人が払う額を先に大きく出し、市内の料金を下に添える。一覧は「項目名：答え」の順に読み上げられる。
  * 射場の写真は、幅 768px 以上ではページの見出しの後ろにあるので、狭い画面でだけ一覧の下に置く。
@@ -370,12 +381,12 @@ function ExperienceOverview() {
     <div className="grid gap-10">
       <ul
         aria-label="ビームライフル体験の概要"
-        className="grid border-t border-white/40 sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-12"
+        className="grid border-t border-stone-300 sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-12"
         role="list"
       >
         {/* 幅 1024px 以上では、料金を左の列に縦に大きく置き、残りの5項目を右の2列に並べる */}
-        <li className="border-b border-white/25 pt-4 pb-6 sm:col-span-2 lg:col-span-1 lg:row-span-3">
-          <p className="text-range-100 text-sm">
+        <li className="border-b border-stone-200 pt-4 pb-6 sm:col-span-2 lg:col-span-1 lg:row-span-3">
+          <p className="text-sm text-stone-600">
             料金<span className="sr-only">：</span>
           </p>
           <div className="mt-2">
@@ -383,7 +394,7 @@ function ExperienceOverview() {
             {overviewFees.map((fee, index) => (
               <p key={fee.label} className="flex items-baseline gap-4 tabular-nums">
                 {index > 0 && <span className="sr-only">・</span>}
-                <span className="text-range-100 w-[5.5rem] shrink-0 text-base sm:text-lg">{fee.label} </span>
+                <span className="w-[5.5rem] shrink-0 text-base text-stone-600 sm:text-lg">{fee.label} </span>
                 <span
                   className={`${figures} text-[2.5rem] leading-[1.2] font-bold tracking-[0.02em] whitespace-nowrap sm:text-[3.25rem]`}
                 >
@@ -391,7 +402,7 @@ function ExperienceOverview() {
                 </span>
               </p>
             ))}
-            <p className="text-range-50 mt-3 text-[0.9375rem] leading-relaxed">
+            <p className="mt-3 text-[0.9375rem] leading-relaxed text-stone-700">
               1時間・レンタル料込み（施設利用料とレンタル料の合計）。横須賀市内に在住・在勤・在学の方は、
               <span className="whitespace-nowrap">大人 {formatYen(adultTotal.resident)}</span>・
               <span className="whitespace-nowrap">小中学生 {formatYen(childTotal.resident)}</span>です。
@@ -403,51 +414,30 @@ function ExperienceOverview() {
           <li
             key={label}
             className={cn(
-              'border-b border-white/25 py-4',
+              'border-b border-stone-200 py-4',
               index === keyFacts.length - 1 && keyFacts.length % 2 === 1 && 'sm:col-span-2',
             )}
           >
-            <p className="text-range-100 text-sm">
+            <p className="text-sm text-stone-600">
               {label}
               <span className="sr-only">：</span>
             </p>
             <div className="mt-1">
               <p className={`${figures} text-lg leading-snug font-bold sm:text-xl`}>{answer}</p>
-              {children && <div className="text-range-50 mt-1 text-sm leading-relaxed">{children}</div>}
+              {children && <div className="mt-1 text-sm leading-relaxed text-stone-700">{children}</div>}
             </div>
           </li>
         ))}
       </ul>
-      <RangePhoto />
     </div>
   );
 }
 
 /**
- * 射場の写真（体験の概要の一覧の下。幅 768px 未満だけ）。射撃場の写真から中央の射座を 2:1 に切り出したもの（hero-narrow）を、
- * 4:3 の枠で的の並ぶ辺りを見せる
+ * 関連情報の1項目。見出し・説明・リンクの順に置く
  *
- * 最初の画面より下にあり、幅 768px 以上では出さない（隠した遅延読み込みの画像は読み込まれない）ので、遅延読み込みにする。
+ * リンクはほかの節の終わりと同じ MoreLink にする（緑の小さな下線付きの文字が並ぶと、自治体のサイトのように見えた。2026-12-07）。
  */
-function RangePhoto() {
-  const { heroImage } = shootingRange;
-  return (
-    <picture className="block aspect-[4/3] bg-white/10 md:hidden">
-      <source type="image/avif" srcSet={`${heroImage.narrow.avif} ${heroImage.narrow.width}w`} sizes="100vw" />
-      <source type="image/webp" srcSet={`${heroImage.narrow.webp} ${heroImage.narrow.width}w`} sizes="100vw" />
-      <Image
-        src={heroImage.jpg}
-        alt={heroImage.alt}
-        width={heroImage.width}
-        height={heroImage.height}
-        loading="lazy"
-        className="h-full w-full object-cover object-[50%_70%]"
-      />
-    </picture>
-  );
-}
-
-/** 関連情報の1項目。見出し・説明・リンクの順に置く */
 function RelatedItem({
   title,
   body,
@@ -466,17 +456,9 @@ function RelatedItem({
     <li className="py-5">
       <h3 className={subHeading}>{title}</h3>
       <p className="mt-1 text-sm leading-relaxed text-stone-700">{body}</p>
-      {external ? (
-        <a href={href} target="_blank" rel="noopener noreferrer" className={`${textLink} text-sm`}>
-          {label}
-          <ExternalLinkIcon className="h-4 w-4 shrink-0" />
-          <span className="sr-only">（新しいタブで開きます）</span>
-        </a>
-      ) : (
-        <Link href={href} className={`${textLink} text-sm`}>
-          {label}
-        </Link>
-      )}
+      <MoreLink href={href} external={external} className="mt-1 text-[0.9375rem]">
+        {label}
+      </MoreLink>
     </li>
   );
 }
@@ -495,7 +477,7 @@ function FamilyExample() {
   return (
     <div className="max-w-xl">
       <table className="w-full border-collapse text-sm tabular-nums">
-        <caption className="pb-3 text-left font-bold [word-break:auto-phrase] text-stone-900">
+        <caption className="pb-3 text-left font-bold text-balance [word-break:auto-phrase] text-stone-900">
           例：大人1人と小学生1人が、それぞれ1時間体験する場合
         </caption>
         <thead>

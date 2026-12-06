@@ -46,7 +46,8 @@ export function DocumentLink({
           <span className="sr-only">（{pdf ? 'PDF・' : ''}新しいタブで開きます）</span>
         </a>
       )}
-      {remark && <span className="text-stone-700">（{remark}）</span>}
+      {/* 添え書きは括弧ごと1つのまとまりにし、行に収まらなければまとめて次の行へ送る（「・初」「版）」のように分かれない） */}
+      {remark && <span className="inline-block text-stone-700">（{remark}）</span>}
     </>
   );
 }

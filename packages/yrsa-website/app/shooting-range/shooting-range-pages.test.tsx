@@ -1,4 +1,7 @@
 import '@testing-library/jest-dom/vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { render, screen, within } from '@testing-library/react';
 import type { Metadata } from 'next';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { rankListFiscalYears } from '@/lib/competition-series';
 import { siteConfig } from '@/lib/config';
 import { buildLlmsTxt } from '@/lib/llms';
+import { provisionalPhotos } from '@/lib/provisional-photos';
 import {
   accessSummary,
   airGunPermit,
@@ -23,6 +27,7 @@ import {
   infoUpdatedAt,
   openingHours,
   overflowWalk,
+  parkFlowers,
   parkingSummary,
   parkLinks,
   parkManagement,
@@ -35,6 +40,7 @@ import {
 } from '@/lib/shooting-range';
 
 import sitemap from '../sitemap';
+import { RangeSiteHeader } from './_components/range-site-header';
 import { mockCalendar } from './_lib/calendar-fixture';
 import AccessPage, { metadata as accessMetadata } from './access/page';
 import BeamRiflePage, { metadata as beamRifleMetadata } from './beam-rifle/page';
@@ -213,7 +219,8 @@ describe('shooting range layout', () => {
       'href',
       `tel:${parkManagement.office.telephone}`,
     );
-    expect(within(contact).getByText(new RegExp(parkManagement.manager))).toBeVisible();
+    // 設置者・指定管理者の行（自治体の施設案内の定型）は各ページの末尾に置かず、利用案内のページの設備の表に書く
+    expect(contact).not.toHaveTextContent('指定管理者');
   });
 
   it('gives search engines the date the range information last changed', () => {
@@ -266,12 +273,11 @@ describe('shooting range overview page', () => {
     const photo = screen.getByRole('img', { name: shootingRange.heroImage.alt });
     expect(today).toHaveTextContent('本日の一般練習');
     expect(today).toHaveTextContent('本日のビーム体験');
-    expect(within(today).getByRole('heading', { name: '別の日を調べる' })).toBeVisible();
-    // 施設名 → 本日の欄 → 入口 → 写真 の順に置き、写真で最初の画面の情報を押し下げない
+    // 読み上げの順は 施設名 → 本日の利用案内（一行の帯） → 写真 → 入口。写真は見た目の順だけを先頭にする
     for (const [before, after] of [
       [h1, today],
+      [today, photo],
       [today, entrances],
-      [entrances, photo],
     ] as const) {
       expect(before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
@@ -324,27 +330,31 @@ describe('shooting range overview page', () => {
     expect(days).toHaveAttribute('id', 'days');
     expect(
       within(screen.getByRole('region', { name: '本日の利用案内' })).getByRole('link', {
-        name: '月のカレンダー',
+        name: '月の予定を見る',
       }),
     ).toHaveAttribute('href', '#days');
   });
 
-  it('lists the beam pistol lane without a rental and step-free access to the lanes', () => {
+  it('introduces the range in a few sentences and leaves the equipment tables to the guide', () => {
     render(<OverviewPage />);
-    // 施設概要は、射場の設備と、駐車場・沿革などの2つの表に分けて左右に並べる
-    const equipment = screen.getByRole('table', { name: '射場の設備' });
-    const background = screen.getByRole('table', { name: '駐車場・沿革など' });
-    expect(within(equipment).getByRole('row', { name: /ビームピストル/ })).toHaveTextContent('貸し出しはありません');
-    expect(within(equipment).getByRole('row', { name: /空調/ })).toHaveTextContent(facility.airConditioning);
-    expect(within(equipment).getByRole('row', { name: /ペレット・標的紙/ })).toHaveTextContent('頒布');
-    expect(within(equipment).getByRole('row', { name: /使用可能な銃/ })).toHaveTextContent('トイガン');
-    expect(within(background).getByRole('row', { name: /バリアフリー/ })).toHaveTextContent(visitInfo.wheelchair);
-    expect(within(background).getByRole('row', { name: /沿革/ })).toHaveTextContent('1999年');
+    // 項目名と答えの長い表（自治体の施設案内の組み方）は施設トップに置かず、利用案内のページの「施設・設備」に置く
+    const about = screen.getByRole('region', { name: '射場について' });
+    expect(about).toHaveTextContent(
+      `${facility.lanes}・射撃距離${facility.distance}の、日本ライフル射撃協会の公認射撃場です`,
+    );
+    expect(about).toHaveTextContent('ビームピストル用の射座も1つあります（銃の貸し出しはありません）');
+    expect(about).toHaveTextContent(visitInfo.wheelchair);
+    expect(about).toHaveTextContent('1999年');
+    expect(within(about).getByRole('link', { name: '設備・駐車場の詳細' })).toHaveAttribute(
+      'href',
+      '/shooting-range/guide#facility',
+    );
+    expect(screen.queryByRole('table', { name: '射場の設備' })).toBeNull();
   });
 
   it('shows the non-resident facility fee first, with the resident fee beside it', () => {
     render(<OverviewPage />);
-    const facts = screen.getByRole('region', { name: '基本情報' });
+    const facts = screen.getByRole('region', { name: '開場時間・料金' });
     const fee = within(facts).getByText('施設利用料（1時間）').nextElementSibling!;
     const [adult, , child] = hourlyFees;
     expect(fee.textContent).toMatch(
@@ -356,7 +366,7 @@ describe('shooting range overview page', () => {
 
   it('links the quick facts to the schedule, fee table, directions and the range phone', () => {
     render(<OverviewPage />);
-    const facts = screen.getByRole('region', { name: '基本情報' });
+    const facts = screen.getByRole('region', { name: '開場時間・料金' });
     expect(within(facts).getByRole('link', { name: '予定を見る' })).toHaveAttribute('href', '#days');
     expect(within(facts).getByRole('link', { name: '料金表' })).toHaveAttribute('href', '/shooting-range/guide#fees');
     expect(within(facts).getByRole('link', { name: '行き方' })).toHaveAttribute('href', '/shooting-range/access');
@@ -365,9 +375,91 @@ describe('shooting range overview page', () => {
       `tel:${shootingRange.telephone}`,
     );
   });
+
+  it('shows the park around the range with its flower fields, after the range information', () => {
+    render(<OverviewPage />);
+    const park = screen.getByRole('region', { name: '射撃場のある公園' });
+    // 施設の案内（大会・教室）を読み終えた後に置く
+    const events = screen.getByRole('region', { name: '大会・教室' });
+    expect(events.compareDocumentPosition(park) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // 写真はプレースホルダー（無地の灰色）のあいだ、飾りとして読み上げず、説明も出典も出さない（README の「仮置きの写真」）
+    // （next/image はこのテストでは role="img" と aria-label の要素に置き換えてある）
+    const images = [...park.querySelectorAll('[role="img"]')];
+    expect(images.length).toBeGreaterThanOrEqual(4);
+    for (const image of images) expect(image).toHaveAttribute('aria-label', '');
+    expect(park.querySelector('figcaption')).toBeNull();
+    expect(screen.queryByText('写真の出典')).toBeNull();
+    expect(screen.queryByText(/Wikimedia Commons|公式サイト/)).toBeNull();
+  });
+
+  it('shows the placeholder photos without alt text, captions or credits until the real photos replace them', () => {
+    // 灰色の面に、仮に選んでいた別の写真の説明・出典を付けない
+    for (const [key, photo] of Object.entries(provisionalPhotos)) {
+      if (key === 'rangeFront') continue;
+      expect(photo.alt).toBe('');
+      expect('caption' in photo).toBe(false);
+      expect('credit' in photo).toBe(false);
+    }
+    for (const Page of [OverviewPage, BeamRiflePage, CompetitionsPage, AccessPage, NewsPage, GuidePage]) {
+      const { unmount } = render(<Page />);
+      expect(screen.queryByText(/^イメージ：/)).toBeNull();
+      expect(screen.queryByText('写真の出典')).toBeNull();
+      unmount();
+    }
+  });
+
+  it("lists the park's seasonal flowers by season and sends visitors to the park for the current bloom", () => {
+    render(<OverviewPage />);
+    const park = screen.getByRole('region', { name: '射撃場のある公園' });
+    const flowers = within(park).getByRole('list', { name: '花畑の季節の花' });
+    // 季節は帯の色だけでなく文字でも示す（読み上げでも、色の見分けにくい人にも伝わる）
+    expect(
+      within(flowers)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(parkFlowers.map((flower) => `${flower.name}${flower.season}が見ごろ。${flower.place}`));
+    expect(park).toHaveTextContent('見ごろは年によって変わります');
+    expect(park).toHaveTextContent('公園の中から射撃場へは入れません');
+    for (const [name, href] of [
+      ['公園のお花情報', parkLinks.flowers],
+      ['公園だより（最新の開花）', parkLinks.blog],
+      ['公園のお知らせ（開園の状況）', parkLinks.news],
+    ] as const) {
+      // 読み上げの名前は「公園のお花情報（くりはま花の国のホームページ・新しいタブで開きます）」。先頭の文字で探す
+      // （リンク名から正規表現を作ると、CodeQL が組になった URL まで正規表現に入ると見なして警告した）
+      const link = within(park).getByRole('link', { name: (accessibleName) => accessibleName.startsWith(name) });
+      expect(link).toHaveAttribute('href', href);
+      expect(link).toHaveAttribute('target', '_blank');
+    }
+  });
+
+  it('introduces the range as part of a park known for its poppies and cosmos', () => {
+    render(<OverviewPage />);
+    expect(
+      screen.getByText(/春のポピー・秋のコスモスで知られる横須賀市の公園「くりはま花の国」の中にある/),
+    ).toBeVisible();
+  });
 });
 
 describe('shooting range guide page', () => {
+  it('lists the equipment, parking, history and who runs the park in the facility tables', () => {
+    render(<GuidePage />);
+    const section = screen.getByRole('region', { name: '施設・設備' });
+    expect(section).toHaveAttribute('id', 'facility');
+    // 射場の設備と、駐車場・沿革などの2つの表に分けて左右に並べる
+    const equipment = within(section).getByRole('table', { name: '射場の設備' });
+    const background = within(section).getByRole('table', { name: '駐車場・沿革など' });
+    expect(within(equipment).getByRole('row', { name: /ビームピストル/ })).toHaveTextContent('貸し出しはありません');
+    expect(within(equipment).getByRole('row', { name: /空調/ })).toHaveTextContent(facility.airConditioning);
+    expect(within(equipment).getByRole('row', { name: /ペレット・標的紙/ })).toHaveTextContent('頒布');
+    expect(within(equipment).getByRole('row', { name: /使用可能な銃/ })).toHaveTextContent('トイガン');
+    expect(within(background).getByRole('row', { name: /バリアフリー/ })).toHaveTextContent(visitInfo.wheelchair);
+    expect(within(background).getByRole('row', { name: /沿革/ })).toHaveTextContent('1999年');
+    expect(within(background).getByRole('row', { name: /設置・管理/ })).toHaveTextContent(
+      `${parkManagement.owner}が設置公園の指定管理者：${parkManagement.manager}`,
+    );
+  });
+
   it('shows the same questions and answers that the FAQ structured data declares', () => {
     const { container } = render(<GuidePage />);
     const faq = readJsonLd(container).find((node) => node['@type'] === 'FAQPage');
@@ -759,9 +851,11 @@ describe('shooting range access page', () => {
   it('puts no empty photo frames or notes for the photographer on the page while photos are missing', () => {
     const { container } = render(<AccessPage />);
     expect(container).not.toHaveTextContent('写真を準備しています');
-    // 写真がまだない地点には figure を置かない（案内図の figure だけ）
-    expect(screen.getAllByRole('figure')).toHaveLength(1);
+    // 写真がまだない地点には figure を置かない（案内図と、電車・バスの仮置きの写真2枚だけ）
+    expect(screen.getAllByRole('figure')).toHaveLength(3);
     expect(Object.values(rangePhotos).some((photo) => photo.src)).toBe(false);
+    const byTrain = screen.getByRole('region', { name: '電車・バスでお越しの場合' });
+    expect(within(byTrain).getAllByRole('figure')).toHaveLength(2);
   });
 
   it('states the confirmed barrier-free route and facilities with their sources', () => {
@@ -819,10 +913,6 @@ describe('dedicated car park spaces', () => {
     expect(facility.parking).toMatchObject({ regular: 7, accessible: 1 });
     expect(parkingSummary).toBe(summary);
     const overview = render(<OverviewPage />);
-    const facilityTable = screen.getByRole('table', { name: '駐車場・沿革など' });
-    expect(within(facilityTable).getByRole('row', { name: /駐車場/ })).toHaveTextContent(
-      `${facility.parking.name} ${summary}`,
-    );
     expect(overview.container).not.toHaveTextContent(otherCount);
     overview.unmount();
 
@@ -834,6 +924,10 @@ describe('dedicated car park spaces', () => {
     const guide = render(<GuidePage />);
     expect(guide.container).not.toHaveTextContent(otherCount);
     expect(guide.container).toHaveTextContent(`射撃場専用の駐車場（${summary}）があります`);
+    const facilityTable = screen.getByRole('table', { name: '駐車場・沿革など' });
+    expect(within(facilityTable).getByRole('row', { name: /駐車場/ })).toHaveTextContent(
+      `${facility.parking.name} ${summary}`,
+    );
     guide.unmount();
 
     expect(buildLlmsTxt()).toContain(`射撃場専用の駐車場（${summary}）があります`);
@@ -912,5 +1006,47 @@ describe('shooting range competitions page', () => {
       'href',
       '/shooting-range/beam-rifle#programs',
     );
+  });
+});
+
+describe('range display font', () => {
+  /**
+   * 見出しの書体（public/fonts/range-display.woff2）に入れた文字。見出しに無い文字があると、その文字だけ本文の書体になって
+   * 1つの見出しの中で書体が混ざる。見出しの文字を変えたら README の「見出しの書体」の手順で書体と一覧を作り直す
+   */
+  const fontChars = new Set(
+    readFileSync(join(process.cwd(), 'app/shooting-range/_lib/display-font-chars.txt'), 'utf8').replace(/\n/g, ''),
+  );
+  const pages = [
+    ['施設トップ', () => <OverviewPage />],
+    ['ビームライフル体験', () => <BeamRiflePage />],
+    ['利用案内・料金', () => <GuidePage />],
+    ['大会・教室', () => <CompetitionsPage />],
+    ['アクセス・駐車場', () => <AccessPage />],
+    ['お知らせ', () => <NewsPage />],
+    ['サイトのヘッダー', () => <RangeSiteHeader />],
+    [
+      'お問い合わせ',
+      () => (
+        <ShootingRangeLayout>
+          <p>content</p>
+        </ShootingRangeLayout>
+      ),
+    ],
+  ] as const;
+
+  it.each(pages)('has every character of the display-font text in the font (%s)', (_, Page) => {
+    const { container } = render(<Page />);
+    const texts = [...container.querySelectorAll('[class*="font-range-display"]')].map((el) => el.textContent ?? '');
+    expect(texts.length).toBeGreaterThan(0);
+    expect([...new Set(texts.join(''))].filter((char) => !fontChars.has(char)).join('')).toBe('');
+  });
+});
+
+describe.each(pages)('shooting range $label page text', ({ Page }) => {
+  it('puts no space after a Japanese full stop', () => {
+    // JSX で文を行ごとに書くと、改行が空白になり「使います。 ビーム」のようになる（2026-12-07 に施設トップとアクセスで見つかった）
+    const { container } = render(<Page />);
+    expect(container.textContent).not.toMatch(/。 +[\u3040-\u30ff\u4e00-\u9fff（「]/u);
   });
 });

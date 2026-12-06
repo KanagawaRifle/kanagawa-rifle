@@ -12,13 +12,15 @@ import { ApplicationContacts } from '../_components/application-contacts';
 import { FactRow, FactTable } from '../_components/fact-table';
 import { FiscalYearDocumentList } from '../_components/fiscal-year-documents';
 import { JsonLd } from '../_components/json-ld';
-import { RangeHeader } from '../_components/range-header';
+import { MoreLink } from '../_components/more-link';
+import { headPhotos, RangeHeader } from '../_components/range-header';
+import { PhotoCredits } from '../_components/range-photo';
 import { RangeSection } from '../_components/range-section';
 import { RangeShare } from '../_components/range-share';
 import { UpcomingCompetitions } from '../_components/upcoming-competitions';
 import { createRangeMetadata } from '../_lib/metadata';
 import { rangePages } from '../_lib/pages';
-import { inlineLink, noteList, pageContainer, sectionStack, subHeading, tableHead, textLink } from '../_lib/styles';
+import { inlineLink, noteList, pageContainer, sectionStack, subHeading, tableHead } from '../_lib/styles';
 
 const title = '大会・教室【くりはま花の国エアライフル射撃場】';
 const description = `${shootingRange.name}（神奈川県横須賀市）で開く大会・教室の日程、申込締切、申込先、要項・射座割・成績。月例会（G4）、冬季ランクリスト（G3）、キッズ大会、ライフル射撃教室。大会の日の一般練習・ビーム体験の可否も確認できます。`;
@@ -186,10 +188,12 @@ export default function ShootingRangeCompetitionsPage() {
               <FactRow label="補助">{classProgram.note}。</FactRow>
             </FactTable>
           </div>
-          <Link href={`${rangePages.beamRifle.href}#programs`} className={`${textLink} mt-3 text-sm`}>
+          <MoreLink href={`${rangePages.beamRifle.href}#programs`} className="mt-3 text-[0.9375rem]">
             体験・教室・キッズ大会の違い（対象の学年・申込方法）
-          </Link>
+          </MoreLink>
         </RangeSection>
+
+        <PhotoCredits photos={[headPhotos.competitions.photo]} />
 
         <RangeShare path={rangePages.competitions.href} title={title} />
       </div>

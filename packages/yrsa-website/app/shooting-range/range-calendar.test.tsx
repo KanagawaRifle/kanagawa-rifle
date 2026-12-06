@@ -5,7 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { RangeCalendar } from './_components/range-calendar';
 import { allDayItem, mockCalendar, polyfillDialog } from './_lib/calendar-fixture';
 import BeamRiflePage from './beam-rifle/page';
-import OverviewPage from './page';
+import GuidePage from './guide/page';
 
 vi.hoisted(() => {
   Object.assign(process.env, {
@@ -222,8 +222,8 @@ describe('one change on the calendar', () => {
       mockCalendar({ annual: [allDayItem('月例会', '2026-12-26', '2026-12-26', `一般練習：通常どおり<br>${line}`)] });
       setJapanTime('2026-12-24T10:00');
 
-      // 施設トップ: 本日の欄の週間の帯と、月の予定表
-      render(<OverviewPage />);
+      // 利用案内のページ: 本日の欄の週間の帯と、月の予定表（施設トップの本日の案内は一行の帯で、週間の帯はない）
+      render(<GuidePage />);
       const panel = screen.getByRole('region', { name: '本日の利用案内' });
       await waitFor(() => expect(panel).toHaveTextContent('予定表の更新'));
       const fromWeek = await dialogText(within(panel).getByRole('button', { name: /12月26日（土）/ }));
