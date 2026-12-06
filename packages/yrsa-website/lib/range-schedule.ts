@@ -96,37 +96,94 @@ export interface GoogleCalendarItem {
 
 const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
+/** 文字参照（&amp; &#65306; &#xFF1A; など）を文字に戻す。範囲外の番号はそのまま残す */
+function decodeEntities(text: string): string {
+  return text.replace(/&(#\d+|#x[\da-f]+|\w+);/gi, (match, name: string) => {
+    if (name.startsWith('#')) {
+      const code = /^#x/i.test(name) ? parseInt(name.slice(2), 16) : Number(name.slice(1));
+      return code <= 0x10ffff ? String.fromCodePoint(code) : match;
+    }
+    return entities[name.toLowerCase()] ?? match;
+  });
+}
+
 /** 行を分けるタグ（< と > の間の文字で見る）。改行にする */
 const lineBreakTag = /^\/?(br|p|div|li|ul|ol|h\d)\b/i;
+const anchorStartTag = /^a\b/i;
+const anchorEndTag = /^\/a\b/i;
+const hrefAttribute = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
+
+/** 説明の1行（文字と、その行にあるリンク） */
+export interface DescriptionLine {
+  text: string;
+  /** a 要素の href（文字参照を戻したもの）と、リンクの文字 */
+  links: { href: string; text: string }[];
+}
 
 /**
- * 予定の説明の HTML を、行に分けた文字にする（Google カレンダーの画面で書いた説明は HTML になる）
+ * 予定の説明の HTML を行に分け、行ごとに文字とリンクを取り出す（Google カレンダーの画面で書いた説明は HTML になる）
  *
- * 結果は文字として表示し、HTML としては使わない。
+ * 結果は文字として使い、HTML としては使わない。
  * タグは正規表現で消さずに1字ずつ読んで落とす。正規表現では、閉じていない「<script」のような断片が残る。
+ * API で書いた説明は HTML ではなく改行で区切った文字なので、改行でも行を分ける。
  */
-export function htmlToText(html: string): string {
-  let text = '';
+export function descriptionLines(html: string): DescriptionLine[] {
+  const lines: DescriptionLine[] = [];
+  let raw = '';
+  let links: { href: string; start: number; end: number }[] = [];
+  // 開いているリンク（href と、リンクの文字が始まる位置）
+  let anchor: { href: string; start: number } | undefined;
   // 読んでいるタグの中身。タグの外では undefined
   let tag: string | undefined;
+
+  const closeAnchor = () => {
+    if (anchor) links.push({ ...anchor, end: raw.length });
+    anchor = undefined;
+  };
+  const endLine = () => {
+    // 行をまたぐリンクは、行の終わりで閉じる（次の行の文字はリンクの文字にしない）
+    const open = anchor;
+    closeAnchor();
+    const text = decodeEntities(raw).trim();
+    const lineLinks = links.map((link) => ({
+      href: decodeEntities(link.href).trim(),
+      text: decodeEntities(raw.slice(link.start, link.end)).trim(),
+    }));
+    if (text || lineLinks.length > 0) lines.push({ text, links: lineLinks });
+    raw = '';
+    links = [];
+    if (open) anchor = { href: open.href, start: 0 };
+  };
+
   for (const char of html) {
     if (tag === undefined) {
       if (char === '<') tag = '';
-      else text += char;
+      else if (char === '\n') endLine();
+      else raw += char;
     } else if (char === '>') {
-      if (lineBreakTag.test(tag)) text += '\n';
+      if (lineBreakTag.test(tag)) endLine();
+      else if (anchorStartTag.test(tag)) {
+        closeAnchor();
+        const href = hrefAttribute.exec(tag);
+        if (href) anchor = { href: href[1] ?? href[2] ?? href[3] ?? '', start: raw.length };
+      } else if (anchorEndTag.test(tag)) closeAnchor();
       tag = undefined;
     } else {
       tag += char;
     }
   }
-  return text
-    .replace(/&(#\d+|#x[\da-f]+|\w+);/gi, (match, name: string) => {
-      if (name.startsWith('#x') || name.startsWith('#X')) return String.fromCodePoint(parseInt(name.slice(2), 16));
-      if (name.startsWith('#')) return String.fromCodePoint(Number(name.slice(1)));
-      return entities[name.toLowerCase()] ?? match;
-    })
-    .split('\n')
+  endLine();
+  return lines;
+}
+
+/**
+ * 予定の説明の HTML を、行に分けた文字にする
+ *
+ * 文字参照の改行（&#10;）も行の区切りにし、空の行は除く。
+ */
+export function htmlToText(html: string): string {
+  return descriptionLines(html)
+    .flatMap((line) => line.text.split('\n'))
     .map((line) => line.trim())
     .filter(Boolean)
     .join('\n');

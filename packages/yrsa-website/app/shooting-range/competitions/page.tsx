@@ -1,8 +1,7 @@
 import Link from 'next/link';
 
-import { competitionSeries, documentLabels, documentStatusLabels, rankListFiscalYears } from '@/lib/competition-series';
+import { competitionSeries, rankListFiscalYears } from '@/lib/competition-series';
 import {
-  formatDate,
   shootingRange,
   shootingRangePlaceSchema,
   shootingRangeWebPageSchema,
@@ -10,6 +9,7 @@ import {
 } from '@/lib/shooting-range';
 
 import { ApplicationContacts } from '../_components/application-contacts';
+import { FiscalYearDocumentList } from '../_components/fiscal-year-documents';
 import { JsonLd } from '../_components/json-ld';
 import { PageToc } from '../_components/page-toc';
 import { RangeHeader } from '../_components/range-header';
@@ -153,55 +153,7 @@ export default function ShootingRangeCompetitionsPage() {
           <h3 className="mt-8 text-base font-bold text-stone-900">
             {currentRankList.label} 冬季ランクリスト（G3）の資料
           </h3>
-          <ul className="mt-2 divide-y divide-stone-200 border-y border-stone-300 text-sm">
-            {(Object.keys(documentLabels) as (keyof typeof documentLabels)[]).map((key) => {
-              const document = currentRankList.documents[key];
-              return (
-                <li key={key} className="grid grid-cols-[5rem_1fr] gap-x-3 py-2.5">
-                  <span className="text-range-700 font-bold">{documentLabels[key]}</span>
-                  <span>
-                    {document.status === 'published' ? (
-                      <>
-                        {/* PDF は新しいタブで開き、当サイトのページ（成績）は同じタブで開く */}
-                        {document.url.endsWith('.pdf') ? (
-                          <a href={document.url} target="_blank" rel="noopener noreferrer" className={inlineLink}>
-                            {documentLabels[key]}を開く
-                            <span className="sr-only">（PDF・新しいタブで開きます）</span>
-                          </a>
-                        ) : (
-                          <Link href={document.url} className={inlineLink}>
-                            {documentLabels[key]}を開く
-                          </Link>
-                        )}
-                        {document.revised && (
-                          <span className="ml-1 text-stone-700">
-                            最終改訂 {formatDate(document.revised)}
-                            {document.revisedNote && `（${document.revisedNote}）`}
-                          </span>
-                        )}
-                      </>
-                    ) : (
-                      <span className="font-bold text-stone-800">{documentStatusLabels[document.status]}</span>
-                    )}
-                  </span>
-                </li>
-              );
-            })}
-            {currentRankList.entryList && (
-              <li className="grid grid-cols-[5rem_1fr] gap-x-3 py-2.5">
-                <span className="text-range-700 font-bold">{currentRankList.entryList.label}</span>
-                <a
-                  href={currentRankList.entryList.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={inlineLink}
-                >
-                  申込の受付状況を見る
-                  <span className="sr-only">（新しいタブで開きます）</span>
-                </a>
-              </li>
-            )}
-          </ul>
+          <FiscalYearDocumentList seriesKey="rank-list" year={currentRankList} />
           <ul className={noteList}>
             <li>「公開予定」の資料は、公開しだいここに載せます。</li>
             <li>過去の年度の資料は、各大会の案内のページにあります。</li>

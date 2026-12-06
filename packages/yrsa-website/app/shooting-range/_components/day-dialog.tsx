@@ -4,14 +4,8 @@ import { clsx } from 'clsx';
 import Link from 'next/link';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
-import {
-  deadlineFor,
-  documentLabels,
-  documentsFor,
-  documentStatusLabels,
-  type DocumentStatus,
-  matchSeries,
-} from '@/lib/competition-series';
+import { deadlineFor, matchSeries } from '@/lib/competition-series';
+import { eventDocuments } from '@/lib/event-documents';
 import type { DateKey } from '@/lib/japanese-holidays';
 import { formatMonthDay } from '@/lib/range-days';
 import {
@@ -30,8 +24,9 @@ import {
   serviceValuesOn,
 } from '@/lib/range-schedule';
 import { sanitizeHtml } from '@/lib/sanitize';
-import { formatDate, shootingRange } from '@/lib/shooting-range';
+import { shootingRange } from '@/lib/shooting-range';
 
+import { DocumentItem } from './document-item';
 import { compactLink, inlineLink, toneText } from '../_lib/styles';
 
 const telLink = (
@@ -103,45 +98,15 @@ export function ServiceList({ day, services }: { day: DayStatus; services: reado
   );
 }
 
-function DocumentItem({ label, document }: { label: string; document: DocumentStatus }) {
-  if (document.status !== 'published') {
-    return (
-      <li>
-        {label}：<span className="text-stone-700">{documentStatusLabels[document.status]}</span>
-      </li>
-    );
-  }
-  return (
-    <li>
-      {label}：{/* PDF は新しいタブで開き、当サイトのページ（ランクリストの成績）は同じタブで開く */}
-      {document.url.endsWith('.pdf') ? (
-        <a href={document.url} target="_blank" rel="noopener noreferrer" className={compactLink}>
-          {label}を開く
-          <span className="sr-only">（PDF・新しいタブで開きます）</span>
-        </a>
-      ) : (
-        <Link href={document.url} className={compactLink}>
-          {label}を開く
-        </Link>
-      )}
-      {document.revised && (
-        <span className="text-stone-700">
-          （最終改訂 {formatDate(document.revised)}
-          {document.revisedNote && `・${document.revisedNote}`}）
-        </span>
-      )}
-    </li>
-  );
-}
-
 /** 予定1件の、一般利用への影響と大会の案内 */
 function EventItem({ item, date, today }: { item: DayEvent; date: DateKey; today?: DateKey }) {
   const { event, kind } = item;
   const series = matchSeries(event.title);
   const values = serviceValuesOn(event, date);
   const deadline = series && kind === 'event' ? deadlineFor(series, event.startDate) : undefined;
-  const documents = series ? documentsFor(series, date) : undefined;
-  const entryList = documents?.entryList ?? series?.entryList;
+  // 年度の資料に、予定の説明に書いた資料（射座割・成績など）を重ねる。大会の種類が分からない予定でも、説明に書いた資料は載せる
+  const documents = eventDocuments(series, event, date);
+  const hasResults = documents.items.some((document) => document.key === 'results');
   const time = formatEventTime(event, date);
 
   // 射撃教室の混雑の注意は、上の一般練習の欄に添えてあるので繰り返さない
@@ -170,33 +135,34 @@ function EventItem({ item, date, today }: { item: DayEvent; date: DateKey; today
         <span className="font-bold">一般利用への影響：</span>
         {impact}
       </p>
-      {series && kind !== 'closure' && (
+      {kind !== 'closure' && (series || documents.items.length > 0) && (
         <ul className="mt-1.5 space-y-0.5 text-sm text-stone-800">
-          <li>
-            <Link href={series.href} className={compactLink}>
-              {series.name}の案内（要項・申込方法）
-            </Link>
-          </li>
-          {deadline && series.application?.deadline && (
+          {series && (
+            <li>
+              <Link href={series.href} className={compactLink}>
+                {series.name}の案内（要項・申込方法）
+              </Link>
+            </li>
+          )}
+          {deadline && series?.application?.deadline && (
             <li>
               申込締切：{formatMonthDay(deadline)}（{series.application.deadline.label}）
               {today && deadline < today && <span className="font-bold">・締切済み</span>}
             </li>
           )}
-          {series.application && kind === 'event' && <li>申込方法：{series.application.methods}</li>}
-          {documents &&
-            (Object.keys(documentLabels) as (keyof typeof documentLabels)[]).map((key) => (
-              <DocumentItem key={key} label={documentLabels[key]} document={documents.documents[key]} />
-            ))}
-          {entryList && (
+          {series?.application && kind === 'event' && <li>申込方法：{series.application.methods}</li>}
+          {documents.items.map(({ key, document }) => (
+            <DocumentItem key={key} documentKey={key} document={document} />
+          ))}
+          {documents.entryList && (
             <li>
-              <a href={entryList.url} target="_blank" rel="noopener noreferrer" className={compactLink}>
-                {entryList.label}
+              <a href={documents.entryList.url} target="_blank" rel="noopener noreferrer" className={compactLink}>
+                {documents.entryList.label}
                 <span className="sr-only">（新しいタブで開きます）</span>
               </a>
             </li>
           )}
-          {series.results && !documents && (
+          {series?.results && !hasResults && (
             <li>
               <Link href={series.results} className={compactLink}>
                 成績の一覧
