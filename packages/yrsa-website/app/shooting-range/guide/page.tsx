@@ -34,6 +34,7 @@ import { PageToc } from '../_components/page-toc';
 import { RangeCalendar } from '../_components/range-calendar';
 import { RangeHeader } from '../_components/range-header';
 import { RangeSection } from '../_components/range-section';
+import { RangeShare } from '../_components/range-share';
 import { RangeStatusPanel } from '../_components/range-status';
 import { StepList } from '../_components/step-list';
 import { createRangeMetadata } from '../_lib/metadata';
@@ -394,6 +395,8 @@ export default function ShootingRangeGuidePage() {
             をご覧ください。
           </p>
         </RangeSection>
+
+        <RangeShare path={rangePages.guide.href} title={title} />
       </div>
     </>
   );

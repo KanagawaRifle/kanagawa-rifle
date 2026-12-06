@@ -14,6 +14,7 @@ import { JsonLd } from '../_components/json-ld';
 import { PageToc } from '../_components/page-toc';
 import { RangeHeader } from '../_components/range-header';
 import { RangeSection } from '../_components/range-section';
+import { RangeShare } from '../_components/range-share';
 import { UpcomingCompetitions } from '../_components/upcoming-competitions';
 import { createRangeMetadata } from '../_lib/metadata';
 import { rangePages } from '../_lib/pages';
@@ -216,6 +217,8 @@ export default function ShootingRangeCompetitionsPage() {
             体験・教室・キッズ大会の違い（対象の学年・申込方法）
           </Link>
         </RangeSection>
+
+        <RangeShare path={rangePages.competitions.href} title={title} />
       </div>
     </>
   );
