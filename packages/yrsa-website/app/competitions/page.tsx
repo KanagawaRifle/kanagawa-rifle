@@ -75,6 +75,7 @@ const competitions: Competition[] = [
     description:
       '毎年、１２月・１月・２月、計６回全国の射撃場において、ＡＲピストル・ＡＲライフルのランキング大会を行っています。ランキング大会は「公認競技会の格付規定」に基づいて日本ライフル射撃協会の会員内で競い合います。',
     infoHref: '/competitions/rank-list',
+    resultsHref: '/competitions/rank-list/results',
   },
   {
     icon: iconBigBoreImage,

@@ -8,6 +8,8 @@ import Final from './gp-final/results/page';
 import Hunting from './hunting/results/page';
 import MonthlyYear, { generateStaticParams as monthlyParams } from './monthly/results/[year]/page';
 import Monthly from './monthly/results/page';
+import RankListYear, { generateStaticParams as rankListParams } from './rank-list/results/[year]/page';
+import RankList from './rank-list/results/page';
 import RifleYear, { generateStaticParams as rifleParams } from './rifle-shooting-class/results/[year]/page';
 import Rifle from './rifle-shooting-class/results/page';
 
@@ -35,6 +37,7 @@ describe('published competition results', () => {
   it.each([
     { label: 'monthly', Page: Monthly, Year: MonthlyYear, params: monthlyParams },
     { label: 'rifle class', Page: Rifle, Year: RifleYear, params: rifleParams },
+    { label: 'rank list', Page: RankList, Year: RankListYear, params: rankListParams },
   ])('links the $label year index to populated result pages', async ({ Page, Year, params }) => {
     const available = await params();
     expect(available.length).toBeGreaterThan(0);

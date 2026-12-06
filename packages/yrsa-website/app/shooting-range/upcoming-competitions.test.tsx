@@ -65,7 +65,9 @@ describe('UpcomingCompetitions', () => {
     expect(january).not.toHaveTextContent('締切済み');
     expect(within(january).getByRole('link', { name: /要項を開く/ })).toBeVisible();
     expect(january).toHaveTextContent('射座割：公開予定');
-    expect(january).toHaveTextContent('成績：公開予定');
+    const results = within(january).getByRole('link', { name: '成績を開く' });
+    expect(results).toHaveAttribute('href', '/competitions/rank-list/results/2026');
+    expect(results).not.toHaveAttribute('target');
     expect(within(january).getByRole('link', { name: /受付名簿/ })).toBeVisible();
     expect(january).toHaveTextContent('1月9日（土） 一般練習・ビーム体験とも確認中');
 

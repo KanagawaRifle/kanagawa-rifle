@@ -146,15 +146,22 @@ export function UpcomingCompetitions() {
                             {documentLabels[key]}：
                             {document.status === 'published' ? (
                               <>
-                                <a
-                                  href={document.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className={compactLink}
-                                >
-                                  {documentLabels[key]}を開く
-                                  <span className="sr-only">（PDF・新しいタブで開きます）</span>
-                                </a>
+                                {/* PDF は新しいタブで開き、当サイトのページ（ランクリストの成績）は同じタブで開く */}
+                                {document.url.endsWith('.pdf') ? (
+                                  <a
+                                    href={document.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className={compactLink}
+                                  >
+                                    {documentLabels[key]}を開く
+                                    <span className="sr-only">（PDF・新しいタブで開きます）</span>
+                                  </a>
+                                ) : (
+                                  <Link href={document.url} className={compactLink}>
+                                    {documentLabels[key]}を開く
+                                  </Link>
+                                )}
                                 {document.revised && (
                                   <span className="text-stone-700">
                                     （最終改訂 {formatDate(document.revised)}
