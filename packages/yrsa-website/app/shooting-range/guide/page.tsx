@@ -143,7 +143,7 @@ const faqGroups: { title: string; items: FAQItem[] }[] = [
       },
       {
         question: '車椅子でも利用できますか？',
-        answer: `はい、${visitInfo.wheelchair}。${barrierFree.parking}。${barrierFree.parkPath}。駐車場から射座までの段差や、車椅子で使えるトイレは確認中のため、来場前に射撃場へお問い合わせください。`,
+        answer: `はい、${visitInfo.wheelchair}。${barrierFree.parking}。${barrierFree.route}。${barrierFree.ticketMachine}。${barrierFree.toilet}。${barrierFree.carer}。${barrierFree.parkPath}。`,
       },
       {
         question: 'ペレットや標的紙は射撃場で手に入りますか？',
@@ -257,8 +257,8 @@ const beforeVisit: InfoItem[] = [
     answer: '射座まで入って射撃できます',
     children: (
       <>
-        射座まで移動できます。{facility.parking.name}に障害者用の区画（{facility.parking.accessible}
-        台）があります。段差・トイレなどは
+        射座まで移動できます。{facility.parking.name}の手前側に障害者用の区画（{facility.parking.accessible}
+        台）があり、車椅子で使えるトイレもあります。駐車場から射座まで段差はありません（坂はあります）。詳しくは
         <Link href={`${rangePages.access.href}#barrier-free`} className={inlineLink}>
           バリアフリーの情報
         </Link>

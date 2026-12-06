@@ -1,0 +1,206 @@
+import Image from 'next/image';
+
+import { arrivalStops, facility } from '@/lib/shooting-range';
+import { cn } from '@/lib/utils';
+
+import { inlineLink } from '../_lib/styles';
+
+/**
+ * 駐車場から受付までの案内図
+ *
+ * 下図は国土地理院の地理院タイル（淡色地図・ズーム18）を切り出した画像（public/images/shooting-range/access-map.png、410×870）。
+ * 道路や通路は描き直さず、確かめた経路・曲がり角・目的地だけを SVG で上に重ねる。座標は下図の画素（0〜410, 0〜870）。
+ * - 経路の線: OpenStreetMap の道路での徒歩ルート（第2駐車場 → 射撃場、約535m）。Google マップの徒歩ルート
+ *   （北へ約350m → 左折して約120m、2026-12-06 に確認）と曲がる位置・距離が合う
+ * - Ⓐ 第2駐車場: OpenStreetMap の「くりはま花の国 第二駐車場」。Ⓑ 曲がり角: 上の経路が左へ曲がる交差点
+ * - ① 専用駐車場: 曲がり角からの道が施設へ入る所（国土地理院・Google の航空写真で車が並ぶ区画）
+ * - ② 事務所: その道から施設の建物へ入る通路の先（Google マップの「アーチェリー場」の印のすぐ北）
+ * - ③ 射撃場: Google マップに登録された射撃場の位置（shootingRange.geo）
+ * ①〜③の位置は運営者に確かめた（2026-12-06）。印は建物の位置で、入口の位置ではない。作り方は README の「アクセスの案内図」にある。
+ *
+ * 文字は読み上げでは画像の代替テキストと本文の道順で伝えるので、重ねた SVG は読み上げない。
+ */
+const WIDTH = 410;
+const HEIGHT = 870;
+
+/** 第2駐車場の中（駐車場の出口まで）。駐車場の中の通り方は決まっていないので点線にする */
+const routeInsideLot =
+  'M195.7 817.5 L189 803.8 L216.4 786.7 L235 775.3 L251.8 764.8 L279 747.9 L304.6 731.9 L326.7 719.1 L336.6 713.6';
+
+/** 公園の外の道を北へ進み、曲がり角を左へ入って専用駐車場まで */
+const routeOnRoad =
+  'M336.6 713.6 L326.6 693.6 L320.2 666.6 L317.4 640.2 L317.8 616.9 L320 596.8 L328.2 565.8 L347.4 493.7 L378 360.4 L378.6 350.6 L379.7 330.1 L378.2 297.7 L372 270.3 L360.3 235.4 L343.5 209.4 L323.2 179.7 L298.2 151.2 L259.1 99.4 L244.2 81.8 L209.9 92.5 L163.6 77 L91.9 111.5';
+
+/** 専用駐車場から事務所の方へ入る通路（誰もが通る区間） */
+const routeToOffice = 'M91.9 111.5 L154.3 111';
+
+interface Marker {
+  x: number;
+  y: number;
+  /** 丸の中の文字 */
+  label: string;
+  /** 誰もが通る地点（①〜③）は塗りつぶし、満車のときだけ通る地点（Ⓐ・Ⓑ）は白抜き */
+  main: boolean;
+}
+
+const markers: Marker[] = [
+  { x: 74, y: 127, label: '1', main: true },
+  { x: 154.3, y: 111, label: '2', main: true },
+  { x: 181.3, y: 213.1, label: '3', main: true },
+  { x: 195.7, y: 817.5, label: 'A', main: false },
+  { x: 244.2, y: 81.8, label: 'B', main: false },
+];
+
+interface Label {
+  x: number;
+  y: number;
+  lines: string[];
+  anchor?: 'start' | 'middle' | 'end';
+  /** 地名など、地点ではない補足の文字（細く灰色） */
+  minor?: boolean;
+}
+
+const labels: Label[] = [
+  { x: 8, y: 160, lines: ['専用駐車場'] },
+  { x: 172, y: 124, lines: ['事務所', '（券売機）'] },
+  { x: 199, y: 172, lines: ['アーチェリー場'], minor: true },
+  { x: 199, y: 219, lines: ['射撃場の受付', '（エアライフル場）'] },
+  { x: 214, y: 823, lines: [facility.parking.overflow] },
+  { x: 262, y: 66, lines: ['ここを左へ'] },
+  { x: 160, y: 62, lines: ['約120m'], anchor: 'middle', minor: true },
+  { x: 334, y: 440, lines: ['公園の外の道を', '北へ約350m'], anchor: 'end', minor: true },
+  { x: 40, y: 300, lines: ['くりはま花の国'], minor: true },
+];
+
+/** 100m の縮尺（ズーム18・北緯35.22度で 1 画素 約0.488m） */
+const SCALE_100M = 205;
+
+export function AccessMap({ className }: { className?: string }) {
+  const { parking, office, reception, overflow, turn } = arrivalStops;
+  const alt =
+    `駐車場から射撃場の受付までの地図。${overflow.mark}${overflow.name}を出て公園の外の道を北へ約350m、` +
+    `${turn.mark}${turn.name}を左へ約120mで${parking.mark}${parking.name}。その先の${office.mark}事務所（券売機）、` +
+    `アーチェリー場を抜けた${reception.mark}${reception.name}の順に並ぶ。`;
+  return (
+    <figure className={cn('max-w-[25.625rem]', className)}>
+      {/* 画像と重ねた SVG は同じ縦横比の枠に置き、読み込む前から高さを取る */}
+      <div className="relative border border-stone-300 bg-stone-100" style={{ aspectRatio: `${WIDTH} / ${HEIGHT}` }}>
+        {/* 重ねる SVG の座標と画素を合わせるため、枠いっぱいに縦横比を変えずに出す（このサイトの画像は最適化しない設定） */}
+        <Image
+          src="/images/shooting-range/access-map.png"
+          alt={alt}
+          width={WIDTH}
+          height={HEIGHT}
+          loading="lazy"
+          className="absolute inset-0 h-full w-full"
+        />
+        <svg
+          aria-hidden="true"
+          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+          className="absolute inset-0 h-full w-full"
+          fontFamily="inherit"
+        >
+          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <path d={routeInsideLot} stroke="#fff" strokeWidth={9} />
+            <path d={routeInsideLot} stroke="#005a40" strokeWidth={4} strokeDasharray="1 8" />
+            <path d={`${routeOnRoad} ${routeToOffice}`} stroke="#fff" strokeWidth={10} />
+            <path d={routeOnRoad} stroke="#005a40" strokeWidth={5} />
+            <path d={routeToOffice} stroke="#005a40" strokeWidth={5} />
+          </g>
+
+          <g fontSize={15} fontWeight={700} stroke="#fff" strokeWidth={4} strokeLinejoin="round" paintOrder="stroke">
+            {labels.map((label) => (
+              <text
+                key={label.lines.join()}
+                x={label.x}
+                y={label.y}
+                textAnchor={label.anchor ?? 'start'}
+                fill={label.minor ? '#57534e' : '#1c1917'}
+                fontSize={label.minor ? 13 : 15}
+                fontWeight={label.minor ? 400 : 700}
+              >
+                {label.lines.map((line, index) => (
+                  <tspan key={line} x={label.x} dy={index === 0 ? 0 : '1.2em'}>
+                    {line}
+                  </tspan>
+                ))}
+              </text>
+            ))}
+          </g>
+
+          {markers.map((marker) => (
+            <g key={marker.label}>
+              <circle
+                cx={marker.x}
+                cy={marker.y}
+                r={12}
+                fill={marker.main ? '#005a40' : '#fff'}
+                stroke={marker.main ? '#fff' : '#005a40'}
+                strokeWidth={2.5}
+              />
+              <text
+                x={marker.x}
+                y={marker.y}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize={14}
+                fontWeight={700}
+                fill={marker.main ? '#fff' : '#005a40'}
+              >
+                {marker.label}
+              </text>
+            </g>
+          ))}
+
+          {/* 方位と縮尺 */}
+          <g fill="#1c1917" fontSize={12}>
+            <path d="M392 14 L399 32 L392 28 L385 32 Z" fill="#1c1917" />
+            <text x={392} y={46} textAnchor="middle" stroke="#fff" strokeWidth={3} paintOrder="stroke">
+              北
+            </text>
+            <rect x={10} y={612} width={SCALE_100M} height={5} fill="#fff" stroke="#1c1917" strokeWidth={1} />
+            <rect x={10} y={612} width={SCALE_100M / 2} height={5} fill="#1c1917" />
+            <text x={10} y={606} stroke="#fff" strokeWidth={3} paintOrder="stroke">
+              0
+            </text>
+            <text x={10 + SCALE_100M} y={606} textAnchor="end" stroke="#fff" strokeWidth={3} paintOrder="stroke">
+              100m
+            </text>
+          </g>
+
+          {/* 地図の出典は、地図を見ている間いつも見えるよう、図の中にも書く（国土地理院の出典の記載の決まり） */}
+          <g fontSize={10.5} fill="#44403c">
+            <rect x={0} y={HEIGHT - 18} width={WIDTH} height={18} fill="#fff" opacity={0.85} />
+            <text x={6} y={HEIGHT - 5}>
+              地理院タイル（国土地理院）に追記・経路 © OpenStreetMap contributors
+            </text>
+          </g>
+        </svg>
+      </div>
+      {/* 図の下には出典だけを書く（地点の印の意味は本文の道順と代替テキストで伝える） */}
+      <figcaption className="mt-2 text-xs leading-relaxed text-stone-700">
+        出典：
+        <a
+          href="https://maps.gsi.go.jp/development/ichiran.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={inlineLink}
+        >
+          国土地理院ウェブサイト（地理院タイル）
+          <span className="sr-only">（新しいタブで開きます）</span>
+        </a>
+        の淡色地図に、経路・番号・名称を追記して掲載。経路の線は
+        <a
+          href="https://www.openstreetmap.org/copyright"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={inlineLink}
+        >
+          © OpenStreetMap contributors
+          <span className="sr-only">（新しいタブで開きます）</span>
+        </a>
+        の道路データによる。
+      </figcaption>
+    </figure>
+  );
+}

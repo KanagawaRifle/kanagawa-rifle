@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { rankListFiscalYears } from '@/lib/competition-series';
 import { siteConfig } from '@/lib/config';
+import { buildLlmsTxt } from '@/lib/llms';
 import {
   accessSummary,
   airGunPermit,
@@ -22,6 +23,7 @@ import {
   infoUpdatedAt,
   openingHours,
   overflowWalk,
+  parkingSummary,
   parkLinks,
   parkManagement,
   rangePhotos,
@@ -447,7 +449,9 @@ describe('shooting range guide page', () => {
       expect(item(label), label).toBeDefined();
     }
     expect(item('お支払い')).toHaveTextContent('現金のみ');
-    expect(item('車椅子')).toHaveTextContent(`障害者用の区画（${facility.parking.accessible}台）`);
+    expect(item('車椅子')).toHaveTextContent(
+      `${facility.parking.name}の手前側に障害者用の区画（1台）があり、車椅子で使えるトイレもあります。駐車場から射座まで段差はありません（坂はあります）`,
+    );
     expect(within(beforeVisit).getByRole('link', { name: /くりはま花の国のホームページ/ })).toHaveAttribute(
       'href',
       parkLinks.official,
@@ -669,7 +673,9 @@ describe('shooting range access page', () => {
   it('names the dedicated car park and where to go when it is full', () => {
     render(<AccessPage />);
     const byCar = screen.getByRole('region', { name: 'お車でお越しの場合' });
-    expect(within(byCar).getByRole('row', { name: new RegExp(facility.parking.name) })).toBeVisible();
+    expect(within(byCar).getByRole('row', { name: new RegExp(facility.parking.name) })).toHaveTextContent(
+      '普通車7台＋障害者用1台・無料',
+    );
     expect(within(byCar).getByRole('row', { name: /満車のとき/ })).toHaveTextContent(facility.parking.overflow);
   });
 
@@ -682,24 +688,30 @@ describe('shooting range access page', () => {
     );
   });
 
-  it('walks from the car park to the reception in the order visitors move', () => {
+  it('walks from the dedicated car park to the reception in the order visitors move', () => {
     render(<AccessPage />);
     const arrival = screen.getByRole('region', { name: '駐車場から受付まで' });
     // 以前の「公園内の場所」へのリンク（#in-park）を保つ
     expect(arrival).toHaveAttribute('id', 'in-park');
-    const steps = within(within(arrival).getByRole('list', { name: '駐車場から受付までの順路' }))
-      .getAllByRole('listitem')
-      .map((item) => item.querySelector('p')?.textContent);
-    expect(steps).toEqual([
-      `1. ${facility.parking.name}`,
-      `2. 満車のときは ${facility.parking.overflowName}（有料）`,
-      '3. 券売機で利用券を買う',
-      '4. アーチェリー場を抜ける',
-      '5. 射撃場の受付',
+    const titles = (name: string) =>
+      within(within(arrival).getByRole('list', { name }))
+        .getAllByRole('listitem')
+        .map((item) => item.querySelector('p')?.textContent);
+    expect(titles('専用駐車場から受付までの順路')).toEqual([
+      `① ${facility.parking.name}`,
+      '② 事務所の券売機で利用券を買う',
+      'アーチェリー場を抜ける',
+      '③ 射撃場の受付',
     ]);
-    // 第2駐車場から歩く道順と距離・時間（Google マップの目安）
-    expect(arrival).toHaveTextContent(overflowWalk.route);
-    expect(arrival).toHaveTextContent(`${overflowWalk.distance}・徒歩${overflowWalk.minutes}`);
+    // 満車のときは第2駐車場から歩き、曲がり角を経て専用駐車場（①）に出る。そこから先は同じ
+    expect(titles('第2駐車場から専用駐車場までの道順')).toEqual([
+      `Ⓐ ${facility.parking.overflowName}（有料）`,
+      'Ⓑ 曲がり角を左へ',
+      `① ${facility.parking.name}`,
+    ]);
+    expect(within(arrival).getByRole('region', { name: '満車のとき（第2駐車場から歩く）' })).toHaveTextContent(
+      `${overflowWalk.route}。${overflowWalk.distance}・徒歩${overflowWalk.minutes}（${overflowWalk.source}）`,
+    );
     expect(arrival).toHaveTextContent(/アーチェリー場を抜けた先/);
     // 第2駐車場の料金・運用は書き写さず、公園の最新の案内へつなぐ
     expect(within(arrival).getByRole('link', { name: /公園の交通アクセス/ })).toHaveAttribute('href', parkLinks.access);
@@ -713,84 +725,128 @@ describe('shooting range access page', () => {
     expect(sections.indexOf('in-park')).toBeLessThan(sections.indexOf('by-car'));
   });
 
-  it('keeps a labelled place for a photo at each point, without standing in a generated image', () => {
-    const { container } = render(<AccessPage />);
-    const arrival = screen.getByRole('region', { name: '駐車場から受付まで' });
-    const captions = within(arrival)
-      .getAllByRole('figure')
-      .map((figure) => figure.querySelector('figcaption')?.textContent);
-    expect(captions).toEqual([
-      rangePhotos.parking.caption,
-      rangePhotos.overflowJunction.caption,
-      rangePhotos.ticketMachine.caption,
-      rangePhotos.archeryPath.caption,
-      rangePhotos.reception.caption,
-    ]);
-    expect(within(arrival).getAllByText('写真を準備しています')).toHaveLength(5);
-    // 車で曲がる交差点の看板と、バリアフリーの節の駐車区画・出入口にも写真の枠がある
-    const byCar = screen.getByRole('region', { name: 'お車でお越しの場合' });
-    expect(within(byCar).getByRole('figure')).toHaveTextContent(rangePhotos.carSign.caption);
-    const barrierFreeSection = screen.getByRole('region', { name: 'バリアフリー' });
-    expect(
-      within(barrierFreeSection)
-        .getAllByRole('figure')
-        .map((figure) => figure.querySelector('figcaption')?.textContent),
-    ).toEqual([rangePhotos.accessibleParking.caption, rangePhotos.rangeEntrance.caption]);
-    expect(container.querySelectorAll('[data-photo-placeholder]')).toHaveLength(8);
-  });
-
-  it('tells, before the photos, to buy a ticket at the office and then go on to the reception', () => {
+  it('tells first to buy a ticket at the office and hand it in at the reception, which does not sell tickets', () => {
     render(<AccessPage />);
     const arrival = screen.getByRole('region', { name: '駐車場から受付まで' });
-    // 券売機（アーチェリー場の手前の事務所）と受付（その先の射撃場）は別の場所。写真がなくても順番が分かる
+    const lead = arrival.querySelector('p')!;
+    expect(lead).toHaveTextContent('利用券は②事務所の券売機で先に買い、③射撃場の受付で渡します。');
+    expect(lead).toHaveTextContent(ticketFlow.notAtReception);
     expect(arrival).toHaveTextContent(arrivalOrder.join(' → '));
-    // 道順の写真の説明には、そこで確かめることと次に進む先を書く
-    const route = [
-      rangePhotos.parking,
-      rangePhotos.overflowJunction,
-      rangePhotos.ticketMachine,
-      rangePhotos.archeryPath,
-    ];
-    expect(route.every((photo) => photo.caption.includes('。'))).toBe(true);
-    expect(rangePhotos.ticketMachine.caption).toMatch(/利用券を買ってから、射撃場の受付へ/);
-    // 受付では利用券を買えない（協会に確認）
-    expect(arrival).toHaveTextContent(ticketFlow.notAtReception);
     // 公園の中からは直接入れない（公園の交通アクセス）
     expect(arrival).toHaveTextContent(accessSummary.inParkNote);
   });
 
-  it('states only confirmed barrier-free facts with their sources and lists what is still to be confirmed', () => {
+  it('draws the route on an existing map with the same marks as the text, and names the map sources', () => {
+    render(<AccessPage />);
+    const arrival = screen.getByRole('region', { name: '駐車場から受付まで' });
+    const map = within(arrival).getByRole('img', { name: /^駐車場から射撃場の受付までの地図/ });
+    // 地図が読めなくても、代替テキストで同じ順が分かる
+    expect(map).toHaveAccessibleName(/Ⓐ第2駐車場.*Ⓑ曲がり角.*①射撃場専用駐車場.*②事務所（券売機）.*③射撃場の受付/);
+    const figure = map.closest('figure')!;
+    expect(within(figure).getByRole('link', { name: /国土地理院ウェブサイト（地理院タイル）/ })).toHaveAttribute(
+      'href',
+      'https://maps.gsi.go.jp/development/ichiran.html',
+    );
+    expect(figure).toHaveTextContent('経路・番号・名称を追記して掲載');
+    expect(within(figure).getByRole('link', { name: /OpenStreetMap contributors/ })).toHaveAttribute(
+      'href',
+      'https://www.openstreetmap.org/copyright',
+    );
+    // 図の上の文字は本文と代替テキストで読めるので、重ねた SVG は読み上げない
+    expect(figure.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('puts no empty photo frames or notes for the photographer on the page while photos are missing', () => {
+    const { container } = render(<AccessPage />);
+    expect(container).not.toHaveTextContent('写真を準備しています');
+    // 写真がまだない地点には figure を置かない（案内図の figure だけ）
+    expect(screen.getAllByRole('figure')).toHaveLength(1);
+    expect(Object.values(rangePhotos).some((photo) => photo.src)).toBe(false);
+  });
+
+  it('states the confirmed barrier-free route and facilities with their sources', () => {
     render(<AccessPage />);
     const section = screen.getByRole('region', { name: 'バリアフリー' });
-    const confirmed = within(section).getByRole('table', { name: 'バリアフリーの情報（確認できたもの）' });
+    const confirmed = within(section).getByRole('table', { name: '確認できた経路・設備' });
     expect(confirmed).toHaveTextContent(visitInfo.wheelchair);
-    expect(confirmed).toHaveTextContent(`障害者用の区画が${facility.parking.accessible}台`);
+    expect(confirmed).toHaveTextContent(`${facility.parking.name}の手前側に、障害者用の区画が1台あります`);
+    // 第2駐車場からは公園の外の道を歩く（歩道があり車椅子で通れる。Google マップでは、ほぼ平坦）。公園の中の連絡通路は通らない
+    expect(within(confirmed).getByRole('row', { name: /^第2駐車場から/ })).toHaveTextContent(barrierFree.overflowRoute);
     expect(confirmed).toHaveTextContent(disabilityDiscount);
     // 公園のお知らせにある連絡通路の階段・斜面は、出典へのリンクを添える
-    const parkPath = within(confirmed).getByRole('row', { name: /公園の中からの道/ });
+    const parkPath = within(confirmed).getByRole('row', { name: /^公園の中から/ });
     expect(parkPath).toHaveTextContent(barrierFree.parkPath);
     expect(within(parkPath).getByRole('link', { name: /公園のお知らせ/ })).toHaveAttribute(
       'href',
       parkLinks.partialOpeningNotice,
     );
-    const parking = within(confirmed).getByRole('row', { name: /駐車場/ });
+    const parking = within(confirmed).getByRole('row', { name: /^駐車場/ });
     expect(within(parking).getByRole('link', { name: /公園のお知らせ/ })).toHaveAttribute(
       'href',
       parkLinks.parkingNotice,
     );
-    // 資料で確かめられない段差・通路の幅・トイレは、確認中として問い合わせ先と一緒に書く
-    const pending = within(section).getByRole('heading', { name: /確認中の項目/ }).nextElementSibling!;
-    expect(
-      within(pending as HTMLElement)
-        .getAllByRole('listitem')
-        .map((item) => item.textContent),
-    ).toEqual([...barrierFree.unconfirmed]);
-    expect(confirmed).not.toHaveTextContent('トイレ');
-    expect(section).toHaveTextContent('確認でき次第、このページに掲載します');
+    // 運営者に確かめた段差と坂・券売機・通路と出入口の幅・トイレ・介助の方の料金（2026-12-06）
+    for (const [label, fact] of [
+      ['段差・坂', barrierFree.route],
+      ['券売機', barrierFree.ticketMachine],
+      ['通路・出入口', barrierFree.passages],
+      ['トイレ', barrierFree.toilet],
+      ['介助の方', barrierFree.carer],
+    ]) {
+      expect(within(confirmed).getByRole('row', { name: new RegExp(`^${label}`) })).toHaveTextContent(fact!);
+    }
+    expect(within(confirmed).getByRole('row', { name: /^段差・坂/ })).toHaveTextContent('段差はありません');
+    // 確かめていない項目はもうないので、「現地での確認が必要な項目」は出さず、問い合わせ先だけ案内する
+    expect(within(section).queryByRole('heading', { name: /現地での確認が必要な項目/ })).not.toBeInTheDocument();
+    expect(section).not.toHaveTextContent('確認中');
+    expect(section).toHaveTextContent('ほかにご不明な点は、来場前に射撃場');
     expect(within(section).getByRole('link', { name: shootingRange.telephone })).toHaveAttribute(
       'href',
       `tel:${shootingRange.telephone}`,
     );
+  });
+});
+
+describe('dedicated car park spaces', () => {
+  /**
+   * 運営者の「駐車場は7台」は普通車の台数で、障害者用の区画1台はその7台とは別（2026-12-06 に運営者に確認）。
+   * 「7台」だけ・合計の「8台」だけの表示を混ぜず、どのページも同じ内訳で書く
+   */
+  const summary = '普通車7台＋障害者用1台・無料';
+  const otherCount = /(?<!普通車)7台|(?<![\d＋])[68]台|全\d+台|合計\d+台/;
+
+  it('says the same breakdown on the overview, the access page, the guide and in /llms.txt', () => {
+    expect(facility.parking).toMatchObject({ regular: 7, accessible: 1 });
+    expect(parkingSummary).toBe(summary);
+    const overview = render(<OverviewPage />);
+    const facilityTable = screen.getByRole('table', { name: '駐車場・沿革など' });
+    expect(within(facilityTable).getByRole('row', { name: /駐車場/ })).toHaveTextContent(
+      `${facility.parking.name} ${summary}`,
+    );
+    expect(overview.container).not.toHaveTextContent(otherCount);
+    overview.unmount();
+
+    const access = render(<AccessPage />);
+    expect(access.container).not.toHaveTextContent(otherCount);
+    expect(screen.getByRole('list', { name: '専用駐車場から受付までの順路' })).toHaveTextContent(`${summary}です`);
+    access.unmount();
+
+    const guide = render(<GuidePage />);
+    expect(guide.container).not.toHaveTextContent(otherCount);
+    expect(guide.container).toHaveTextContent(`射撃場専用の駐車場（${summary}）があります`);
+    guide.unmount();
+
+    expect(buildLlmsTxt()).toContain(`射撃場専用の駐車場（${summary}）があります`);
+    expect(buildLlmsTxt()).not.toMatch(otherCount);
+  });
+
+  it('gives search engines the total of both kinds of spaces and the same breakdown', () => {
+    const { container } = render(<AccessPage />);
+    const place = readJsonLd(container).find((node) => node['@type'] === 'SportsActivityLocation')!;
+    expect(place.parkingFacility).toMatchObject({ totalSpaces: 8, isAccessibleForFree: true });
+    const amenities = place.amenityFeature as { name: string; value: unknown }[];
+    expect(amenities.find((feature) => feature.name === '駐車場')?.value).toBe(`${facility.parking.name}：${summary}`);
+    expect(accessMetadata.description).toContain(`射撃場専用駐車場（${summary}）`);
   });
 });
 

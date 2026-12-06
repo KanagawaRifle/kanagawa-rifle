@@ -110,6 +110,7 @@ export const shootingRangeMapEmbedUrl =
  * ページの表示、構造化データの dateModified、サイトマップの lastmod に使う。
  * 2026-12-05 に指定管理者の案内（https://www.kanagawaparks.com/kurihama/facility/sports.html）と照合した。
  * 2026-12-06 に公園の交通アクセスとお知らせ（parkLinks）から、連絡通路の階段・斜面、第2駐車場の障害者用区画、園内から直接入れないことを加えた。
+ * 同じ日に運営者（協会）に、専用駐車場の台数（普通車7台＋障害者用1台）、案内図の①〜③の位置、バリアフリーの各項目（barrierFree）を確認した。
  */
 export const infoUpdatedAt = '2026-12-06';
 
@@ -268,12 +269,12 @@ export const scheduleRules = {
   otherVenues: ['長瀞', '伊勢原', '千葉県射撃場'],
 } as const;
 
-/** 現地の写真。src が無いものは「写真を準備しています」の枠を出す */
+/** 現地の写真。src が無いものは画面に何も出さない（空の枠や「写真を準備しています」は出さない） */
 export interface RangePhoto {
   /**
    * 写真の下に出す説明。写っている場所と、そこで確かめること・次に進む先を短く書く
    *
-   * 写真が無いあいだも、この文だけで道順が分かるようにする。
+   * 道順は写真がなくても本文（アクセスのページの道順）と案内図だけで分かるようにしてある。
    */
   caption: string;
   /** 写真の代替テキスト。src を入れるときに必ず書く（写っている物と、案内に要る目印を書く） */
@@ -290,7 +291,9 @@ export interface RangePhoto {
 /**
  * 掲載したい現地の写真（2026-12-06 時点では未撮影。実在の場所や設備を生成画像で代用しない）
  *
- * 撮影したら public/images/shooting-range/ に置き、src・alt・width・height を書く。人が写る写真は掲載の同意を取る。
+ * src を書いた写真だけが、その地点の説明の横に出る。撮影したら public/images/shooting-range/ に置き、src・alt・width・height を書く。
+ * 人が写る写真は掲載の同意を取る。リポジトリにある入口の旧写真（app/_assets/rifle-shooting.jpg、about の range-entrance.gif）は
+ * 葉の飾りを重ねた 320×240 の加工画像で撮影時期も分からないので、道順の写真には使わない。
  * 撮影する地点・向き・構図は README の「現地の写真」にある。
  */
 export const rangePhotos: Record<
@@ -309,7 +312,7 @@ export const rangePhotos: Record<
   carSign: { caption: '「くりはま花の国」の看板がある交差点。ここを右折すると、すぐ右側が射撃場' },
   parking: { caption: '射撃場専用駐車場の入口。空いていれば停めて、券売機のある事務所へ' },
   overflowJunction: {
-    caption: '第2駐車場から公園の外の道を北へ約350m進んだ、射撃場への曲がり角。公園の方へ曲がり、約120mで事務所',
+    caption: '第2駐車場から公園の外の道を北へ約350m進んだ、射撃場への曲がり角。公園の方へ曲がり、約120mで専用駐車場',
   },
   ticketMachine: { caption: 'アーチェリー場の手前の事務所にある券売機。ここで利用券を買ってから、射撃場の受付へ' },
   archeryPath: { caption: 'アーチェリー場を抜ける通路。この先に射撃場（エアライフル場）がある' },
@@ -321,14 +324,29 @@ export const rangePhotos: Record<
 };
 
 /**
+ * 駐車場から受付までの地点の印。アクセスのページの道順と案内図（access-map.tsx）で同じ印を使う
+ *
+ * ①〜③は誰もが通る順（専用駐車場 → 事務所の券売機 → 射撃場の受付）、Ⓐ・Ⓑは満車で第2駐車場から歩くときだけ通る地点。
+ * 案内図の①〜③の位置は、国土地理院の航空写真・OpenStreetMap の道路・Google マップに登録された施設の位置から決め、
+ * 運営者に確かめた（2026-12-06）。印は建物の位置で、建物の入口の位置ではない。
+ */
+export const arrivalStops = {
+  parking: { mark: '①', name: '射撃場専用駐車場' },
+  office: { mark: '②', name: '事務所の券売機' },
+  reception: { mark: '③', name: '射撃場の受付' },
+  overflow: { mark: 'Ⓐ', name: '第2駐車場' },
+  turn: { mark: 'Ⓑ', name: '曲がり角' },
+} as const;
+
+/**
  * 駐車場から受付までの順路の要約（アクセスのページの冒頭に出す）。
  *
  * 券売機は射撃場の受付とは別の建物（アーチェリー場の手前の事務所）にあり、先に利用券を買う（ticketFlow）。
  */
 export const arrivalOrder = [
-  '射撃場専用駐車場（満車なら第2駐車場）',
-  'アーチェリー場の手前の事務所で利用券を買う',
-  'アーチェリー場を抜けた先の射撃場の受付へ',
+  `${arrivalStops.parking.mark} ${arrivalStops.parking.name}`,
+  `${arrivalStops.office.mark} アーチェリー場の手前の事務所の券売機で利用券を買う`,
+  `${arrivalStops.reception.mark} アーチェリー場を抜けた先の射撃場の受付で利用券を渡す`,
 ] as const;
 
 /**
@@ -383,6 +401,8 @@ export const facility = {
   /**
    * 射撃場専用の駐車場。台数が少ないため、満車のときは overflow を案内する
    *
+   * 運営者（協会）の「駐車場は7台」は普通車の台数で、障害者用の区画はその7台とは別に1台ある（2026-12-06 に運営者に確認）。
+   * 指定管理者の案内（parkLinks の sports.html）の「駐車場：普通車用7台、障害者用1台」とも合う。合計は8台。
    * 第2駐車場は公園の有料駐車場（公園の交通アクセスのページで確認、2026-12-05）。料金・運用は parkLinks の案内へつなぐ。
    */
   parking: {
@@ -423,35 +443,46 @@ export const parkManagement = {
   office: { name: 'くりはま花の国 管理棟', telephone: '046-833-8282', hours: '8:30〜17:30' },
 } as const;
 
-/** 駐車場の台数表示（例: 普通車用7台・障害者用1台） */
-export const parkingSummary = `普通車用${facility.parking.regular}台・障害者用${facility.parking.accessible}台`;
+/**
+ * 駐車場の台数と料金の表示（普通車7台＋障害者用1台・無料）。施設トップ・アクセス・利用案内・構造化データ・/llms.txt で同じ文を使う
+ *
+ * 運営者の「7台」と合計の8台が混ざって読まれないよう、合計だけを書かず内訳で示す。
+ */
+export const parkingSummary = `普通車${facility.parking.regular}台＋障害者用${facility.parking.accessible}台・無料`;
+
+/** 専用駐車場の合計台数（構造化データの totalSpaces） */
+export const parkingTotalSpaces = facility.parking.regular + facility.parking.accessible;
 
 /** 駐車場の案内文 */
-export const parkingNote = `射撃場専用の駐車場（${parkingSummary}・無料）があります。台数が少ないため、満車のときは${facility.parking.overflow}をご利用ください。`;
+export const parkingNote = `射撃場専用の駐車場（${parkingSummary}）があります。台数が少ないため、満車のときは${facility.parking.overflow}をご利用ください。`;
 
 /**
- * バリアフリーの情報。確認できたものと、まだ確認できていないもの（来場前に問い合わせてもらう）を分ける
+ * バリアフリーの情報。アクセスのページの「確認できた経路・設備」、利用案内の車椅子の項目とよくある質問で使う
  *
- * - 駐車場の障害者用区画: 指定管理者の案内（parkLinks の sports.html、2026-12-05 に表示を確認）
+ * - 専用駐車場の障害者用区画: 普通車7台とは別に1台で、駐車場の手前側（運営者に確認、2026-12-06。facility.parking）
  * - 車椅子のまま射座へ: 協会に確認（2026-12-05）
+ * - 第2駐車場からの道: 公園の外の道を通る（Google マップの徒歩ルート・OpenStreetMap の道路）。距離と「ほぼ平坦」は
+ *   Google マップの徒歩ルート（2026-12-06）。歩道があり車椅子で通れることは運営者に確認（2026-12-06）
+ * - 駐車場から券売機・受付・射座までの段差と坂、券売機、通路と出入口の幅、車椅子で使えるトイレ、介助の方の料金:
+ *   運営者に確認（2026-12-06）
  * - 連絡通路の階段・斜面: 公園のお知らせ（parkLinks.partialOpeningNotice、2026-10-19 配信、2026-12-06 に本文を確認）
  * - 園内から直接入れない: 公園の交通アクセス（parkLinks.access、2026-12-06 に本文を確認）
  * - 第2駐車場の障害者用区画: 公園のお知らせ（parkLinks.parkingNotice）と交通アクセスの駐車場の表（台数は書き写さない）
  *
- * 駐車場から券売機・受付・射座までの段差・スロープ・通路の幅、車椅子で使えるトイレは、どの資料にも書かれていない（2026-12-06）。
+ * 資料で確かめられなかった項目は、2026-12-06 にすべて運営者に確かめた。新たに分からない項目が出たら、確かめるまで載せない
+ * （ページでは射撃場への問い合わせを案内している）。
  */
 export const barrierFree = {
-  parking: `${facility.parking.name}に、障害者用の区画が${facility.parking.accessible}台あります（無料）`,
+  parking: `${facility.parking.name}の手前側に、障害者用の区画が${facility.parking.accessible}台あります（無料）`,
   overflowParking: `${facility.parking.overflow}（公園の${facility.parking.overflowFee}駐車場）にも障害者用の区画があります`,
+  overflowRoute: `${facility.parking.overflow}からは公園の外の道を${overflowWalk.distance}歩きます。歩道があり、車椅子で通れます。Google マップの徒歩ルートでは、ほぼ平坦です`,
   parkPath: 'ハーブ園からアーチェリー場横の連絡通路までは徒歩約10分で、階段や急な斜面があります',
+  route: '専用駐車場から事務所の券売機・射撃場の受付・射座まで、段差はありません。途中に坂があります',
+  ticketMachine: '事務所の券売機は、車椅子のまま操作できます',
+  passages: '通路と出入口は、車椅子で通れる幅があります',
   lanes: visitInfo.wheelchair,
-  /** 確認できていない項目。現地で確かめたら、確認できた事実として上に移す */
-  unconfirmed: [
-    '駐車場から券売機（事務所）・受付・射座までの段差とスロープ',
-    '通路と出入口の幅',
-    '車椅子で使えるトイレの有無と場所',
-    '介助の方の料金',
-  ],
+  toilet: '車椅子で使えるトイレがあります',
+  carer: '介助の方は、射撃をしなければ料金はかかりません',
 } as const;
 
 /**
@@ -554,7 +585,7 @@ export function shootingRangePlaceSchema(today = toJapanTime(new Date()).date) {
       {
         '@type': 'LocationFeatureSpecification',
         name: '駐車場',
-        value: `${facility.parking.name}：${parkingSummary}（無料）`,
+        value: `${facility.parking.name}：${parkingSummary}`,
       },
       { '@type': 'LocationFeatureSpecification', name: '射座数', value: facility.lanes },
       { '@type': 'LocationFeatureSpecification', name: '射撃距離', value: facility.distance },
@@ -562,6 +593,7 @@ export function shootingRangePlaceSchema(today = toJapanTime(new Date()).date) {
       { '@type': 'LocationFeatureSpecification', name: 'ビームライフル貸出', value: true },
       { '@type': 'LocationFeatureSpecification', name: 'ビームピストル射座', value: facility.beamPistol.lanes },
       { '@type': 'LocationFeatureSpecification', name: '車椅子のまま射撃可能', value: true },
+      { '@type': 'LocationFeatureSpecification', name: '車椅子で使えるトイレ', value: true },
       { '@type': 'LocationFeatureSpecification', name: '見学', value: true },
       { '@type': 'LocationFeatureSpecification', name: '飲食', value: true },
       { '@type': 'LocationFeatureSpecification', name: '冷暖房', value: true },
