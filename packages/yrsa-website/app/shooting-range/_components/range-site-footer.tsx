@@ -19,19 +19,19 @@ const associationPages = [
 ] as const;
 
 const footerLink =
-  'inline-flex min-h-6 items-center text-range-100 hover:text-white hover:underline hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none';
+  'inline-flex min-h-6 items-center text-park-100 hover:text-white hover:underline hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none';
 
-const footerHeading = 'text-xs text-range-200';
+const footerHeading = 'text-xs text-park-200';
 
 /**
  * 射撃場のページのサイトのフッター（協会のフッターの代わりに出す。components/site-chrome.tsx）
  *
- * 濃い緑の面に協会の事務局・射撃場のページ・協会のページへのリンクを置く。
+ * 公園のピンクの深い色（park-900）の面に協会の事務局・射撃場のページ・協会のページへのリンクを置く。
  * 射撃場の連絡先は、すぐ上の「射撃場へのお問い合わせ」（range-contact.tsx）にあるので繰り返さない。
  */
 export function RangeSiteFooter() {
   return (
-    <footer className="font-range bg-range-900 text-range-100 antialiased">
+    <footer className="font-range bg-park-900 text-park-100 antialiased">
       <div className={`${pageContainer} py-10 sm:py-12`}>
         <div className="grid gap-8 text-sm leading-relaxed sm:grid-cols-[1.4fr_1fr_1fr]">
           <div>
@@ -80,7 +80,7 @@ export function RangeSiteFooter() {
             </ul>
           </nav>
         </div>
-        <p className="text-range-200 mt-10 border-t border-white/15 pt-4 text-xs">© {siteConfig.name}</p>
+        <p className="text-park-200 mt-10 border-t border-white/15 pt-4 text-xs">© {siteConfig.name}</p>
       </div>
     </footer>
   );

@@ -25,13 +25,15 @@ import {
   visitInfo,
 } from '@/lib/shooting-range';
 
+import { FacilityTables } from '../_components/facility-tables';
 import { FactRow, FactTable } from '../_components/fact-table';
 import { FaqList } from '../_components/faq-list';
 import { HourlyFeeTable } from '../_components/fee-tables';
 import { InfoList, type InfoItem } from '../_components/info-list';
 import { JsonLd } from '../_components/json-ld';
 import { RangeCalendar } from '../_components/range-calendar';
-import { RangeHeader } from '../_components/range-header';
+import { headPhotos, RangeHeader } from '../_components/range-header';
+import { PhotoCredits } from '../_components/range-photo';
 import { RangeSection } from '../_components/range-section';
 import { RangeShare } from '../_components/range-share';
 import { RangeStatusPanel } from '../_components/range-status';
@@ -218,6 +220,7 @@ const toc = [
   { id: 'fees', label: '利用料金' },
   { id: 'before-visit', label: 'ご来場の前に' },
   { id: 'flow', label: 'ご利用の流れ' },
+  { id: 'facility', label: '施設・設備' },
   { id: 'schedule', label: '利用カレンダー' },
   { id: 'faq', label: 'よくある質問' },
 ];
@@ -336,17 +339,20 @@ export default function ShootingRangeGuidePage() {
                   <span className="mt-1 block">{openingHours.yearEndClosure}</span>
                 </FactRow>
               </FactTable>
-              <p className="mt-3 text-sm text-stone-700">※{openingHours.busy}</p>
+              <p className="mt-3 text-sm text-stone-700">{openingHours.busy}</p>
             </div>
             <RangeStatusPanel headingLevel={3} calendarHref="#schedule" />
           </div>
         </RangeSection>
 
         <RangeSection id="fees" title="利用料金" band>
-          {/* 幅 1024px 以上では、料金表の右に補足を置く（表の右に空きを残さない） */}
-          <div className="grid gap-x-16 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] lg:items-end">
+          {/*
+            幅 1024px 以上では、料金表の右に補足を置く（表の右に空きを残さない）。補足は表の題と上端をそろえる
+            （下端にそろえると、表の下の注記の分だけ補足が表の途中に浮いて見えた。2026-12-07）
+          */}
+          <div className="grid gap-x-16 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] lg:items-start">
             <HourlyFeeTable footer={<>ビームライフル利用は別途レンタル料{rentalText}がかかります。</>} />
-            <ul className={`${noteList} lg:mt-0 lg:mb-1`}>
+            <ul className={`${noteList} lg:mt-0`}>
               <li>市内料金は、横須賀市内に在住・在勤・在学の方の料金です。</li>
               <li>{disabilityDiscount}。対象となる料金は射撃場にお問い合わせください。</li>
               <li>
@@ -367,12 +373,17 @@ export default function ShootingRangeGuidePage() {
         <RangeSection id="flow" title="ご利用の流れ">
           <StepList steps={flowSteps} />
           <p className="mt-4 text-sm text-stone-700">
-            ※駐車場や公園の入口から射撃場までは
+            駐車場や公園の入口から射撃場までは
             <Link href={`${rangePages.access.href}#in-park`} className={inlineLink}>
               アクセス・駐車場
             </Link>
             をご覧ください。
           </p>
+        </RangeSection>
+
+        {/* 設備・駐車場・沿革などの表。施設トップは短い紹介文だけにし、表はここに置く（薄い灰色の面。前後の節は白） */}
+        <RangeSection id="facility" title="施設・設備" band>
+          <FacilityTables />
         </RangeSection>
 
         <RangeSection id="schedule" title="利用カレンダー">
@@ -389,13 +400,15 @@ export default function ShootingRangeGuidePage() {
             ))}
           </div>
           <p className="mt-6 text-sm text-stone-700">
-            ※ビームライフル体験についてのご質問は、
+            ビームライフル体験についてのご質問は、
             <Link href={`${rangePages.beamRifle.href}#faq`} className={inlineLink}>
               ビームライフル射撃体験のよくある質問
             </Link>
             をご覧ください。
           </p>
         </RangeSection>
+
+        <PhotoCredits photos={[headPhotos.guide.photo]} />
 
         <RangeShare path={rangePages.guide.href} title={title} />
       </div>

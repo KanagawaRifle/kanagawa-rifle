@@ -34,15 +34,13 @@ describe('SiteChrome', () => {
 });
 
 describe('RangeSiteHeader', () => {
-  it('names the association with a link to its top page, and the range', () => {
+  it('names only the range, without the association name and phone along the top', () => {
     render(<RangeSiteHeader />);
     const banner = screen.getByRole('banner');
-    expect(within(banner).getByRole('link', { name: siteConfig.name })).toHaveAttribute('href', '/');
     expect(within(banner).getByRole('link', { name: shootingRange.name })).toHaveAttribute('href', '/shooting-range');
-    expect(within(banner).getByRole('link', { name: shootingRange.telephone })).toHaveAttribute(
-      'href',
-      `tel:${shootingRange.telephone}`,
-    );
+    // 協会名と電話番号を上端に並べると自治体のサイトのように見えた。協会へはパンくずとフッター、電話はお問い合わせとフッターから
+    expect(within(banner).getAllByRole('link')).toHaveLength(1);
+    expect(within(banner).queryByRole('link', { name: siteConfig.name })).toBeNull();
     // 見出しは各ページの h1 だけにする
     expect(within(banner).queryByRole('heading')).toBeNull();
   });

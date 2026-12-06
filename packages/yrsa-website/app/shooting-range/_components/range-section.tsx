@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 
-import { sectionBand, sectionBandGreen, sectionHeading } from '../_lib/styles';
+import { sectionBand, sectionBandPark, sectionHeading } from '../_lib/styles';
 
 interface RangeSectionProps {
   /** 見出しの id。ページ内リンクの移動先にもなる */
@@ -9,9 +9,9 @@ interface RangeSectionProps {
   /**
    * 画面の幅いっぱいの面に置く。true は薄い灰色（料金・よくある質問など、調べて読む節）。灰色の面の節を続けて置かない
    *
-   * 'green' は施設の緑の面（ページの主役の節。1ページに1つ）。
+   * 'park' は公園のピンクの面（ページの主役の節。1ページに1つ）。
    */
-  band?: boolean | 'green';
+  band?: boolean | 'park';
   className?: string;
   children: React.ReactNode;
 }
@@ -28,9 +28,9 @@ export function RangeSection({ id, title, band = false, className, children }: R
     <section
       id={id}
       aria-labelledby={`${id}-heading`}
-      className={cn('scroll-mt-16', band === 'green' ? sectionBandGreen : band && sectionBand, className)}
+      className={cn('scroll-mt-16', band === 'park' ? sectionBandPark : band && sectionBand, className)}
     >
-      <h2 id={`${id}-heading`} className={cn(sectionHeading, 'mb-5 sm:mb-7', band !== 'green' && 'text-stone-900')}>
+      <h2 id={`${id}-heading`} className={cn(sectionHeading, 'mb-6 sm:mb-10', band !== 'park' && 'text-stone-900')}>
         {title}
       </h2>
       <div className="min-w-0">{children}</div>

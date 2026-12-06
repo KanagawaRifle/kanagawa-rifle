@@ -16,9 +16,13 @@
 }
 
 /*
- * 射撃場ページ（app/shooting-range 以下）の色。bg-range-800 などで使う
+ * 射撃場ページ（app/shooting-range 以下）の色。bg-park-700・text-range-800 などで使う
  *
- * 案内標識の緑（青みのある翡翠色）に寄せる。配色サイトの定番の深緑（#1b4332・#2d6a4f…）は AI の作った画面に多いので使わない。
+ * 主役の色は、射撃場がある公園「くりはま花の国」のピンク（--color-park-*）。公園の公式サイトの主色 #e5004f（park-600）を基にした。
+ * 体験の帯・体験のページの主役の節・主な操作のボタン・道順の線と丸・表示中のページの印に使い、フッターは同じ色相の深い色にする。
+ * 案内標識の緑（--color-range-*、青みのある翡翠色）は、リンク・「開場」の文字・今日の印に残す。
+ * 案内標識の緑だけの配色は公共施設・役所のように見えた（2026-12-06）。配色サイトの定番の深緑（#1b4332・#2d6a4f…）と、
+ * 淡いピンクの面（パステル）は AI の作った画面に多いので使わない。ピンクの面は濃い色（park-700 以上）だけにする。
  */
 @theme {
   --color-range-50: #eef7f3;
@@ -33,12 +37,35 @@
   --color-range-ground: #eef1ef;
 
   /*
-   * 射撃場ページの書体（font-range）。端末に入っている日本語の書体だけを使い、Web フォントは読み込まない。
-   * Windows はユニバーサルデザイン書体の BIZ UDPGothic を、Android は Noto Sans CJK JP を使う。
+   * 公園のピンク。park-700 は白地の小さな文字で 4.5:1 を超え（約 5.9:1）、白い文字を載せる面にも使う。
+   * park-100 は park-700 の面の上の項目名（約 4.9:1）。park-800 は写真の上の文字（施設トップの「くりはま花の国」、幅 768px 以上）で、
+   * 射場の写真の天井の暗い筋の上でも大きな文字の 3:1 を超える（park-700 では約 2.0:1 まで下がる所があった）。
+   * 休場・利用不可の赤（red-700）と並ぶ文字（本日の利用案内・予定表の可否）には使わない
+   */
+  --color-park-50: #fff0f5;
+  --color-park-100: #fde4ec;
+  --color-park-200: #f8b6cd;
+  --color-park-600: #e5004f;
+  --color-park-700: #c8004a;
+  --color-park-800: #950044;
+  --color-park-900: #6e0032;
+
+  /*
+   * 射撃場ページの本文の書体（font-range）。端末に入っている日本語の書体を使う。
+   * Windows の BIZ UDPGothic（ユニバーサルデザイン書体）は自治体の文書・サイトで定番の書体で、ページが役所のように見えたので使わない
+   * （2026-12-06）。Windows は Noto Sans JP が入っていればそれを、なければ游ゴシック（Medium）・メイリオを使う。
    */
   --font-range:
-    'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'BIZ UDPGothic', 'Noto Sans JP', 'Noto Sans CJK JP', meiryo,
-    sans-serif;
+    'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Noto Sans CJK JP', 'Yu Gothic Medium', yugothic,
+    meiryo, sans-serif;
+
+  /*
+   * 射撃場ページの見出しの書体（font-range-display）。Zen Kaku Gothic New Bold（SIL Open Font License 1.1）を、見出しに使う文字だけに
+   * 絞って public/fonts/ に置いた（range-display.woff2。作り方と文字の一覧は README の「見出しの書体」）。
+   * 見出し・施設名・ページの入口など、文字が決まっている所だけに使う（予定表の題名のように後から変わる文字には使わない。
+   * 無い文字だけ別の書体になって、1つの見出しの中で書体が混ざる）。
+   */
+  --font-range-display: 'Range Display', var(--font-range);
 
   /*
    * 射撃場ページの太い数字（開場時間・料金・電話番号・日付）の書体（font-range-figures）。競技場や駅の案内標識の数字の
@@ -47,7 +74,19 @@
    */
   --font-range-figures:
     'DIN Alternate', bahnschrift, 'Roboto Condensed', sans-serif-condensed, 'Hiragino Sans',
-    'Hiragino Kaku Gothic ProN', 'BIZ UDPGothic', 'Noto Sans JP', 'Noto Sans CJK JP', meiryo, sans-serif;
+    'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Noto Sans CJK JP', 'Yu Gothic Medium', yugothic, meiryo, sans-serif;
+}
+
+/*
+ * 射撃場ページの見出しの書体。射撃場のページでだけ先読みする（app/shooting-range/layout.tsx）。
+ * 読み込むまでは本文の書体で出し、届いたら差し替える（見出しは行の高さを決めてあるので、差し替えで下の内容は動かない）
+ */
+@font-face {
+  font-family: 'Range Display';
+  font-style: normal;
+  font-weight: 700;
+  src: url('/fonts/range-display.woff2') format('woff2');
+  font-display: swap;
 }
 
 html {

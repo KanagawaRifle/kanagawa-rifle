@@ -16,8 +16,11 @@ interface BreadcrumbProps {
   current: string;
   /** サイトのトップの呼び名（既定は「ホーム」） */
   homeLabel?: string;
-  /** 色。quiet は灰色の文字と下線のリンクで控えめに置くとき（射撃場のページの見出しの上） */
-  tone?: 'default' | 'quiet';
+  /**
+   * 色。quiet は灰色の文字と下線のリンクで控えめに置くとき。inverse は濃い色の面の上に白い文字で置くとき
+   * （射撃場のページの見出しの帯。app/globals.css の公園のピンク park-700 の上で 4.5:1 を超える色）
+   */
+  tone?: 'default' | 'quiet' | 'inverse';
   className?: string;
 }
 
@@ -31,6 +34,11 @@ const toneClasses = {
     link: 'text-stone-700 underline underline-offset-[0.2em] hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-range-600 focus-visible:outline-none',
     separator: 'text-stone-400',
     current: 'text-stone-600',
+  },
+  inverse: {
+    link: 'text-white underline decoration-white/50 underline-offset-[0.2em] hover:decoration-white focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none',
+    separator: 'text-park-200',
+    current: 'text-park-100',
   },
 } as const;
 

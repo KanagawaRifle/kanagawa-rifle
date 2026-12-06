@@ -25,7 +25,8 @@ export function InfoList({ label, items }: { label: string; items: InfoItem[] })
             <span className="sr-only">：</span>
           </p>
           <div className={infoBody}>
-            <p className="text-base leading-snug font-bold text-stone-900">{answer}</p>
+            {/* 答えは短い句なので文節で折り返す（「あり」「ます」のように語の途中で分かれない） */}
+            <p className="text-base leading-snug font-bold [word-break:auto-phrase] text-stone-900">{answer}</p>
             {children && <div className="mt-1 leading-relaxed text-stone-700">{children}</div>}
           </div>
         </li>

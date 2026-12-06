@@ -5,13 +5,16 @@
  * 本日の利用案内を写真の下端に重ねる。ほかのページも、幅 768px 以上では同じ写真の帯にページの名前を載せる（range-header.tsx）。
  * 本文の節は見出しを上に置いて内容を続ける（左に見出しの列を取る文書の組み方にしない）。見出しの下に罫線は引かず、
  * 表や一覧がそれぞれ上端に細い罫線を持つ（見出しの罫線と中の欄の罫線が二重にならない）。
- * 同じ組み方の節が続いて単調にならないよう、面を白・薄い灰色（sectionBand）・施設の緑（sectionBandGreen。体験の案内とフッター）で
+ * 同じ組み方の節が続いて単調にならないよう、面を白・薄い灰色（sectionBand）・公園のピンク（sectionBandPark。体験の案内）で
  * 切り替え、節ごとに列の数と文字の大きさも内容に合わせて変える（開場時間・料金などの答えは大きく、補足は小さく）。
  * 灰色の面は続けて置かない。黒い太線は引かない。
  * 生成り・ベージュの面は使わない（AI の作った画面に見える）。
  * 本日の利用案内のようにまとまりを示したい欄は、塗らずに細い枠で囲む。
- * 施設の緑は、ほかにリンク・主な操作のボタン・表示中のページ・今日の印にだけ使う。
- * 見出しは字間を空けて組み、項目名は灰色の細い文字にして答えの方を太くする。グラデーション・影・角丸・飾りのアイコンは使わない。
+ * 公園のピンク（app/globals.css の --color-park-*）は、ほかに主な操作のボタン・道順の線と丸・表示中のページの印・施設名の
+ * 「くりはま花の国」に使う。案内標識の緑は、リンク・予定表の「開場」の文字・今日の印にだけ使う。花の色は公園の節の見ごろの帯にだけ使う。
+ * 見出し・施設名は見出しの書体（font-range-display）で組み、項目名は灰色の細い文字にして答えの方を太くする。
+ * 自治体のサイトの定型（「目的から探す」「基本情報」「施設概要」の項目名と答えの長い表、設置者・指定管理者の行）は前に出さない。
+ * グラデーション・影・角丸・飾りのアイコンは使わない。
  */
 
 /**
@@ -34,27 +37,40 @@ export const pageContainer = 'mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8';
  * 面の上下に余白を取るので、前後の節との間隔は sectionStack のままでよい。
  */
 export const sectionBand =
-  'bg-range-ground py-12 [border-image:conic-gradient(var(--color-range-ground)_0_0)_0_1/0_100vmax/0_100vmax] sm:py-16';
+  'bg-range-ground py-14 [border-image:conic-gradient(var(--color-range-ground)_0_0)_0_1/0_100vmax/0_100vmax] sm:py-20';
 
 /**
- * 節を画面の幅いっぱいの施設の緑の面に置く（ページの主役の節。体験のページの「体験の概要」など）。1ページに1つだけ置く
+ * 節を画面の幅いっぱいの公園のピンクの面に置く（ページの主役の節。体験のページの「体験の概要」など）。1ページに1つだけ置く
  *
- * 作り方は sectionBand と同じ。文字は白にし、項目名は薄い緑（range-100）にする。
- * 暗い面の白い文字は、macOS などで太って見えないよう、文字の縁のにじみを抑える（antialiased）。
+ * 作り方は sectionBand と同じ。文字は白にし、項目名は薄いピンク（park-100）にする。
+ * 濃い面の白い文字は、macOS などで太って見えないよう、文字の縁のにじみを抑える（antialiased）。
  */
-export const sectionBandGreen =
-  'bg-range-800 py-12 text-white antialiased [border-image:conic-gradient(var(--color-range-800)_0_0)_0_1/0_100vmax/0_100vmax] sm:py-16';
+export const sectionBandPark =
+  'bg-park-700 py-14 text-white antialiased [border-image:conic-gradient(var(--color-park-700)_0_0)_0_1/0_100vmax/0_100vmax] sm:py-20';
 
 /** 本文の節を縦に並べる間隔。節の間に線は引かないので、余白を広く取ってまとまりを示す */
-export const sectionStack = 'space-y-16 sm:space-y-20';
+export const sectionStack = 'space-y-20 sm:space-y-28';
 
 /**
- * 節の見出し（h2）の文字。中の項目名（太字の 16〜18px）より二段ほど大きくし、見出しだけで節の切れ目が分かるようにする
+ * 見出しの書体（Zen Kaku Gothic New Bold）。仮名と約物を字の形に合わせて詰める（palt）
  *
- * 字を詰める palt に字間を足して、見出しの文字を均等に空ける。
+ * 元の書体の仮名・約物は全角の幅のままで、大きな見出しでは「ア ク セ ス ・ 駐車場」のように字の間が空き、
+ * 字間を一律に詰めても仮名ごとの空きの差は残った。見出しの書体には palt を足してある（scripts/build-range-display-font.py）。
+ * 本文の書体（端末の書体）の palt も同じ指定で効くので、見出しの書体が届く前の表示との幅の差も小さくなる。
+ * 書体にない文字は本文の書体で出るので、文字が決まっている見出しだけに使う（app/globals.css の --font-range-display）。
  */
-export const sectionHeading =
-  "[font-feature-settings:'palt'] text-[1.5rem] leading-[1.4] font-bold tracking-[0.06em] [word-break:auto-phrase] sm:text-[2rem]";
+export const displayFont = "font-range-display font-bold [font-feature-settings:'palt'] [font-kerning:normal]";
+
+/**
+ * 節の見出し（h2）の文字。本文よりずっと大きく（幅 1024px 以上で 40px）組み、見出しだけで節の切れ目が分かるようにする
+ * （小さな見出しと細い罫線の繰り返しは、自治体のサイトのように見えた）
+ *
+ * ページの見出し（h1。ピンクの帯の 72px 以上）との差を保ち、すぐ下の本文（16〜18px）との差が開きすぎないよう、48px から 40px にした
+ * （48px の見出しが節ごとに並ぶと、どの節も同じ強さで叫んでいるように見え、洗練されて見えなかった。2026-12-07）。
+ * 行の高さは決めておき、見出しの書体が届いて差し替わっても下の内容が動かないようにする。
+ * 2行になるときは行の長さをそろえる（text-balance。狭い画面で「体験・教室・キッズ大会の」「違い」のように2字だけが残った）。
+ */
+export const sectionHeading = `${displayFont} text-[1.75rem] leading-[1.3] text-balance [word-break:auto-phrase] sm:text-[2.25rem] lg:text-[2.5rem]`;
 
 /**
  * 段落の文（導入の文・質問の答え・手順の説明など）。行の右端をそろえる（両端揃え）
@@ -71,22 +87,29 @@ export const prose = 'text-justify';
  */
 export const phoneLink = `${figures} whitespace-nowrap text-stone-900 underline decoration-stone-300 decoration-1 underline-offset-[0.22em] hover:decoration-stone-900 focus-visible:ring-2 focus-visible:ring-range-600 focus-visible:ring-offset-2 focus-visible:outline-none`;
 
-/** 文中のリンク */
+/**
+ * 文中のリンク
+ *
+ * 下線は文字と同じ色の薄い線にし、指したときに文字の色まで濃くする（濃い下線が文中に並ぶと、ブラウザの既定のリンクのように見えた）。
+ * 下線はあるので、色だけで周りの文字と区別することにはならない（axe の link-in-text-block）。
+ */
 export const inlineLink =
-  'text-range-800 underline decoration-1 underline-offset-[0.2em] hover:text-range-900 hover:decoration-2 focus-visible:ring-2 focus-visible:ring-range-600 focus-visible:ring-offset-2 focus-visible:outline-none';
-
-/** 単独で置くリンク。指で押しやすい高さを取る */
-export const textLink = `inline-flex min-h-10 items-center gap-1 ${inlineLink}`;
+  'text-range-800 underline decoration-range-800/40 decoration-1 underline-offset-[0.25em] hover:text-range-900 hover:decoration-current focus-visible:ring-2 focus-visible:ring-range-600 focus-visible:ring-offset-2 focus-visible:outline-none';
 
 /** ボタンの形のリンク（主・副）。角は丸めない */
 const actionBase =
   'inline-flex min-h-12 items-center justify-center gap-2 px-5 py-2 text-sm font-bold focus-visible:ring-2 focus-visible:ring-range-600 focus-visible:ring-offset-2 focus-visible:outline-none';
-export const primaryAction = `${actionBase} bg-range-800 text-white hover:bg-range-900`;
+export const primaryAction = `${actionBase} bg-park-700 text-white hover:bg-park-800`;
 export const secondaryAction = `${actionBase} border border-stone-300 bg-white text-stone-900 hover:border-stone-900`;
+/**
+ * 一覧の各行に並ぶ主な操作（大会ごとの申込フォーム）。塗りつぶしのボタンが行ごとに並ぶと広告のように強く見えたので、
+ * 白地に公園のピンクの枠と文字にする（2026-12-07）
+ */
+export const listAction = `${actionBase} border border-park-700 bg-white text-park-800 hover:bg-park-50`;
 
-/** 小見出し（h3）。線や印は付けず、文字の大きさと太さだけで示す */
+/** 小見出し（h3）。線や印は付けず、文字の大きさと太さだけで示す。2行になるときは行の長さをそろえる */
 export const subHeading =
-  "text-base leading-snug font-bold text-stone-900 [font-feature-settings:'palt'] [word-break:auto-phrase] sm:text-lg";
+  "text-base leading-snug font-bold text-balance text-stone-900 [font-feature-settings:'palt'] [word-break:auto-phrase] sm:text-lg";
 
 /** 項目名と内容を左右に並べる行（表の形の一覧）。項目名の列は表（FactTable）と同じ幅にする */
 export const infoRow = 'grid grid-cols-[6.5rem_1fr] gap-x-4 border-b border-stone-200 py-3.5 sm:grid-cols-[9rem_1fr]';
@@ -116,11 +139,12 @@ export const toneText = {
 /**
  * 月の表・1週間の帯のマスの一語（dayShortLabel）の文字
  *
- * いつもどおりの日（開場・利用可）は細い灰色にして、休場・制限あり・利用不可などの日が目に留まるようにする。
+ * いつもどおりの日（開場・利用可）は施設の緑の細い文字にする。休場・制限あり・利用不可などの日は太字にして目に留まるようにする。
+ * 以前は開場の日を灰色にしていたが、色の付く文字が休場の赤だけになり、閉まっている施設のような寂しい印象になった（2026-12-06）。
  */
 export function dayLabelClass(open: boolean, label: string): string {
   if (!open) return 'font-bold text-red-700';
-  return label === '開場' || label === '利用可' ? 'text-stone-600' : 'font-bold text-stone-900';
+  return label === '開場' || label === '利用可' ? 'text-range-700' : 'font-bold text-stone-900';
 }
 
 /** 今日の日付の数字を囲む施設の色の丸（1週間の帯・月の表）。枠で囲まず、数字だけで今日を示す */

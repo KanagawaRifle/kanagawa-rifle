@@ -3,6 +3,7 @@
 import { clsx } from 'clsx';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
+import { ArrowLeftIcon, ArrowRightIcon } from '@/components/icons';
 import { addDays, type DateKey, parseDateKey, toDateKey, weekdayOf } from '@/lib/japanese-holidays';
 import { formatMonthDay } from '@/lib/range-days';
 import {
@@ -12,7 +13,6 @@ import {
   describeService,
   formatUpdated,
   getDayStatus,
-  joinServiceTexts,
   type MonthKey,
   monthOf,
   type ServiceKey,
@@ -21,6 +21,7 @@ import {
 import { shootingRange } from '@/lib/shooting-range';
 
 import { DayDialog, useDayDialog } from './day-dialog';
+import { ServiceTexts } from './service-texts';
 import { useRangeSchedule } from '../_lib/schedule-client';
 import { dayLabelClass, figures, inlineLink, todayMark } from '../_lib/styles';
 import { useJapanNow } from '../_lib/use-japan-now';
@@ -40,10 +41,22 @@ const legendCommon = [
 const legend = [['開場', '一般練習・ビーム体験とも通常どおり'], ...legendCommon] as const;
 const legendFocused = [['利用可', '通常どおり'], ...legendCommon] as const;
 
-const buttonBase =
-  'inline-flex min-h-11 items-center border px-4 text-sm focus-visible:ring-2 focus-visible:ring-range-600 focus-visible:ring-offset-2 focus-visible:outline-none';
-const navButton = `${buttonBase} border-stone-300 bg-white text-stone-900 hover:border-stone-900 disabled:cursor-not-allowed disabled:opacity-50`;
-const submitButton = `${buttonBase} border-range-800 bg-range-800 font-bold text-white hover:bg-range-900`;
+const focusRing =
+  'focus-visible:ring-2 focus-visible:ring-range-600 focus-visible:ring-offset-2 focus-visible:outline-none';
+/**
+ * 前後の月へのボタン。枠で囲まず、ほかの「詳しく見る」のリンク（MoreLink）と同じく墨色の太字に公園のピンクの矢印を添える
+ * （灰色の枠のボタンが2つ並ぶと、ブラウザの既定の部品のように見えた。2026-12-07）。押せない月は灰色にする
+ */
+const navButton = `group inline-flex min-h-11 items-center gap-1.5 px-2 text-sm font-bold text-stone-900 underline-offset-4 enabled:hover:underline disabled:cursor-not-allowed disabled:text-stone-400 ${focusRing}`;
+const navArrow = 'text-park-700 h-[1em] w-[1em] shrink-0 group-disabled:text-stone-300';
+/**
+ * 日付の入力欄と、その日を調べるボタン。月の表を見ればたいてい足りる補助の操作なので、塗りつぶしのボタンにせず、
+ * 入力欄とボタンを1本の枠につなげて検索欄のように組む（ピンクの塗りつぶしのボタンが表の下で目立ち、申込書の欄のように見えた。
+ * 入力欄とボタンを離して置くと、枠の箱が2つ並んで見えた。2026-12-07）
+ */
+// 入力欄の枠は白地で 3:1 以上の灰色（stone-500）にして、入力できる場所だと分かるようにする（WCAG 1.4.11）
+const dateInput = `min-h-11 border border-stone-500 bg-white px-3 text-base text-stone-900 hover:border-stone-900 ${focusRing}`;
+const submitButton = `relative -ml-px inline-flex min-h-11 items-center border border-stone-500 bg-white px-4 text-sm font-bold text-stone-900 hover:border-stone-900 hover:bg-stone-50 ${focusRing}`;
 
 function daysInMonth(month: MonthKey): DateKey[] {
   const { year, month: value } = parseDateKey(`${month}-01`);
@@ -166,13 +179,14 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
             >
               {formatMonth(month)}
             </p>
-            <div className="flex gap-2">
+            <div className="-mr-2 flex gap-1">
               <button
                 type="button"
                 className={navButton}
                 disabled={!inRange(addMonths(month, -1))}
                 onClick={() => goTo(`${addMonths(month, -1)}-01`, false)}
               >
+                <ArrowLeftIcon className={navArrow} />
                 前の月
               </button>
               <button
@@ -182,6 +196,7 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
                 onClick={() => goTo(`${addMonths(month, 1)}-01`, false)}
               >
                 次の月
+                <ArrowRightIcon className={navArrow} />
               </button>
             </div>
           </div>
@@ -275,13 +290,13 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
             </tbody>
           </table>
 
-          {/* 凡例。マスの文字の意味を、語ごとに短く書く */}
-          <div className="mt-3 text-xs leading-relaxed text-stone-600">
+          {/* 凡例。マスの文字の意味を、語ごとに短く書く。語はマスと同じ色にする（開場は緑、休場は赤） */}
+          <div className="mt-3 text-[0.8125rem] leading-relaxed text-stone-600">
             <p>{focus ? `マスは${serviceLabels[focus]}の状況です。` : 'マスは一般練習とビーム体験の状況です。'}</p>
             <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5">
               {(focus ? legendFocused : legend).map(([term, meaning]) => (
                 <div key={term} className="flex gap-1">
-                  <dt className="font-bold text-stone-900">{term}</dt>
+                  <dt className={clsx('font-bold', dayLabelClass(term !== '休場', term))}>{term}</dt>
                   <dd>{meaning}</dd>
                 </div>
               ))}
@@ -317,10 +332,12 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
                             </span>
                             {day.facility.open && (
                               <span className="mt-0.5 block text-xs text-stone-700 md:col-start-2">
-                                {joinServiceTexts({
-                                  general: describeService('general', day.general, day.facility),
-                                  beam: describeService('beam', day.beam, day.facility),
-                                })}
+                                <ServiceTexts
+                                  texts={{
+                                    general: describeService('general', day.general, day.facility),
+                                    beam: describeService('beam', day.beam, day.facility),
+                                  }}
+                                />
                               </span>
                             )}
                           </span>
@@ -340,7 +357,7 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
           )}
 
           <form
-            className="mt-5 flex flex-wrap items-end gap-2"
+            className="mt-6 flex flex-wrap items-end gap-y-2"
             onSubmit={(event) => {
               event.preventDefault();
               if (!inputDate || !inRange(monthOf(inputDate))) return;
@@ -359,7 +376,7 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
                 min={firstMonth ? `${firstMonth}-01` : undefined}
                 max={lastMonth ? daysInMonth(lastMonth).at(-1) : undefined}
                 onChange={(event) => setInputDate(event.target.value)}
-                className="focus-visible:ring-range-600 mt-1 min-h-11 border border-stone-400 px-2 text-base focus-visible:ring-2 focus-visible:outline-none"
+                className={clsx(dateInput, 'mt-1')}
               />
             </div>
             <button type="submit" className={submitButton}>

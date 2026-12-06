@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { RangeStatusPanel } from './_components/range-status';
+import { RangeStatusPanel, RangeTodayStrip } from './_components/range-status';
 import { allDayItem, fixtureEnv, mockCalendar, polyfillDialog } from './_lib/calendar-fixture';
 
 vi.hoisted(() => {
@@ -39,9 +39,15 @@ async function renderPanel(services?: ('general' | 'beam')[]) {
   return panel;
 }
 
-/** 「本日の一般練習」「本日のビーム体験」の欄の文 */
+/**
+ * 「本日の一般練習」「本日のビーム体験」の欄の文
+ *
+ * 2つが同じ答えのときは「一般練習・ビーム体験とも」の1行にまとめるので、項目名にその語を含む行の文を返す。
+ */
 function todayText(panel: HTMLElement, label: '一般練習' | 'ビーム体験') {
-  const term = within(panel).getByText(label, { selector: 'dt' });
+  const term = within(panel).getByText(
+    (_, element) => element?.tagName === 'DT' && element.textContent!.includes(label),
+  );
   return term.nextElementSibling!.textContent;
 }
 
@@ -236,5 +242,38 @@ describe('RangeStatusPanel', () => {
     expect(html).toContain('通常は受付 9:00〜15:00');
     expect(html).not.toContain('利用できます');
     expect(html).toContain('JavaScript が無効のため');
+  });
+});
+
+describe('RangeTodayStrip', () => {
+  it('sets the state of each service large and its times apart, without changing the text', async () => {
+    mockCalendar({});
+    setJapanTime('2026-12-04T10:00');
+    render(<RangeTodayStrip calendarHref="#days" />);
+    const strip = screen.getByRole('region', { name: '本日の利用案内' });
+    await waitFor(() => expect(strip).not.toHaveTextContent('読み込み中'));
+    const answer = todayText(strip, '一般練習');
+    expect(answer).toBe('利用できます（21:00まで・最終受付 20:00）');
+    // 状況の語と括弧の中の時刻は別のまとまりにする（時刻は小さく、途中で折り返さない）
+    const term = within(strip).getByText(
+      (_, element) => element?.tagName === 'DT' && element.textContent!.includes('一般練習'),
+    );
+    expect([...term.nextElementSibling!.children].map((child) => child.textContent)).toEqual([
+      '利用できます',
+      '（21:00まで・最終受付 20:00）',
+    ]);
+    expect(within(strip).getByRole('link', { name: '月の予定を見る' })).toHaveAttribute('href', '#days');
+  });
+
+  it('keeps an answer without times in one piece', async () => {
+    mockCalendar({});
+    setJapanTime('2026-12-07T10:00');
+    render(<RangeTodayStrip calendarHref="#days" />);
+    const strip = screen.getByRole('region', { name: '本日の利用案内' });
+    await waitFor(() => expect(strip).toHaveTextContent('次の開場日'));
+    const term = within(strip).getByText(
+      (_, element) => element?.tagName === 'DT' && element.textContent!.includes('とも'),
+    );
+    expect([...term.nextElementSibling!.children].map((child) => child.textContent)).toEqual(['休場日のため利用不可']);
   });
 });

@@ -31,7 +31,7 @@ export function RangeActionBar() {
           href={shootingRangeDirectionsUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className={`${actionClass} bg-range-800 text-white`}
+          className={`${actionClass} bg-park-700 text-white`}
         >
           <NavigationIcon className="h-4 w-4" />
           経路を調べる

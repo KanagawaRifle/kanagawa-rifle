@@ -79,6 +79,17 @@ describe('UpcomingCompetitions', () => {
     );
     expect(january).not.toHaveTextContent('電話：');
     expect(monthly).toHaveTextContent('電話：046-833-6990');
+    // 同じ電話・FAX・メールを大会ごとに並べず、宛先は開閉できる欄に入れる。欄の名前は申込方法に挙げた宛先だけ
+    const monthlyContacts = within(monthly)
+      .getByText(/^申込先（/)
+      .closest('details')!;
+    expect(monthlyContacts).not.toHaveAttribute('open');
+    expect(monthlyContacts.querySelector('summary')).toHaveTextContent('申込先（電話・FAX・メール）');
+    expect(
+      within(january)
+        .getByText(/^申込先（/)
+        .closest('summary'),
+    ).toHaveTextContent('申込先（FAX・メール）');
     expect(january).toHaveTextContent('1月9日（土） 一般練習・ビーム体験とも確認中');
 
     expect(competition(/12月5日（土）〜12月6日（日）/)).toHaveTextContent('締切済み');

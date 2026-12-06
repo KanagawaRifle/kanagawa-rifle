@@ -37,7 +37,7 @@ export function FactTable({
   );
 }
 
-export function FactRow({ label, children }: { label: string; children: React.ReactNode }) {
+export function FactRow({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
   return (
     <tr className="border-b border-stone-200">
       <th

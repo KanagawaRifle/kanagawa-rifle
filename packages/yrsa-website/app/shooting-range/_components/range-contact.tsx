@@ -1,4 +1,3 @@
-import { ExternalLinkIcon } from '@/components/icons';
 import {
   formatDate,
   infoUpdatedAt,
@@ -9,6 +8,7 @@ import {
   shootingRangeMapUrl,
 } from '@/lib/shooting-range';
 
+import { MoreLink } from './more-link';
 import { inlineLink, pageContainer, phoneLink, sectionHeading } from '../_lib/styles';
 
 /**
@@ -38,16 +38,9 @@ export function RangeContact() {
                   <address className="mt-1 text-sm leading-relaxed text-stone-800 not-italic">
                     〒{shootingRange.address.postalCode} {shootingRangeAddress}
                   </address>
-                  <a
-                    href={shootingRangeMapUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`${inlineLink} text-sm`}
-                  >
+                  <MoreLink href={shootingRangeMapUrl} external className="text-sm">
                     地図を開く
-                    <ExternalLinkIcon className="ml-0.5 inline h-3.5 w-3.5 align-[-2px]" />
-                    <span className="sr-only">（新しいタブで開きます）</span>
-                  </a>
+                  </MoreLink>
                 </div>
 
                 <dl className="space-y-3 text-sm">
@@ -95,19 +88,12 @@ export function RangeContact() {
               />
             </div>
 
-            {/* 項目ごとに途中で折り返さない（狭い画面で「くりはまフラワーパー」「トナーズ」のように名前が分かれない） */}
+            {/*
+              掲載情報の更新日。設置者・指定管理者の行（自治体の施設案内の定型）は各ページの末尾に置かず、
+              利用案内のページの「施設・設備」の表に書く
+            */}
             <p className="mt-8 border-t border-stone-300 pt-4 text-xs leading-relaxed text-stone-600">
-              <span className="inline-block">設置：{parkManagement.owner}</span>
-              <span aria-hidden="true" className="mx-2 text-stone-400">
-                ｜
-              </span>
-              <span className="inline-block">公園の指定管理者：{parkManagement.manager}</span>
-              <span aria-hidden="true" className="mx-2 text-stone-400">
-                ｜
-              </span>
-              <span className="inline-block">
-                掲載情報の更新日：<time dateTime={infoUpdatedAt}>{formatDate(infoUpdatedAt)}</time>
-              </span>
+              掲載情報の更新日：<time dateTime={infoUpdatedAt}>{formatDate(infoUpdatedAt)}</time>
             </p>
           </div>
         </div>

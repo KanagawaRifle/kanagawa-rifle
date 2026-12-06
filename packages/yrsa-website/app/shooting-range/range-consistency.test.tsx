@@ -7,7 +7,7 @@ import BeamRiflePage from './beam-rifle/page';
 import OverviewPage from './page';
 
 /**
- * 同じ日・同じ種目について、施設トップの「本日の利用案内」・1週間の帯・月の表・日付の詳しい案内・お知らせ・体験のページが
+ * 同じ日・同じ種目について、施設トップの「本日の利用案内」の帯・月の表・日付の詳しい案内・お知らせ・体験のページ（1週間の帯）が
  * 同じ結論になるか（2026-12-06 の指摘の再現）。時刻は日本時間で合わせる
  */
 vi.hoisted(() => {
@@ -40,14 +40,17 @@ const winterRankList = allDayItem(
 );
 
 /** 「本日の利用案内」の欄で、項目（一般練習・ビーム体験）の答え */
-function todayAnswer(panel: HTMLElement, label: '一般練習' | 'ビーム体験') {
-  return within(panel).getByText(label, { selector: 'dt' }).nextElementSibling!.textContent;
+function todayAnswer(panel: HTMLElement, label: '一般練習' | 'ビーム体験' | '一般練習・ビーム体験とも') {
+  // 2つが同じ答えのときは「一般練習・ビーム体験とも」の1行にまとめるので、項目名にその語を含む行の答えを返す
+  return within(panel).getByText((_, element) => element?.tagName === 'DT' && element.textContent!.includes(label))
+    .nextElementSibling!.textContent;
 }
 
 async function renderOverview() {
   render(<OverviewPage />);
+  // 施設トップの本日の利用案内は一行の帯（予定表を読むと、読み込み中の一行が理由の一行に替わる）
   const panel = screen.getByRole('region', { name: '本日の利用案内' });
-  await waitFor(() => expect(panel).toHaveTextContent('予定表の更新'));
+  await waitFor(() => expect(panel).not.toHaveTextContent('読み込み中'));
   const news = screen.getByRole('region', { name: 'お知らせ' });
   await waitFor(() => expect(news).not.toHaveTextContent('読み込んでいます'));
   const calendar = screen.getByRole('region', { name: '利用カレンダー' });
@@ -61,16 +64,13 @@ describe('the same conclusion for the same day on every part of the range pages'
     setJapanTime('2026-12-06T20:30');
     const { panel, news, calendar } = await renderOverview();
 
-    // 本日の利用案内: 両方とも終日利用不可。ビーム体験の受付時間（15:00まで）を過ぎても「受付は終了しました」としない
+    // 本日の利用案内: 両方とも終日利用不可（同じ答えなので1行にまとめる）。ビーム体験の受付時間（15:00まで）を過ぎても「受付は終了しました」としない
     expect(panel).toHaveTextContent('12月6日（日）利用不可');
-    expect(todayAnswer(panel, '一般練習')).toContain('終日利用不可');
-    expect(todayAnswer(panel, 'ビーム体験')).toContain('終日利用不可');
+    expect(todayAnswer(panel, '一般練習・ビーム体験とも')).toContain('終日利用不可');
     expect(panel).toHaveTextContent('冬季ランクリスト競技会のため');
     expect(panel).not.toHaveTextContent('受付は終了');
 
-    // 1週間の帯・月の表のマス
-    const week = within(panel).getByRole('list', { name: '今日から1週間の利用案内' });
-    expect(within(week).getByRole('button', { name: /^12月6日（日）/ })).toHaveTextContent('利用不可');
+    // 月の表のマス
     const cell = within(within(calendar).getByRole('table')).getByRole('button', { name: /^12月6日（日）/ });
     expect(cell).toHaveAccessibleName(/一般練習 終日利用不可、ビーム体験 終日利用不可、冬季ランクリスト競技会/);
 
@@ -118,7 +118,8 @@ describe('the same conclusion for the same day on every part of the range pages'
     const { panel, news, calendar } = await renderOverview();
     expect(panel).toHaveTextContent('12月12日（土）制限あり');
     expect(todayAnswer(panel, 'ビーム体験')).toContain('終日利用不可');
-    expect(todayAnswer(panel, 'ビーム体験')).toContain('講習会のため');
+    // 一行の帯では、理由は項目の下でなく帯の終わりの一行に書く
+    expect(panel).toHaveTextContent('講習会のため');
     expect(todayAnswer(panel, '一般練習')).toContain('利用できます（21:00まで・最終受付 20:00）');
     const cell = within(within(calendar).getByRole('table')).getByRole('button', { name: /^12月12日（土）/ });
     expect(cell).toHaveAccessibleName(

@@ -16,7 +16,8 @@ export function FaqList({ items, flush = true }: { items: FAQItem[]; flush?: boo
       {items.map((item) => (
         <details key={item.question} className="group">
           <summary className="focus-visible:ring-range-600 flex cursor-pointer list-none items-start gap-4 py-4 font-bold text-stone-900 hover:underline hover:underline-offset-4 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset [&::-webkit-details-marker]:hidden">
-            <span className="flex-1 leading-7">{item.question}</span>
+            {/* 質問は短い一文なので文節で折り返す（「使えま」「すか？」のように語の途中で分かれない） */}
+            <span className="flex-1 leading-7 [word-break:auto-phrase]">{item.question}</span>
             <span
               aria-hidden="true"
               className="relative mt-1.5 h-4 w-4 shrink-0 before:absolute before:inset-x-0 before:top-1/2 before:h-px before:-translate-y-1/2 before:bg-stone-700 after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 after:bg-stone-700 group-open:after:hidden"

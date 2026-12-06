@@ -11,12 +11,14 @@ import {
   fromGoogleItem,
   getDayStatus,
   htmlToText,
+  joinServiceTexts,
   monthsBetween,
   parseServiceLines,
   parseServiceValue,
   regularWindows,
   type ScheduleEvent,
   type ScheduleSnapshot,
+  serviceTextParts,
   serviceTone,
   toMinutes,
 } from './range-schedule';
@@ -511,5 +513,22 @@ describe('dates', () => {
   it('lists the months between two dates and formats update times in Japan time', () => {
     expect(monthsBetween('2026-12-29', '2027-01-04')).toEqual(['2026-12', '2027-01']);
     expect(formatUpdated('2026-12-04T15:05:00Z')).toBe('12月5日 0:05');
+  });
+});
+
+describe('serviceTextParts', () => {
+  it('says a shared answer once, after both service names', () => {
+    const texts = { general: '終日利用不可', beam: '終日利用不可' };
+    expect(serviceTextParts(texts)).toEqual([{ label: '一般練習・ビーム体験とも', text: '終日利用不可' }]);
+    expect(joinServiceTexts(texts)).toBe('一般練習・ビーム体験とも終日利用不可');
+  });
+
+  it('keeps each answer apart from its service name, so the answer can be kept on one line', () => {
+    const texts = { general: '13:00から利用可', beam: '終日利用不可' };
+    expect(serviceTextParts(texts)).toEqual([
+      { label: '一般練習は', text: '13:00から利用可' },
+      { label: '、ビーム体験は', text: '終日利用不可' },
+    ]);
+    expect(joinServiceTexts(texts)).toBe('一般練習は13:00から利用可、ビーム体験は終日利用不可');
   });
 });

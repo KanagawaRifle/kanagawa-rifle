@@ -25,13 +25,16 @@ function rangeShareLinks(url: string, title: string) {
   ] as const;
 }
 
+/**
+ * 共有の行き先。枠で囲んだ小さなボタンは申込書の部品のように見えたので（2026-12-07）、下線付きの文字のリンクを間を空けて並べる
+ */
 const shareAction =
-  'inline-flex min-h-10 items-center border border-stone-300 bg-white px-4 text-sm text-stone-800 hover:border-stone-900 hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-range-600 focus-visible:ring-offset-2 focus-visible:outline-none';
+  'inline-flex min-h-10 items-center text-sm text-stone-700 underline decoration-stone-300 underline-offset-4 hover:text-stone-900 hover:decoration-stone-900 focus-visible:ring-2 focus-visible:ring-range-600 focus-visible:ring-offset-2 focus-visible:outline-none';
 
 /**
  * 「このページを共有する」の節。各ページの本文の最後（射撃場へのお問い合わせの上）に置く
  *
- * 射撃場のページの決まりに合わせ、各社のロゴや色は使わず、サービスの名前を文字で書いた小さなボタンを横に並べる。
+ * 射撃場のページの決まりに合わせ、各社のロゴや色は使わず、サービスの名前を文字で書いたリンクを横に並べる。
  * 本文の最後に添えるものなので、見出しも小さくし、本文の節より目立たせない。
  */
 export function RangeShare({ path, title }: RangeShareProps) {
@@ -45,7 +48,7 @@ export function RangeShare({ path, title }: RangeShareProps) {
       <h2 id="range-share-heading" className="shrink-0 text-sm text-stone-600">
         このページを共有する
       </h2>
-      <ul className="flex flex-wrap gap-2" role="list">
+      <ul className="flex flex-wrap gap-x-6 gap-y-1" role="list">
         {rangeShareLinks(url, title).map((link) => (
           <li key={link.label}>
             <a href={link.href} target="_blank" rel="noopener noreferrer" className={shareAction}>
