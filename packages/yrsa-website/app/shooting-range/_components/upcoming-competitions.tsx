@@ -4,8 +4,9 @@ import { clsx } from 'clsx';
 import Link from 'next/link';
 import { useMemo } from 'react';
 
-import { deadlineFor, documentLabels, documentsFor, documentStatusLabels, matchSeries } from '@/lib/competition-series';
-import { addDays } from '@/lib/japanese-holidays';
+import { deadlineFor, matchSeries } from '@/lib/competition-series';
+import { eventDocuments } from '@/lib/event-documents';
+import { addDays, type DateKey } from '@/lib/japanese-holidays';
 import { formatMonthDay } from '@/lib/range-days';
 import {
   addMonths,
@@ -16,17 +17,22 @@ import {
   isNotice,
   joinServiceTexts,
   monthOf,
+  monthsBetween,
   type ScheduleEvent,
 } from '@/lib/range-schedule';
-import { formatDate, shootingRange } from '@/lib/shooting-range';
+import { shootingRange } from '@/lib/shooting-range';
 
 import { ApplicationContacts } from './application-contacts';
+import { DocumentItem } from './document-item';
 import { useRangeSchedule } from '../_lib/schedule-client';
 import { compactLink, inlineLink } from '../_lib/styles';
 import { useJapanNow } from '../_lib/use-japan-now';
 
 /** 先の予定を読み込む月数（今月を含む） */
 const MONTH_COUNT = 4;
+
+/** 終わった大会を載せる日数。成績は大会の後に公開するので、その間も資料を載せておく */
+const RECENT_DAYS = 30;
 
 /**
  * 一覧の高さ。予定表を読む前から最初の画面の下端より先まで取っておき、一覧が伸び縮みしても見えている内容をずらさない
@@ -40,18 +46,83 @@ function eventDays(event: ScheduleEvent) {
   return days;
 }
 
+/** 開催日（12月5日（土）〜12月6日（日）） */
+function formatDates(event: ScheduleEvent) {
+  return `${formatMonthDay(event.startDate)}${event.endDate !== event.startDate ? `〜${formatMonthDay(event.endDate)}` : ''}`;
+}
+
+/** 予定表の大会（教室・お知らせを除く。同じ予定は1つにする） */
+function competitionsOf(events: readonly ScheduleEvent[]) {
+  return events
+    .filter((event) => !isNotice(event) && matchSeries(event.title) && matchSeries(event.title)!.key !== 'class')
+    .filter((event, index, all) => all.findIndex((other) => other.id === event.id) === index);
+}
+
+/**
+ * 終わった大会の成績・資料（終わってから RECENT_DAYS 日のあいだ）
+ *
+ * 成績は大会の後に予定表へ書き足すので、次回の大会の一覧から外れた後もここに載せる。
+ */
+function RecentCompetitions({ events }: { events: readonly ScheduleEvent[] }) {
+  if (events.length === 0) return null;
+  return (
+    <div className="mt-8">
+      <h3 className="text-base font-bold text-stone-900">終わった大会の成績・資料</h3>
+      <p className="mt-1 text-xs text-stone-700">大会が終わってから{RECENT_DAYS}日のあいだ載せます。</p>
+      <ul className="mt-2 divide-y divide-stone-200 border-y border-stone-300 text-sm">
+        {events.map((event) => {
+          const series = matchSeries(event.title)!;
+          const documents = eventDocuments(series, event, event.startDate);
+          const hasResults = documents.items.some((document) => document.key === 'results');
+          return (
+            <li key={event.id} className="py-3">
+              <p className="font-bold text-stone-900">
+                <span className="text-range-800 tabular-nums">{formatDates(event)}</span>
+                <span className="ml-2">{event.title}</span>
+              </p>
+              <ul className="mt-1 space-y-0.5 text-stone-800">
+                {documents.items.map(({ key, document }) => (
+                  <DocumentItem key={key} documentKey={key} document={document} />
+                ))}
+                {series.results && !hasResults && (
+                  <li>
+                    成績：
+                    <Link href={series.results} className={compactLink}>
+                      成績の一覧
+                    </Link>
+                  </li>
+                )}
+                {!documents.fiscalYear && (
+                  <li>
+                    <Link href={series.href} className={compactLink}>
+                      {series.name}の案内（要項・過去の成績）
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 /**
  * 次回の大会。予定表の大会を、申込締切・申込先・資料・一般利用への影響とあわせて並べる
  *
- * 開催日は予定表（Google カレンダー）から読み、申込先・資料は lib/competition-series.ts から取る。
+ * 開催日は予定表（Google カレンダー）から読み、申込先は lib/competition-series.ts から取る。
+ * 資料は lib/competition-series.ts の年度の資料に、予定の説明に書いた資料を重ねる（lib/event-documents.ts）。
+ * 終わった大会も、成績を載せるために RECENT_DAYS 日のあいだ下に並べる。
  */
 export function UpcomingCompetitions() {
   const now = useJapanNow();
   const today = now?.date;
-  const months = useMemo(
-    () => (today ? Array.from({ length: MONTH_COUNT }, (_, index) => addMonths(monthOf(today), index)) : []),
-    [today],
-  );
+  const months = useMemo(() => {
+    if (!today) return [];
+    const last: DateKey = `${addMonths(monthOf(today), MONTH_COUNT - 1)}-01`;
+    return monthsBetween(addDays(today, -RECENT_DAYS), last);
+  }, [today]);
   const schedule = useRangeSchedule(months);
 
   if (!today || schedule.state === 'loading') {
@@ -73,17 +144,21 @@ export function UpcomingCompetitions() {
     );
   }
 
-  const events = schedule.events
-    .filter((event) => event.endDate >= today && !isNotice(event))
-    .filter((event) => matchSeries(event.title) && matchSeries(event.title)!.key !== 'class')
-    .filter((event, index, all) => all.findIndex((other) => other.id === event.id) === index)
+  const competitions = competitionsOf(schedule.events);
+  const events = competitions
+    .filter((event) => event.endDate >= today)
     .sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const recentFrom = addDays(today, -RECENT_DAYS);
+  const recent = competitions
+    .filter((event) => event.endDate < today && event.endDate >= recentFrom)
+    .sort((a, b) => b.endDate.localeCompare(a.endDate));
 
   if (events.length === 0) {
     return (
-      <p className={clsx(reserved, 'text-sm text-stone-800')}>
-        今後{MONTH_COUNT}か月の予定表に、大会はまだ載っていません。
-      </p>
+      <div className={reserved}>
+        <p className="text-sm text-stone-800">今後{MONTH_COUNT}か月の予定表に、大会はまだ載っていません。</p>
+        <RecentCompetitions events={recent} />
+      </div>
     );
   }
 
@@ -94,15 +169,11 @@ export function UpcomingCompetitions() {
           const series = matchSeries(event.title)!;
           const offsite = eventKind(event) === 'offsite';
           const deadline = deadlineFor(series, event.startDate);
-          const documents = documentsFor(series, event.startDate);
-          const entryList = documents?.entryList ?? series.entryList;
+          const documents = eventDocuments(series, event, event.startDate);
           return (
             <li key={event.id} className="py-4">
               <h3 className="font-bold text-stone-900">
-                <span className="text-range-800 tabular-nums">
-                  {formatMonthDay(event.startDate)}
-                  {event.endDate !== event.startDate && `〜${formatMonthDay(event.endDate)}`}
-                </span>
+                <span className="text-range-800 tabular-nums">{formatDates(event)}</span>
                 <span className="ml-2">{event.title}</span>
                 {event.startDate <= today && <span className="ml-2 text-sm text-red-700">開催中</span>}
               </h3>
@@ -140,54 +211,25 @@ export function UpcomingCompetitions() {
                 <dt className="text-range-700 font-bold">資料</dt>
                 <dd>
                   <ul className="space-y-0.5">
-                    {documents ? (
-                      (Object.keys(documentLabels) as (keyof typeof documentLabels)[]).map((key) => {
-                        const document = documents.documents[key];
-                        return (
-                          <li key={key}>
-                            {documentLabels[key]}：
-                            {document.status === 'published' ? (
-                              <>
-                                {/* PDF は新しいタブで開き、当サイトのページ（ランクリストの成績）は同じタブで開く */}
-                                {document.url.endsWith('.pdf') ? (
-                                  <a
-                                    href={document.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className={compactLink}
-                                  >
-                                    {documentLabels[key]}を開く
-                                    <span className="sr-only">（PDF・新しいタブで開きます）</span>
-                                  </a>
-                                ) : (
-                                  <Link href={document.url} className={compactLink}>
-                                    {documentLabels[key]}を開く
-                                  </Link>
-                                )}
-                                {document.revised && (
-                                  <span className="text-stone-700">
-                                    （最終改訂 {formatDate(document.revised)}
-                                    {document.revisedNote && `・${document.revisedNote}`}）
-                                  </span>
-                                )}
-                              </>
-                            ) : (
-                              documentStatusLabels[document.status]
-                            )}
-                          </li>
-                        );
-                      })
-                    ) : (
+                    {documents.items.map(({ key, document }) => (
+                      <DocumentItem key={key} documentKey={key} document={document} />
+                    ))}
+                    {!documents.fiscalYear && (
                       <li>
                         <Link href={series.href} className={compactLink}>
                           {series.name}の案内（要項・過去の成績）
                         </Link>
                       </li>
                     )}
-                    {entryList && (
+                    {documents.entryList && (
                       <li>
-                        <a href={entryList.url} target="_blank" rel="noopener noreferrer" className={compactLink}>
-                          {entryList.label}
+                        <a
+                          href={documents.entryList.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={compactLink}
+                        >
+                          {documents.entryList.label}
                           <span className="sr-only">（新しいタブで開きます）</span>
                         </a>
                       </li>
@@ -220,6 +262,7 @@ export function UpcomingCompetitions() {
           );
         })}
       </ol>
+      <RecentCompetitions events={recent} />
       <p className="mt-2 text-xs text-stone-700">
         予定表の更新：{schedule.updated ? formatUpdated(schedule.updated) : '不明'}
         。大会の日の一般練習・ビーム体験の可否が「確認中」のときは、射撃場へお問い合わせください。

@@ -42,13 +42,14 @@ describe('UpcomingCompetitions', () => {
     });
     setJapanTime('2026-12-05T10:00');
     render(<UpcomingCompetitions />);
-    await waitFor(() => expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(4));
-    // 終わった大会と教室は載せず、日付の順に並べる。始まっている大会には「開催中」と添える
+    await waitFor(() => expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(5));
+    // 教室は載せず、日付の順に並べる。始まっている大会には「開催中」と添える。終わった大会は下の欄に分ける
     expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
       '12月5日（土）〜12月6日（日）冬季ランクリスト競技会開催中',
       '12月26日（土）月例会',
       '1月9日（土）〜1月10日（日）冬季ランクリスト競技会',
       '3月6日（土）三県大口径長瀞大会',
+      '終わった大会の成績・資料',
     ]);
 
     const monthly = competition(/12月26日（土）月例会/);
@@ -88,6 +89,104 @@ describe('UpcomingCompetitions', () => {
       '/competitions/big-bore',
     );
     expect(elsewhere).toHaveTextContent('大会の案内でご確認ください');
+  });
+
+  it('shows the documents written on the calendar for each competition, without a code change', async () => {
+    mockCalendar({
+      annual: [
+        // Google カレンダーの画面で付けたリンク（転送の URL）と、「射座割：URL」の行
+        allDayItem(
+          '冬季ランクリスト競技会',
+          '2027-01-09',
+          '2027-01-10',
+          '<ul><li><a href="https://www.google.com/url?q=https://forms.gle/E1pTSoqR4feEPApH8&amp;sa=D">申込みフォーム</a></li></ul>' +
+            '射座割：<a href="https://static.example.test/2027-01-09-start-lists.pdf">https://static.example.test/2027-01-09-start-lists.pdf</a>（1/5更新）',
+        ),
+        allDayItem('月例会', '2026-12-26', '2026-12-26', '射座割：https://docs.example.test/monthly-start-list'),
+      ],
+    });
+    setJapanTime('2026-12-05T10:00');
+    render(<UpcomingCompetitions />);
+
+    const january = await waitFor(() => competition(/1月9日（土）〜1月10日（日）/));
+    expect(within(january).getByRole('link', { name: /射座割を開く/ })).toHaveAttribute(
+      'href',
+      'https://static.example.test/2027-01-09-start-lists.pdf',
+    );
+    expect(within(january).getByRole('link', { name: /射座割を開く/ })).toHaveAccessibleName(
+      '射座割を開く（PDF・新しいタブで開きます）',
+    );
+    expect(january).toHaveTextContent('射座割：射座割を開く（PDF・新しいタブで開きます）（1/5更新）');
+    // 予定表に書いていない資料は、年度の資料のまま（成績は当サイトの結果のページを同じタブで開く）
+    expect(within(january).getByRole('link', { name: '成績を開く' })).toHaveAttribute(
+      'href',
+      '/competitions/rank-list/results/2026',
+    );
+    expect(within(january).getByRole('link', { name: '成績を開く' })).not.toHaveAttribute('target');
+    expect(within(january).getByRole('link', { name: /要項を開く/ })).toBeVisible();
+
+    // 年度の資料が無い大会は、予定表に書いた資料と大会の案内を並べる
+    const monthly = competition(/12月26日（土）月例会/);
+    expect(within(monthly).getByRole('link', { name: /射座割を開く/ })).toHaveAccessibleName(
+      '射座割を開く（新しいタブで開きます）',
+    );
+    expect(monthly).not.toHaveTextContent('要項：');
+    expect(within(monthly).getByRole('link', { name: '月例会（G4）の案内（要項・過去の成績）' })).toBeVisible();
+  });
+
+  it('keeps an ended competition for 30 days to show its results', async () => {
+    mockCalendar({
+      annual: [
+        allDayItem(
+          '冬季ランクリスト競技会',
+          '2026-12-05',
+          '2026-12-06',
+          '<a href="https://static.example.test/r1-results.pdf">成績</a>',
+        ),
+        allDayItem('月例会', '2026-11-28'),
+        allDayItem('月例会', '2026-10-24', '2026-10-24', '成績：https://static.example.test/october.pdf'),
+        allDayItem('月例会', '2026-12-26'),
+      ],
+    });
+    setJapanTime('2026-12-10T10:00');
+    render(<UpcomingCompetitions />);
+
+    const recent = (await screen.findByRole('heading', { name: '終わった大会の成績・資料' })).parentElement!;
+    // 新しい順。30日より前に終わった大会（10月24日）は載せない
+    expect(
+      within(recent)
+        .getAllByRole('listitem')
+        .filter((item) => item.parentElement?.parentElement === recent)
+        .map((item) => item.querySelector('p')?.textContent),
+    ).toEqual(['12月5日（土）〜12月6日（日）冬季ランクリスト競技会', '11月28日（土）月例会']);
+    expect(recent).not.toHaveTextContent('10月24日');
+    expect(within(recent).getByRole('link', { name: /成績を開く/ })).toHaveAttribute(
+      'href',
+      'https://static.example.test/r1-results.pdf',
+    );
+    // 予定表に成績が無い月例会は、成績の一覧へ案内する
+    expect(within(recent).getByRole('link', { name: '成績の一覧' })).toHaveAttribute(
+      'href',
+      '/competitions/monthly/results',
+    );
+    // 次回の大会の一覧には、終わった大会を載せない
+    expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
+      '12月26日（土）月例会',
+      '終わった大会の成績・資料',
+    ]);
+  });
+
+  it('still shows the ended competitions when no competition is coming', async () => {
+    mockCalendar({
+      annual: [allDayItem('月例会', '2026-11-28', '2026-11-28', '成績：https://static.example.test/november.pdf')],
+    });
+    setJapanTime('2026-12-05T10:00');
+    render(<UpcomingCompetitions />);
+    expect(await screen.findByText(/大会はまだ載っていません/)).toBeVisible();
+    expect(screen.getByRole('link', { name: /成績を開く/ })).toHaveAttribute(
+      'href',
+      'https://static.example.test/november.pdf',
+    );
   });
 
   it('says when no competition is on the calendar yet', async () => {

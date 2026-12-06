@@ -120,6 +120,49 @@ describe('RangeCalendar', () => {
     expect(within(dialog).getAllByText(/混み合うことがあります/)).toHaveLength(1);
   });
 
+  it('shows the documents written on the calendar in the day details, for any competition', async () => {
+    mockCalendar({
+      annual: [
+        allDayItem(
+          '月例会',
+          '2026-11-28',
+          '2026-11-28',
+          '成績：<a href="https://static.example.test/november.pdf">PDF</a>',
+        ),
+        // 大会の種類が分からない予定でも、説明に書いた資料は載せる
+        allDayItem(
+          'G4 定期大会',
+          '2026-12-12',
+          '2026-12-12',
+          '<a href="https://static.example.test/details.pdf">実施要項</a>',
+        ),
+      ],
+    });
+    setJapanTime('2026-12-05T10:00');
+    await renderCalendar();
+
+    fireEvent.click(cellButton(/^12月12日（土）/));
+    const dialog = await screen.findByRole('dialog', { name: '12月12日（土）の利用案内' });
+    expect(within(dialog).getByRole('link', { name: /要項を開く/ })).toHaveAttribute(
+      'href',
+      'https://static.example.test/details.pdf',
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: '閉じる' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    // 過ぎた日の大会も、成績を予定表に書けば開ける。成績を書いた月例会では、成績の一覧へのリンクを重ねない
+    fireEvent.change(screen.getByLabelText('日付を指定して調べる'), { target: { value: '2026-11-28' } });
+    fireEvent.click(screen.getByRole('button', { name: 'この日の案内を見る' }));
+    const past = await screen.findByRole('dialog', { name: '11月28日（土）の利用案内' });
+    await waitFor(() =>
+      expect(within(past).getByRole('link', { name: /成績を開く/ })).toHaveAttribute(
+        'href',
+        'https://static.example.test/november.pdf',
+      ),
+    );
+    expect(within(past).queryByRole('link', { name: '成績の一覧' })).toBeNull();
+  });
+
   it('leaves the list of the month out on the overview, where the notices list the same days', async () => {
     mockCalendar({ annual: [rankList] });
     setJapanTime('2026-12-05T10:00');

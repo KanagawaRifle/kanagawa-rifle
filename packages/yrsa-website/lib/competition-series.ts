@@ -7,18 +7,19 @@ import { shootingRange } from './shooting-range';
  * 開催日は予定表（Google カレンダー）にだけ書き、ここには書かない（二重に入力しない）。
  * 予定のタイトルを titlePattern で見分けて、その回の申込先・締切・資料につなぐ。
  * 資料（要項・射座割・成績）の URL は、これまでどおり競技会のページと同じものを使う。
+ * その回の予定の説明に書いた資料は、ここに書いた資料に重ねて射撃場のページに出す（lib/event-documents.ts）。
  */
 
 /**
  * 資料の状態
  *
- * - published: 掲載済み（url は PDF か、当サイトのページ。revised は資料に書かれた最終改訂日）
+ * - published: 掲載済み（url は PDF か、当サイトのページ。revised は資料に書かれた最終改訂日。note は予定表に添えた書き込み（「12/3更新」など））
  * - planned: 公開予定（要項などで当サイトに掲載すると決まっているもの）
  * - unpublished: 当サイトに掲載していない
  * - none: その回には無い
  */
 export type DocumentStatus =
-  | { status: 'published'; url: string; revised?: DateKey; revisedNote?: string }
+  | { status: 'published'; url: string; revised?: DateKey; revisedNote?: string; note?: string }
   | { status: 'planned' }
   | { status: 'unpublished' }
   | { status: 'none' };

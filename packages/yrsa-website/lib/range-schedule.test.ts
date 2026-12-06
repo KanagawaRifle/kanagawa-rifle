@@ -5,6 +5,7 @@ import {
   dayShortLabel,
   describeService,
   describeServiceNow,
+  descriptionLines,
   eventKind,
   formatUpdated,
   fromGoogleItem,
@@ -176,6 +177,43 @@ describe('fromGoogleItem', () => {
   it('leaves no piece of a tag in the text, even one that is not closed', () => {
     expect(htmlToText('<scr<script>ipt>一般練習：休止<script')).toBe('ipt>一般練習：休止');
     expect(htmlToText('&lt;b&gt; は文字のまま')).toBe('<b> は文字のまま');
+  });
+
+  it('keeps a character reference beyond Unicode as it is, instead of failing on the whole calendar', () => {
+    expect(htmlToText('一般練習：休止&#99999999;&#x110000;')).toBe('一般練習：休止&#99999999;&#x110000;');
+    expect(htmlToText('行1&#10;行2')).toBe('行1\n行2');
+  });
+});
+
+describe('descriptionLines', () => {
+  it('gives the text and the links of each line, with the link addresses decoded', () => {
+    expect(
+      descriptionLines(
+        '射座割：<a href="https://www.google.com/url?q=https://e.test/a.pdf&amp;sa=D" target="_blank"><u>A</u></a>（更新）' +
+          "<br><a href='https://e.test/b'>成績</a> と <a href=https://e.test/c>要項</a>\n<a>名前だけ</a>",
+      ),
+    ).toEqual([
+      {
+        text: '射座割：A（更新）',
+        links: [{ href: 'https://www.google.com/url?q=https://e.test/a.pdf&sa=D', text: 'A' }],
+      },
+      {
+        text: '成績 と 要項',
+        links: [
+          { href: 'https://e.test/b', text: '成績' },
+          { href: 'https://e.test/c', text: '要項' },
+        ],
+      },
+      { text: '名前だけ', links: [] },
+    ]);
+  });
+
+  it('ends a link at the end of its line and leaves out empty lines', () => {
+    expect(descriptionLines('<ul><li><a href="x">射座割<br>第2版</a></li></ul><p></p>')).toEqual([
+      { text: '射座割', links: [{ href: 'x', text: '射座割' }] },
+      { text: '第2版', links: [{ href: 'x', text: '第2版' }] },
+    ]);
+    expect(descriptionLines('<a href="x">成績')).toEqual([{ text: '成績', links: [{ href: 'x', text: '成績' }] }]);
   });
 });
 
