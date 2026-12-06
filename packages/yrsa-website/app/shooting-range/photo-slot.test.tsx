@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { rangePhotos } from '@/lib/shooting-range';
 
-import { PhotoSlot } from './_components/photo-slot';
+import { hasPhoto, PhotoSlot } from './_components/photo-slot';
 
 vi.mock('next/image', () => ({
   default: ({ alt, width, height, loading }: { alt: string; width: number; height: number; loading: string }) => (
@@ -13,16 +13,16 @@ vi.mock('next/image', () => ({
 }));
 
 describe('PhotoSlot', () => {
-  it('shows a one-line placeholder and the directions in the caption while the photo is not taken yet', () => {
+  it('shows nothing on the page while the photo is not taken yet: no empty frame and no placeholder text', () => {
     const { container } = render(<PhotoSlot photo={rangePhotos.ticketMachine} />);
-    expect(screen.getByText('写真を準備しています')).toBeVisible();
-    expect(screen.queryByRole('img')).toBeNull();
-    // 写真が無くても、説明だけで次に進む先が分かる
-    expect(screen.getByRole('figure')).toHaveTextContent(rangePhotos.ticketMachine.caption);
-    expect(container.querySelector('[data-photo-placeholder]')).not.toBeNull();
+    // 公開の画面に空の枠や「写真を準備しています」を並べない。道順は本文と案内図で分かる
+    expect(container).toBeEmptyDOMElement();
+    expect(screen.queryByText('写真を準備しています')).toBeNull();
+    expect(hasPhoto(rangePhotos.ticketMachine, rangePhotos.reception)).toBe(false);
+    expect(hasPhoto(rangePhotos.ticketMachine, { ...rangePhotos.reception, src: '/images/x.jpg' })).toBe(true);
   });
 
-  it('shows the photo in a 4:3 frame with its alt text and size once it is added, without the placeholder', () => {
+  it('shows the photo in a 4:3 frame with its alt text, size and caption once it is added', () => {
     const photo = {
       ...rangePhotos.ticketMachine,
       src: '/images/shooting-range/ticket-machine.jpg',
@@ -35,7 +35,6 @@ describe('PhotoSlot', () => {
     expect(image).toHaveAttribute('data-height', '600');
     expect(image).toHaveAttribute('data-loading', 'lazy');
     expect(container.querySelector('picture')).toHaveClass('aspect-[4/3]');
-    expect(container.querySelector('[data-photo-placeholder]')).toBeNull();
     expect(screen.getByRole('figure')).toHaveTextContent(photo.caption);
   });
 });

@@ -13,6 +13,7 @@ import {
   hourlyFees,
   openingHours,
   openingHoursLabel,
+  parkingSummary,
   rangeHistory,
   shootingRange,
   shootingRangePlaceSchema,
@@ -422,7 +423,7 @@ export default function ShootingRangePage() {
             {/* 幅 1024px 未満は1つ目の表の下に続けて置くので、上端の罫線を引かず、1つの表のように読ませる */}
             <FactTable caption="駐車場・沿革など" className="max-lg:border-t-0">
               <FactRow label="駐車場">
-                {facility.parking.name} {facility.parking.regular}台・無料（障害者用{facility.parking.accessible}台）
+                {facility.parking.name} {parkingSummary}
                 <br />
                 <span className="text-stone-700">
                   満車のときは{facility.parking.overflow}（公園の{facility.parking.overflowFee}駐車場）

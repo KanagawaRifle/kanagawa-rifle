@@ -30,7 +30,7 @@ import { FaqList } from '../_components/faq-list';
 import { BeamRifleTotalTable } from '../_components/fee-tables';
 import { InfoList, type InfoItem } from '../_components/info-list';
 import { JsonLd } from '../_components/json-ld';
-import { PhotoSlot } from '../_components/photo-slot';
+import { hasPhoto, PhotoSlot } from '../_components/photo-slot';
 import { RangeCalendar } from '../_components/range-calendar';
 import { RangeHeader } from '../_components/range-header';
 import { RangeSection } from '../_components/range-section';
@@ -258,15 +258,26 @@ export default function BeamRiflePage() {
           </div>
         </RangeSection>
 
-        {/* 幅 1024px 以上では、文を左に大きく組み、写真（と説明）を右に並べる */}
+        {/*
+          写真があれば、幅 1024px 以上では文を左に大きく組み、写真（と説明）を右に並べる。
+          写真がまだないあいだは空の列を置かず、文だけを読みやすい行の長さで組む
+        */}
         <RangeSection id="what" title="体験の内容">
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16">
-            <p className={`${prose} text-lg leading-[2] text-stone-800 sm:text-xl sm:leading-[2]`}>{experienceText}</p>
-            <div className="grid gap-4 sm:grid-cols-2 lg:pt-2">
-              <PhotoSlot photo={rangePhotos.beamExperience} />
-              <PhotoSlot photo={rangePhotos.beamScreen} />
+          {hasPhoto(rangePhotos.beamExperience, rangePhotos.beamScreen) ? (
+            <div className="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16">
+              <p className={`${prose} text-lg leading-[2] text-stone-800 sm:text-xl sm:leading-[2]`}>
+                {experienceText}
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2 lg:pt-2">
+                <PhotoSlot photo={rangePhotos.beamExperience} />
+                <PhotoSlot photo={rangePhotos.beamScreen} />
+              </div>
             </div>
-          </div>
+          ) : (
+            <p className={`${prose} max-w-[46rem] text-lg leading-[2] text-stone-800 sm:text-xl sm:leading-[2]`}>
+              {experienceText}
+            </p>
+          )}
         </RangeSection>
 
         <RangeSection id="steps" title="当日の流れ" band>
