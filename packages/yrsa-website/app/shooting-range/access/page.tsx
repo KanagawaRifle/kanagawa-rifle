@@ -210,7 +210,7 @@ export default function ShootingRangeAccessPage() {
           <p className="mb-6 max-w-[42rem] text-sm leading-relaxed [word-break:auto-phrase] text-stone-800">
             {arrivalOrder.join(' → ')}
           </p>
-          <RouteSteps label="駐車場から受付までの順路" steps={arrivalSteps} />
+          <RouteSteps label="駐車場から受付までの順路" steps={arrivalSteps} photoBeside />
           <p className="mt-4 text-sm text-stone-700">
             ※利用券の購入から受付までの手順は、
             <Link href={`${rangePages.guide.href}#flow`} className={inlineLink}>
@@ -297,31 +297,47 @@ export default function ShootingRangeAccessPage() {
 /**
  * 道順を路線図のように描く。地点を丸で示して縦の線でつなぎ、所要時間は線の横に添える
  *
- * 線は細い灰色、丸は小さな白抜きにして、目的地（射撃場）だけ施設の色で塗りつぶす。線と丸は CSS で描き、
- * 読み上げは地点名・説明・所要時間の順になる。
+ * 手順の一覧（StepList）と同じく、線は薄い施設の色、丸は施設の色の白抜きにして、目的地（射撃場）だけ塗りつぶす。
+ * 線と丸は CSS で描き、読み上げは地点名・説明・写真・所要時間の順になる。
+ * photoBeside を付けると、幅 1024px 以上で写真（と説明）を各地点の文の右に並べる（本文の幅いっぱいに使う道順。
+ * 左半分だけに縦に長く並び、右に大きな空きが残るのを避ける。写真が届いたら、文と写真を見比べながら進める）。
  */
-function RouteSteps({ label, steps }: { label: string; steps: Step[] }) {
+function RouteSteps({ label, steps, photoBeside = false }: { label: string; steps: Step[]; photoBeside?: boolean }) {
   return (
-    <ol aria-label={label} className="max-w-xl">
+    <ol aria-label={label} className={photoBeside ? 'max-w-xl lg:max-w-none' : 'max-w-xl'}>
       {steps.map((step, index) => {
         const isLast = index === steps.length - 1;
         return (
           <li
             key={step.title}
-            className="relative grid grid-cols-[1.25rem_1fr] gap-x-4 pb-8 not-last:before:absolute not-last:before:top-3 not-last:before:-bottom-2 not-last:before:left-2.5 not-last:before:w-px not-last:before:-translate-x-1/2 not-last:before:bg-stone-400 last:pb-0"
+            className="not-last:before:bg-range-200 relative grid grid-cols-[1.25rem_1fr] gap-x-4 pb-8 not-last:before:absolute not-last:before:top-4 not-last:before:-bottom-1 not-last:before:left-2.5 not-last:before:w-0.5 not-last:before:-translate-x-1/2 last:pb-0"
           >
             <span
               aria-hidden="true"
               className={cn(
-                'relative z-10 mt-[0.4375rem] h-2.5 w-2.5 justify-self-center rounded-full border-[1.5px]',
-                isLast ? 'border-range-800 bg-range-800' : 'border-stone-600 bg-white',
+                'border-range-800 relative z-10 mt-[0.4375rem] h-4 w-4 justify-self-center rounded-full border-2',
+                isLast ? 'bg-range-800' : 'bg-white',
               )}
             />
-            <div>
-              <p className="leading-relaxed font-bold tracking-[0.04em] text-stone-900">{step.title}</p>
-              {step.description && <p className="mt-0.5 text-sm leading-relaxed text-stone-700">{step.description}</p>}
-              {step.photo && <PhotoSlot photo={step.photo} className="mt-2" />}
-              {step.duration && <p className="mt-2 text-sm text-stone-600 tabular-nums">{step.duration}</p>}
+            <div
+              className={cn(
+                photoBeside &&
+                  'lg:grid lg:grid-cols-[minmax(0,36rem)_minmax(0,22rem)] lg:content-start lg:justify-between lg:gap-x-12',
+              )}
+            >
+              <p className="leading-relaxed font-bold tracking-[0.04em] text-stone-900 lg:col-start-1">{step.title}</p>
+              {step.description && (
+                <p className="mt-0.5 text-sm leading-relaxed text-stone-700 lg:col-start-1">{step.description}</p>
+              )}
+              {step.photo && (
+                <PhotoSlot
+                  photo={step.photo}
+                  className={cn('mt-2', photoBeside && 'lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-1')}
+                />
+              )}
+              {step.duration && (
+                <p className="mt-2 text-sm text-stone-600 tabular-nums lg:col-start-1">{step.duration}</p>
+              )}
             </div>
           </li>
         );

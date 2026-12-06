@@ -133,7 +133,7 @@ export function UpcomingCompetitions() {
       <p className={clsx(reserved, 'text-sm text-stone-800')}>
         <span className="font-bold text-red-700">予定表を読み込めませんでした。</span>
         開催日は、下の各大会の案内か射撃場（
-        <a href={`tel:${shootingRange.telephone}`} className={clsx(inlineLink, 'tabular-nums')}>
+        <a href={`tel:${shootingRange.telephone}`} className={clsx(inlineLink, 'whitespace-nowrap tabular-nums')}>
           {shootingRange.telephone}
         </a>
         ）でご確認ください。
@@ -171,16 +171,21 @@ export function UpcomingCompetitions() {
           const deadline = deadlineFor(series, event.startDate);
           const documents = eventDocuments(series, event, event.startDate);
           return (
-            <li key={event.id} className="py-5">
+            // 幅 768px 以上では、お知らせの一覧と同じく左の列に日付と大会名を置き、右に申込締切・申込方法などを続ける
+            <li key={event.id} className="py-5 md:grid md:grid-cols-[16rem_minmax(0,1fr)] md:gap-x-8 md:py-7">
               <h3 className="font-bold text-stone-900">
-                <span className="block text-sm font-normal text-stone-700 tabular-nums">{formatDates(event)}</span>
-                <span className="mt-0.5 block text-lg leading-snug">
+                <span className="block text-sm font-normal text-stone-700 tabular-nums md:text-[0.9375rem] md:text-stone-800">
+                  {formatDates(event)}
+                </span>
+                <span className="mt-0.5 block text-lg leading-snug [word-break:auto-phrase] md:mt-1 md:text-xl">
                   {event.title}
                   {/* 読み上げは「日付・大会名・開催中」の順 */}
-                  {event.startDate <= today && <span className="ml-3 text-sm text-red-700">開催中</span>}
+                  {event.startDate <= today && (
+                    <span className="ml-3 inline-block text-sm whitespace-nowrap text-red-700">開催中</span>
+                  )}
                 </span>
               </h3>
-              <dl className="mt-3 grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-2 text-sm sm:grid-cols-[7rem_1fr]">
+              <dl className="mt-3 grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-2 text-sm sm:grid-cols-[7rem_1fr] md:mt-0.5">
                 <dt className="text-stone-600">申込締切</dt>
                 <dd>
                   {deadline ? (

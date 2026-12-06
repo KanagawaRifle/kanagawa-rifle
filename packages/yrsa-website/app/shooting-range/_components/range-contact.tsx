@@ -9,7 +9,7 @@ import {
   shootingRangeMapUrl,
 } from '@/lib/shooting-range';
 
-import { inlineLink, pageContainer, sectionHeading } from '../_lib/styles';
+import { inlineLink, pageContainer, phoneLink, sectionHeading } from '../_lib/styles';
 
 /**
  * 射撃場への問い合わせ先と地図。各ページの本文の後（サイトのフッターの上）に置く
@@ -56,7 +56,7 @@ export function RangeContact() {
                     <dd>
                       <a
                         href={`tel:${shootingRange.telephone}`}
-                        className="focus-visible:ring-range-600 inline-flex min-h-10 items-center text-[1.875rem] leading-none font-bold tracking-[0.04em] text-stone-900 tabular-nums hover:underline focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                        className={`${phoneLink} inline-flex min-h-10 items-center text-[1.875rem] leading-none font-bold`}
                       >
                         {shootingRange.telephone}
                       </a>
@@ -74,7 +74,10 @@ export function RangeContact() {
                     <dt className="text-stone-600">公園・駐車場について</dt>
                     <dd className="text-stone-900">
                       {parkManagement.office.name}{' '}
-                      <a href={`tel:${parkManagement.office.telephone}`} className={`${inlineLink} tabular-nums`}>
+                      <a
+                        href={`tel:${parkManagement.office.telephone}`}
+                        className={`${inlineLink} whitespace-nowrap tabular-nums`}
+                      >
                         {parkManagement.office.telephone}
                       </a>
                       <span className="text-stone-600">（{parkManagement.office.hours}）</span>
@@ -92,16 +95,19 @@ export function RangeContact() {
               />
             </div>
 
+            {/* 項目ごとに途中で折り返さない（狭い画面で「くりはまフラワーパー」「トナーズ」のように名前が分かれない） */}
             <p className="mt-8 border-t border-stone-300 pt-4 text-xs leading-relaxed text-stone-600">
-              設置：{parkManagement.owner}
+              <span className="inline-block">設置：{parkManagement.owner}</span>
               <span aria-hidden="true" className="mx-2 text-stone-400">
                 ｜
               </span>
-              公園の指定管理者：{parkManagement.manager}
+              <span className="inline-block">公園の指定管理者：{parkManagement.manager}</span>
               <span aria-hidden="true" className="mx-2 text-stone-400">
                 ｜
               </span>
-              掲載情報の更新日：<time dateTime={infoUpdatedAt}>{formatDate(infoUpdatedAt)}</time>
+              <span className="inline-block">
+                掲載情報の更新日：<time dateTime={infoUpdatedAt}>{formatDate(infoUpdatedAt)}</time>
+              </span>
             </p>
           </div>
         </div>

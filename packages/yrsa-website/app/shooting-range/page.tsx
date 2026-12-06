@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils';
 
 import { FactRow, FactTable } from './_components/fact-table';
 import { JsonLd } from './_components/json-ld';
+import { KeepParens } from './_components/keep-parens';
 import { RangeCalendar } from './_components/range-calendar';
 import { RangeNav, RangeOverviewTitle } from './_components/range-header';
 import { RangeNotices } from './_components/range-notices';
@@ -32,10 +33,12 @@ import { RangeStatusPanel } from './_components/range-status';
 import { createRangeMetadata } from './_lib/metadata';
 import { rangeEntries, rangePages } from './_lib/pages';
 import {
+  figures,
   infoBody,
   infoLabel,
   inlineLink,
   pageContainer,
+  phoneLink,
   prose,
   sectionBand,
   sectionHeading,
@@ -114,7 +117,8 @@ const narrowMedia = '(max-width: 639px)';
  * 射場の写真。ページの最初に画面の幅いっぱいに置く（観光施設の案内と同じく、どんな場所かを最初に見せる）
  *
  * 幅 768px 未満は的の並ぶ下の方を残して、上の天井を切って低く表示する（640px 未満は 2:1 に切り出した写真 narrow）。
- * 768px 以上は写真（1280×394）の高さをほぼそのまま見せ（幅 1280px で 400px）、明るい天井に施設名を載せる。
+ * 768px 以上は写真（1280×394）の縦横比をほぼそのまま見せ（幅 1280px で 400px、幅に合わせて高く、最大 600px）、明るい天井に施設名を載せる。
+ * 高さを 400px で止めると、幅 1440px 以上では写真の上下が切られ、本日の利用案内が的に、所在地の行が番号札に近づいた。
  * 高さは先に決めておき、写真が届いても下の内容が動かないようにする。
  * どの幅でも最初の画面に入り、最も大きな要素（LCP）になりうるので、遅延読み込みにせず先に読み込む。
  * 写真は見出し・本日の利用案内・入口の後ろに書き、見た目の順だけを先頭にする（読み上げでは施設名と本日の案内を先に読む）。
@@ -176,7 +180,8 @@ export default function ShootingRangePage() {
           写真は明るいので、文字の下に影や暗い膜は敷かない。的の番号札（写真の高さの約 58% の位置）より上に収める
         */}
         <div className={`${pageContainer} pt-3 sm:pt-6 md:absolute md:inset-x-0 md:top-0 md:z-10 md:pt-8 xl:pt-9`}>
-          <RangeOverviewTitle subtitle="神奈川県横須賀市・くりはま花の国" />
+          {/* 公園の名前は見出しの1行目にあるので、ここには市までの所在地を書く */}
+          <RangeOverviewTitle subtitle={`${shootingRange.address.region}${shootingRange.address.locality}`} />
         </div>
         <div
           className={`${pageContainer} grid gap-y-5 pt-5 sm:gap-y-6 sm:pt-6 md:grid-cols-[minmax(0,1fr)_minmax(0,23rem)] md:grid-rows-[auto_1fr] md:gap-x-10 md:pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:gap-x-16`}
@@ -218,14 +223,14 @@ export default function ShootingRangePage() {
             できます。
           </p>
         </div>
-        <HeroPhoto className="order-first md:h-[clamp(22.5rem,31.25vw,25rem)]" />
+        <HeroPhoto className="order-first md:h-[clamp(22.5rem,31.25vw,37.5rem)]" />
       </div>
 
       <div className={`${pageContainer} ${sectionStack} pt-14 pb-20 sm:pt-20 sm:pb-24`}>
         {/*
           基本情報は、最初の画面のすぐ下に置く（観光施設の案内と同じく、開場時間・休場日・料金・行き方を探さずに読める）。
-          来る人がまず確かめる開場時間を左に大きく出し、休場日・料金・アクセス・電話を右に2列で並べる。
-          欄は上の細い罫線だけで区切り、箱や縦の線では囲まない
+          施設の入口の案内板のように、来る人がまず確かめる開場時間を上の段に大きく出し（最終受付・体験の受付はその右に添える）、
+          休場日・料金・アクセス・電話を下の段に並べる（幅 1024px 以上は4列）。欄は上の細い罫線だけで区切り、箱や縦の線では囲まない
         */}
         <section id="quick-info" aria-labelledby="quick-info-heading" className={`scroll-mt-16 ${sectionBand}`}>
           <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 sm:mb-8">
@@ -236,22 +241,24 @@ export default function ShootingRangePage() {
               利用案内・料金の詳細
             </Link>
           </div>
-          <dl className="grid gap-x-10 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-12">
-            <div className="border-t border-stone-300 pt-4 pb-8 sm:col-span-2 lg:col-span-1 lg:row-span-2">
-              <dt className={infoLabel}>開場時間</dt>
+          <dl className="grid gap-x-10 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="border-t border-stone-300 pt-4 pb-8 sm:col-span-2 md:grid md:grid-cols-[auto_minmax(0,1fr)] md:items-baseline-last md:gap-x-10 lg:col-span-4 lg:gap-x-14 lg:pb-10">
+              <dt className={`${infoLabel} md:col-span-2`}>開場時間</dt>
               <dd className="mt-1">
-                <span className="block text-[2.75rem] leading-none font-bold tracking-[0.02em] text-stone-900 tabular-nums sm:text-[3.5rem]">
+                <span
+                  className={`${figures} block text-[2.75rem] leading-none font-bold tracking-[0.02em] text-stone-900 sm:text-[3.5rem] lg:text-[4.25rem]`}
+                >
                   {openingHoursLabel}
                 </span>
-                <span className="mt-3 block text-[0.9375rem] leading-relaxed text-stone-700">
-                  最終受付 {formatTime(openingHours.lastEntry)}
-                  <br />
-                  ビームライフル体験の受付 <span className="whitespace-nowrap">{beamRifleHoursLabel}</span>
-                </span>
+              </dd>
+              <dd className="mt-3 text-[0.9375rem] leading-relaxed text-stone-700 md:mt-0">
+                最終受付 {formatTime(openingHours.lastEntry)}
+                <br />
+                ビームライフル体験の受付 <span className="whitespace-nowrap">{beamRifleHoursLabel}</span>
               </dd>
             </div>
             <Fact label="休場日" value={openingHours.closedDay}>
-              {openingHours.closedDayNote}・{openingHours.yearEndClosure}{' '}
+              {openingHours.closedDayNote}・<KeepParens text={openingHours.yearEndClosure} />{' '}
               <a href="#days" className={inlineLink}>
                 予定を見る
               </a>
@@ -283,7 +290,7 @@ export default function ShootingRangePage() {
             <Fact
               label="電話"
               value={
-                <a href={`tel:${shootingRange.telephone}`} className={`${inlineLink} tracking-[0.04em]`}>
+                <a href={`tel:${shootingRange.telephone}`} className={phoneLink}>
                   {shootingRange.telephone}
                 </a>
               }
@@ -303,7 +310,11 @@ export default function ShootingRangePage() {
         幅 1024px 以上では、左に見出し・説明・行き先、右に料金を大きく、その下に対象・受付を置く。
         狭い画面では見出し → 説明 → 料金 → 要点 → 行き先の順
       */}
-      <section id="experience" aria-labelledby="experience-heading" className="bg-range-800 scroll-mt-16 text-white">
+      <section
+        id="experience"
+        aria-labelledby="experience-heading"
+        className="bg-range-800 scroll-mt-16 text-white antialiased"
+      >
         <div
           className={`${pageContainer} grid py-14 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-20`}
         >
@@ -328,7 +339,9 @@ export default function ShootingRangePage() {
                   <span key={fee.label} className="flex items-baseline gap-4 tabular-nums">
                     {index > 0 && <span className="sr-only">・</span>}
                     <span className="text-range-100 w-[5.5rem] shrink-0 text-base sm:text-lg">{fee.label} </span>
-                    <span className="text-[2.5rem] leading-[1.2] font-bold tracking-[0.02em] sm:text-[3.25rem]">
+                    <span
+                      className={`${figures} text-[2.5rem] leading-[1.2] font-bold tracking-[0.02em] sm:text-[3.25rem]`}
+                    >
                       {formatYen(fee.amount)}
                     </span>
                   </span>
@@ -345,7 +358,7 @@ export default function ShootingRangePage() {
               <div key={fact.label} className="border-t border-white/40 py-4">
                 <dt className="text-range-100 text-sm">{fact.label}</dt>
                 <dd className="mt-1">
-                  <span className="block text-xl font-bold tracking-[0.04em] tabular-nums sm:text-2xl">
+                  <span className={`${figures} block text-xl font-bold tracking-[0.04em] sm:text-2xl`}>
                     {fact.value}
                   </span>
                   <span className="text-range-100 mt-1 block text-sm">{fact.note}</span>
@@ -354,7 +367,7 @@ export default function ShootingRangePage() {
             ))}
           </dl>
           {/* 行き先は2つ: 体験の流れと料金（主）と、体験できる日（来る日を決める人のため、月の表へ直接） */}
-          <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4 lg:col-start-1 lg:row-start-2 lg:mt-10 lg:self-start">
+          <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4 lg:col-start-1 lg:row-start-2 lg:mt-10 lg:mb-4 lg:self-end">
             <Link
               href={rangePages.beamRifle.href}
               className="text-range-900 hover:bg-range-50 focus-visible:ring-offset-range-800 inline-flex min-h-14 items-center bg-white px-8 font-bold tracking-[0.04em] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:outline-none"
@@ -378,54 +391,60 @@ export default function ShootingRangePage() {
         </RangeSection>
 
         {/*
-          施設概要は薄い灰色の面に置き、射座・距離・標的から順に1つの表で読ませる。
-          大きな数字を横に並べる組み方（宣伝用のページの型）にはしない
+          施設概要は薄い灰色の面に置く。幅 1024px 以上では、射場の設備（左）と、駐車場・沿革など（右）の2つの表を左右に並べ、
+          長い1本の表にしない。射座・射撃距離・標的は答えを大きくして表の先頭に置く
+          （大きな数字を横に並べる組み方は宣伝用のページの型なので、しない）
         */}
         <RangeSection id="facility" title="施設概要" band>
-          <FactTable caption="射撃場の施設情報">
-            <FactRow label="射座">
-              <span className="font-bold">{facility.lanes}</span>
-            </FactRow>
-            <FactRow label="射撃距離">
-              <span className="font-bold">{facility.distance}</span>
-            </FactRow>
-            <FactRow label="標的">
-              <span className="font-bold">電子標的（Meyton）</span>
-              <br />
-              <span className="text-stone-700">ビームライフル体験は興東電子のビーム標的</span>
-            </FactRow>
-            <FactRow label="ビームピストル">{facility.beamPistol.lanes}射座（銃の貸し出しはありません）</FactRow>
-            <FactRow label="使用可能な銃">
-              {facility.guns}
-              <br />
-              <span className="text-stone-700">※BB弾を使うトイガン（玩具）は使えません</span>
-            </FactRow>
-            <FactRow label="形式">{facility.structure}</FactRow>
-            <FactRow label="空調">{facility.airConditioning}</FactRow>
-            <FactRow label="ペレット・標的紙">射撃場で頒布しています</FactRow>
-            <FactRow label="駐車場">
-              {facility.parking.name} {facility.parking.regular}台・無料（障害者用{facility.parking.accessible}台）
-              <br />
-              <span className="text-stone-700">
-                満車のときは{facility.parking.overflow}（公園の{facility.parking.overflowFee}駐車場）
-              </span>
-            </FactRow>
-            <FactRow label="バリアフリー">
-              {visitInfo.wheelchair}{' '}
-              <Link href={`${rangePages.access.href}#barrier-free`} className={inlineLink}>
-                詳しく
-              </Link>
-            </FactRow>
-            <FactRow label="沿革">{rangeHistory}</FactRow>
-            <FactRow label="公認・指定">
-              {certifications.map((certification, index) => (
-                <span key={certification}>
-                  {index > 0 && <br />}
-                  {certification}
+          <div className="grid lg:grid-cols-2 lg:gap-x-16">
+            <FactTable caption="射場の設備">
+              <FactRow label="射座">
+                <span className={`${figures} text-xl font-bold`}>{facility.lanes}</span>
+              </FactRow>
+              <FactRow label="射撃距離">
+                <span className={`${figures} text-xl font-bold`}>{facility.distance}</span>
+              </FactRow>
+              <FactRow label="標的">
+                <span className="text-lg font-bold">電子標的（Meyton）</span>
+                <br />
+                <span className="text-stone-700">ビームライフル体験は興東電子のビーム標的</span>
+              </FactRow>
+              <FactRow label="ビームピストル">{facility.beamPistol.lanes}射座（銃の貸し出しはありません）</FactRow>
+              <FactRow label="使用可能な銃">
+                {facility.guns}
+                <br />
+                <span className="text-stone-700">※BB弾を使うトイガン（玩具）は使えません</span>
+              </FactRow>
+              <FactRow label="形式">{facility.structure}</FactRow>
+              <FactRow label="空調">{facility.airConditioning}</FactRow>
+              <FactRow label="ペレット・標的紙">射撃場で頒布しています</FactRow>
+            </FactTable>
+            {/* 幅 1024px 未満は1つ目の表の下に続けて置くので、上端の罫線を引かず、1つの表のように読ませる */}
+            <FactTable caption="駐車場・沿革など" className="max-lg:border-t-0">
+              <FactRow label="駐車場">
+                {facility.parking.name} {facility.parking.regular}台・無料（障害者用{facility.parking.accessible}台）
+                <br />
+                <span className="text-stone-700">
+                  満車のときは{facility.parking.overflow}（公園の{facility.parking.overflowFee}駐車場）
                 </span>
-              ))}
-            </FactRow>
-          </FactTable>
+              </FactRow>
+              <FactRow label="バリアフリー">
+                {visitInfo.wheelchair}{' '}
+                <Link href={`${rangePages.access.href}#barrier-free`} className={inlineLink}>
+                  詳しく
+                </Link>
+              </FactRow>
+              <FactRow label="沿革">{rangeHistory}</FactRow>
+              <FactRow label="公認・指定">
+                {certifications.map((certification, index) => (
+                  <span key={certification}>
+                    {index > 0 && <br />}
+                    <KeepParens text={certification} />
+                  </span>
+                ))}
+              </FactRow>
+            </FactTable>
+          </div>
         </RangeSection>
 
         {/* 大会・教室は、行き先ごとの欄を横に3つ並べる（幅 768px 以上）。縦の一覧が続く節と組み方を変える */}
@@ -473,10 +492,15 @@ function Fact({ label, value, children }: { label: string; value: React.ReactNod
       <dt className={infoLabel}>{label}</dt>
       <dd className={`${infoBody} mt-1`}>
         {/* 答えは短い句なので文節で折り返す（狭い欄でも「バス」などの語の途中で切らない）。この欄の答えは本文より二段大きくする */}
-        <span className="block text-xl leading-snug font-bold [word-break:auto-phrase] text-stone-900 tabular-nums sm:text-[1.375rem]">
+        <span
+          className={`${figures} block text-xl leading-snug font-bold [word-break:auto-phrase] text-stone-900 sm:text-[1.375rem]`}
+        >
           {value}
         </span>
-        <span className="mt-1.5 block text-sm leading-relaxed text-stone-700 [&_a]:whitespace-nowrap">{children}</span>
+        {/* 補足は2〜3行の短い文なので、文節で折り返す（「徒歩6」「分」のように数と単位の間で分かれない） */}
+        <span className="mt-1.5 block text-sm leading-relaxed [word-break:auto-phrase] text-stone-700 [&_a]:whitespace-nowrap">
+          {children}
+        </span>
       </dd>
     </div>
   );

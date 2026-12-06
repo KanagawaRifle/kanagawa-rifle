@@ -329,13 +329,15 @@ describe('shooting range overview page', () => {
 
   it('lists the beam pistol lane without a rental and step-free access to the lanes', () => {
     render(<OverviewPage />);
-    const table = screen.getByRole('table', { name: '射撃場の施設情報' });
-    expect(within(table).getByRole('row', { name: /ビームピストル/ })).toHaveTextContent('貸し出しはありません');
-    expect(within(table).getByRole('row', { name: /バリアフリー/ })).toHaveTextContent(visitInfo.wheelchair);
-    expect(within(table).getByRole('row', { name: /沿革/ })).toHaveTextContent('1999年');
-    expect(within(table).getByRole('row', { name: /空調/ })).toHaveTextContent(facility.airConditioning);
-    expect(within(table).getByRole('row', { name: /ペレット・標的紙/ })).toHaveTextContent('頒布');
-    expect(within(table).getByRole('row', { name: /使用可能な銃/ })).toHaveTextContent('トイガン');
+    // 施設概要は、射場の設備と、駐車場・沿革などの2つの表に分けて左右に並べる
+    const equipment = screen.getByRole('table', { name: '射場の設備' });
+    const background = screen.getByRole('table', { name: '駐車場・沿革など' });
+    expect(within(equipment).getByRole('row', { name: /ビームピストル/ })).toHaveTextContent('貸し出しはありません');
+    expect(within(equipment).getByRole('row', { name: /空調/ })).toHaveTextContent(facility.airConditioning);
+    expect(within(equipment).getByRole('row', { name: /ペレット・標的紙/ })).toHaveTextContent('頒布');
+    expect(within(equipment).getByRole('row', { name: /使用可能な銃/ })).toHaveTextContent('トイガン');
+    expect(within(background).getByRole('row', { name: /バリアフリー/ })).toHaveTextContent(visitInfo.wheelchair);
+    expect(within(background).getByRole('row', { name: /沿革/ })).toHaveTextContent('1999年');
   });
 
   it('shows the non-resident facility fee first, with the resident fee beside it', () => {

@@ -14,25 +14,36 @@
  * 見出しは字間を空けて組み、項目名は灰色の細い文字にして答えの方を太くする。グラデーション・影・角丸・飾りのアイコンは使わない。
  */
 
+/**
+ * 太字の数字（開場時間・料金・電話番号・日付・手順の番号）。案内標識の DIN に寄せた端末の書体で組む（app/globals.css の
+ * --font-range-figures）。Apple の DIN Alternate は太字しかないので、細い文字の数字には使わない
+ */
+export const figures = 'font-range-figures tabular-nums';
+
 /** ページの幅と左右の余白。サイトのヘッダー・ページの見出し・本文・フッターで揃える */
 export const pageContainer = 'mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8';
 
 /**
  * 節を画面の幅いっぱいの薄い灰色の面に置く（基本情報・料金・よくある質問など、調べて読む欄）
  *
- * 本文の幅の枠の中に置いたまま、box-shadow で面を左右の画面の端まで広げ、clip-path で上下を切る（横のスクロールは生じない）。
+ * 本文の幅の枠の中に置いたまま、枠の中は背景色で塗り、左右の画面の端までは border-image の外側への張り出し（outset）で塗る
+ * （左右の張り出しだけに同じ色を描き、枠の中は描かない）。張り出した部分は描くだけでスクロールの範囲に入らないので、
+ * 横のスクロールは生じない。枠の中に背景色を残すのは、文字と背景のコントラストを axe などが読み取れるようにするため。
+ * 以前の box-shadow と clip-path の作り方は、面の上端が画素の途中に来ると、本文の幅の部分と左右に広げた部分で
+ * 端のにじみ方が違い、本文の幅だけ細い線が見えた。
  * 面の上下に余白を取るので、前後の節との間隔は sectionStack のままでよい。
  */
 export const sectionBand =
-  'bg-range-ground py-12 shadow-[0_0_0_100vmax_var(--color-range-ground)] [clip-path:inset(0_-100vmax)] sm:py-16';
+  'bg-range-ground py-12 [border-image:conic-gradient(var(--color-range-ground)_0_0)_0_1/0_100vmax/0_100vmax] sm:py-16';
 
 /**
  * 節を画面の幅いっぱいの施設の緑の面に置く（ページの主役の節。体験のページの「体験の概要」など）。1ページに1つだけ置く
  *
  * 作り方は sectionBand と同じ。文字は白にし、項目名は薄い緑（range-100）にする。
+ * 暗い面の白い文字は、macOS などで太って見えないよう、文字の縁のにじみを抑える（antialiased）。
  */
 export const sectionBandGreen =
-  'bg-range-800 py-12 text-white shadow-[0_0_0_100vmax_var(--color-range-800)] [clip-path:inset(0_-100vmax)] sm:py-16';
+  'bg-range-800 py-12 text-white antialiased [border-image:conic-gradient(var(--color-range-800)_0_0)_0_1/0_100vmax/0_100vmax] sm:py-16';
 
 /** 本文の節を縦に並べる間隔。節の間に線は引かないので、余白を広く取ってまとまりを示す */
 export const sectionStack = 'space-y-16 sm:space-y-20';
@@ -51,6 +62,14 @@ export const sectionHeading =
  * 文節で折り返す見出しや項目名には付けない（意図して短くした行が引き伸ばされる）。
  */
 export const prose = 'text-justify';
+
+/**
+ * 大きく見せる電話番号のリンク（サイトのヘッダー・基本情報・お問い合わせ）。どこでも同じ見た目にする
+ *
+ * 数字は墨色のまま、薄い灰色の下線で押せることを示し、指したときに下線を濃くする。
+ * 字間は広げない（広げると、最後の数字の後ろの字間まで下線が伸びる）。電話番号はどこでも途中で折り返さない。
+ */
+export const phoneLink = `${figures} whitespace-nowrap text-stone-900 underline decoration-stone-300 decoration-1 underline-offset-[0.22em] hover:decoration-stone-900 focus-visible:ring-2 focus-visible:ring-range-600 focus-visible:ring-offset-2 focus-visible:outline-none`;
 
 /** 文中のリンク */
 export const inlineLink =

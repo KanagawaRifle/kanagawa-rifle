@@ -39,6 +39,15 @@
   --font-range:
     'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'BIZ UDPGothic', 'Noto Sans JP', 'Noto Sans CJK JP', meiryo,
     sans-serif;
+
+  /*
+   * 射撃場ページの太い数字（開場時間・料金・電話番号・日付）の書体（font-range-figures）。競技場や駅の案内標識の数字の
+   * DIN に寄せる。端末の書体だけを使う: Apple は DIN Alternate（太字だけ）、Windows は Bahnschrift、Android は Roboto Condensed。
+   * 和文（円・〜・曜日）は数字の書体に無いので、続く射撃場ページの書体で出る。どれも無い端末は射撃場ページの書体のまま。
+   */
+  --font-range-figures:
+    'DIN Alternate', bahnschrift, 'Roboto Condensed', sans-serif-condensed, 'Hiragino Sans',
+    'Hiragino Kaku Gothic ProN', 'BIZ UDPGothic', 'Noto Sans JP', 'Noto Sans CJK JP', meiryo, sans-serif;
 }
 
 html {

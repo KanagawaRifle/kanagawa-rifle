@@ -11,12 +11,13 @@ const PHOTO_HEIGHT = 600;
  * 現地の写真と、その説明（何を確かめて、どこへ進むか）
  *
  * 写真がまだなければ、大きな空の枠は置かず「写真を準備しています」の一行と説明だけを出す。説明だけで道順が分かるようにしてある。
+ * その一行と説明は上に細い罫線を引いて1つのまとまりにし、本文から離れた注記に見えないようにする。
  * 実在の入口や設備を生成画像で代用しない。写真は lib/shooting-range.ts の rangePhotos に src を書くと出る。
  * 写真は 4:3 の枠で高さを先に取り（読み込んだときに下の内容を押し下げない）、最初の画面の外に置くので遅延読み込みにする。
  */
 export function PhotoSlot({ photo, className }: { photo: RangePhoto; className?: string }) {
   return (
-    <figure className={cn('max-w-sm', className)}>
+    <figure className={cn('max-w-sm', !photo.src && 'border-t border-stone-300 pt-2', className)}>
       {photo.src ? (
         <picture className="block aspect-[4/3] bg-stone-200">
           {photo.avif && <source type="image/avif" srcSet={photo.avif} />}
