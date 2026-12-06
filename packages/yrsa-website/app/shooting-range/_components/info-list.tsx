@@ -19,7 +19,7 @@ export function InfoList({ label, items }: { label: string; items: InfoItem[] })
   return (
     <ul aria-label={label} className="grid border-t border-stone-300 text-sm md:grid-cols-2 md:gap-x-10" role="list">
       {items.map(({ label: itemLabel, answer, children }) => (
-        <li key={itemLabel} className={cn(infoRow, 'sm:grid-cols-[7.5rem_1fr]')}>
+        <li key={itemLabel} className={cn(infoRow, 'sm:grid-cols-[7.5rem_1fr] md:grid-cols-[6rem_1fr]')}>
           <p className={infoLabel}>
             {itemLabel}
             <span className="sr-only">：</span>

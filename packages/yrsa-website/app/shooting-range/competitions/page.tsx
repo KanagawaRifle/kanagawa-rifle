@@ -11,14 +11,13 @@ import {
 import { ApplicationContacts } from '../_components/application-contacts';
 import { FiscalYearDocumentList } from '../_components/fiscal-year-documents';
 import { JsonLd } from '../_components/json-ld';
-import { PageToc } from '../_components/page-toc';
 import { RangeHeader } from '../_components/range-header';
 import { RangeSection } from '../_components/range-section';
 import { RangeShare } from '../_components/range-share';
 import { UpcomingCompetitions } from '../_components/upcoming-competitions';
 import { createRangeMetadata } from '../_lib/metadata';
 import { rangePages } from '../_lib/pages';
-import { inlineLink, noteList, textLink } from '../_lib/styles';
+import { inlineLink, noteList, pageContainer, sectionStack, subHeading, tableHead, textLink } from '../_lib/styles';
 
 const title = '大会・教室【くりはま花の国エアライフル射撃場】';
 const description = `${shootingRange.name}（神奈川県横須賀市）で開く大会・教室の日程、申込締切、申込先、要項・射座割・成績。月例会（G4）、冬季ランクリスト（G3）、キッズ大会、ライフル射撃教室。大会の日の一般練習・ビーム体験の可否も確認できます。`;
@@ -58,48 +57,45 @@ export default function ShootingRangeCompetitionsPage() {
   return (
     <>
       <JsonLd data={jsonLd} />
-      <RangeHeader current="competitions" eyebrow={shootingRange.name} />
+      {/*
+        導入の文。次回の大会は予定表を読んでから描くので、最初から出ているこの文を最も大きな文字の塊にしておく
+        （無いと、予定表の後に現れる大会名が LCP になり、読み込みを待つことになる）
+      */}
+      <RangeHeader current="competitions" lead={lead} toc={toc} />
 
-      <div className="container mx-auto max-w-4xl space-y-14 px-4 pt-6 pb-12 sm:space-y-16 sm:pt-8">
-        {/*
-          冒頭の文。次回の大会は予定表を読んでから描くので、最初から出ているこの文を最も大きな文字の塊にしておく
-          （無いと、予定表の後に現れる大会名が LCP になり、読み込みを待つことになる）
-        */}
-        <p className="leading-loose text-stone-800 sm:text-[1.0625rem]">{lead}</p>
-        <PageToc items={toc} />
-
+      <div className={`${pageContainer} ${sectionStack} pb-20 sm:pb-28`}>
         <RangeSection id="upcoming" title="次回の大会">
           <UpcomingCompetitions />
         </RangeSection>
 
-        <RangeSection id="series" title="申込方法・資料">
+        <RangeSection id="series" title="申込方法・資料" band>
           {/*
             幅 360px でも横に流さずに収まるよう、最小幅を付けない。
             文節で折り返し、文節が列より長いとき（「ランクリスト（G3）の」など）だけ途中で折り返す（無いと表が画面の幅を超える）
           */}
           <div>
-            <table className="w-full border-collapse border-t border-stone-300 text-sm [overflow-wrap:anywhere] [word-break:auto-phrase]">
+            <table className="w-full border-collapse text-sm [overflow-wrap:anywhere] [word-break:auto-phrase]">
               <caption className="sr-only">大会ごとの申込方法・締切・資料</caption>
               <thead>
-                <tr className="bg-range-50 text-left">
-                  <th scope="col" className="w-[6.5rem] px-2 py-2 font-bold text-stone-900 sm:w-[11rem]">
+                <tr className="border-b border-stone-400 text-left">
+                  <th scope="col" className={`${tableHead} w-[6.5rem] pt-0 pl-0 sm:w-[11rem]`}>
                     大会
                   </th>
-                  <th scope="col" className="px-2 py-2 font-bold text-stone-900">
+                  <th scope="col" className={`${tableHead} pt-0`}>
                     申込方法・締切
                   </th>
-                  <th scope="col" className="px-2 py-2 font-bold text-stone-900">
+                  <th scope="col" className={`${tableHead} pt-0`}>
                     要項・成績
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-200 border-b border-stone-300 align-top">
+              <tbody className="divide-y divide-stone-200 border-b border-stone-200 align-top">
                 {rangeSeries.map((series) => (
                   <tr key={series.key}>
-                    <th scope="row" className="text-range-800 px-2 py-3 text-left font-bold">
+                    <th scope="row" className="py-3.5 pr-2 text-left font-bold text-stone-900">
                       {series.name}
                     </th>
-                    <td className="px-2 py-3 text-stone-800">
+                    <td className="px-2 py-3.5 text-stone-800 sm:px-3">
                       {series.application?.methods}
                       {series.application?.deadline && (
                         <span className="mt-1 block font-bold">締切：{series.application.deadline.label}</span>
@@ -123,7 +119,7 @@ export default function ShootingRangeCompetitionsPage() {
                         </a>
                       )}
                     </td>
-                    <td className="px-2 py-3 text-stone-800">
+                    <td className="px-2 py-3.5 text-stone-800 sm:px-3">
                       <Link href={series.href} className={`${inlineLink} inline-flex min-h-6 items-center`}>
                         {series.name}の案内
                       </Link>
@@ -150,9 +146,7 @@ export default function ShootingRangeCompetitionsPage() {
             </table>
           </div>
 
-          <h3 className="mt-8 text-base font-bold text-stone-900">
-            {currentRankList.label} 冬季ランクリスト（G3）の資料
-          </h3>
+          <h3 className={`${subHeading} mt-12`}>{currentRankList.label} 冬季ランクリスト（G3）の資料</h3>
           <FiscalYearDocumentList seriesKey="rank-list" year={currentRankList} />
           <ul className={noteList}>
             <li>「公開予定」の資料は、公開しだいここに載せます。</li>

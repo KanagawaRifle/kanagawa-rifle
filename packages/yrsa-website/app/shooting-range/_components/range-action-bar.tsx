@@ -2,7 +2,7 @@ import { NavigationIcon, PhoneIcon } from '@/components/icons';
 import { shootingRange, shootingRangeDirectionsUrl } from '@/lib/shooting-range';
 
 const actionClass =
-  'flex min-h-12 flex-1 items-center justify-center gap-2 rounded-sm text-sm font-bold focus-visible:ring-2 focus-visible:ring-range-600 focus-visible:ring-offset-2 focus-visible:outline-none';
+  'flex min-h-12 flex-1 items-center justify-center gap-2 text-sm font-bold focus-visible:ring-2 focus-visible:ring-range-600 focus-visible:ring-offset-2 focus-visible:outline-none';
 
 /**
  * スマートフォンで画面の下に残る「電話」「経路」のボタン
@@ -22,7 +22,7 @@ export function RangeActionBar() {
       <div className="flex gap-2">
         <a
           href={`tel:${shootingRange.telephone}`}
-          className={`${actionClass} border-range-800 text-range-900 border bg-white`}
+          className={`${actionClass} border border-stone-900 bg-white text-stone-900`}
         >
           <PhoneIcon className="h-4 w-4" />
           電話する

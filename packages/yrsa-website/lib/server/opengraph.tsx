@@ -634,7 +634,7 @@ function renderWin95Theme(title: string, subtitle: string | undefined, titleFont
  * 色は app/globals.css の --color-range-*。
  */
 function renderModernTheme(title: string, subtitle: string | undefined, titleFontSize: number): React.ReactElement {
-  const range = { 100: '#dfeae3', 200: '#bfd4c6', 700: '#235640', 800: '#1b4333', 900: '#132f25' };
+  const range = { 100: '#d4ebe2', 200: '#a9d6c4', 700: '#006a4b', 800: '#005a40', 900: '#00422f' };
   return (
     <div
       style={{

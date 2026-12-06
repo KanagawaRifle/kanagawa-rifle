@@ -23,7 +23,7 @@ import { beamRifleHoursLabel, openingHoursLabel, shootingRange } from '@/lib/sho
 
 import { DayDialog, useDayDialog } from './day-dialog';
 import { useRangeSchedule } from '../_lib/schedule-client';
-import { inlineLink, toneText } from '../_lib/styles';
+import { dayLabelClass, inlineLink, todayMark, toneText } from '../_lib/styles';
 import { useJapanNow } from '../_lib/use-japan-now';
 
 const DAY_COUNT = 7;
@@ -131,143 +131,166 @@ export function RangeStatusPanel({
     services.length > 1 && details[0] && details.every((detail) => detail === details[0]) ? details[0] : null;
 
   return (
-    <section aria-labelledby="range-status-heading" className="border-range-800 border bg-white">
-      <div className="bg-range-800 flex items-baseline justify-between gap-3 px-3 py-1.5 text-white sm:px-4 sm:py-2">
-        <Heading id="range-status-heading" className="font-bold">
-          本日の利用案内
-        </Heading>
-        <p className="text-sm tabular-nums">
-          {todayStatus ? (
-            <>
-              {formatMonthDay(todayStatus.date)}
-              {/*
+    // 置き場所の幅に合わせて内側の余白を変える（利用案内のページの右の列のように幅 28rem 未満なら詰める）
+    <div className="@container flex flex-col">
+      {/*
+        幅 640px 以上では細い枠で囲んだ白い欄にする（施設の「本日の営業案内」の欄。面は塗らず、角丸・影も付けない）。
+        狭い画面では最初の画面の高さを抑えるため、枠を付けずに細い罫線で上下を区切る
+      */}
+      <section
+        aria-labelledby="range-status-heading"
+        className="flex-1 border-y border-stone-300 bg-white sm:border sm:px-6 sm:pt-3 sm:pb-1 sm:@max-md:px-4"
+      >
+        {/* 欄が狭いとき（幅 28rem 未満）は見出しを一段小さくして日付と1行に収める。それでも収まらなければ日付を次の行に送る */}
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b border-stone-300 py-2 sm:py-3">
+          <Heading
+            id="range-status-heading"
+            className="font-bold tracking-[0.06em] whitespace-nowrap text-stone-900 sm:text-lg sm:@max-md:text-base"
+          >
+            本日の利用案内
+          </Heading>
+          <p className="text-sm whitespace-nowrap text-stone-700 tabular-nums">
+            {todayStatus ? (
+              <>
+                {formatMonthDay(todayStatus.date)}
+                {/*
                 月の表のマスと同じ語（大会で終日使えない日は「開場日」ではなく「利用不可」）。
                 予定表を読むまでは「読み込み中」、読めなければ「未確認」とし、通常の開場日として「開場日」とは書かない
               */}
-              <span className="ml-2 font-bold">{dayHeadline(todayStatus)}</span>
-            </>
-          ) : (
-            ' '
-          )}
-        </p>
-      </div>
+                <span className="ml-2 font-bold text-stone-900">{dayHeadline(todayStatus)}</span>
+              </>
+            ) : (
+              ' '
+            )}
+          </p>
+        </div>
 
-      {/* 予定表を読む前後で高さが変わって下の内容がずれないよう、2項目と共通の一行の高さを取っておく */}
-      <div className="min-h-[8rem] px-3 py-1 sm:px-4">
-        <dl className="divide-y divide-stone-200">
-          {services.map((service, index) => {
-            const tone = todayStatus ? serviceTone(service, todayStatus[service], todayStatus.facility) : 'unknown';
-            return (
-              <div key={service} className="grid grid-cols-[5.25rem_1fr] gap-x-2 py-2">
-                {/* 欄の見出しが「本日の利用案内」なので、画面では「本日の」を繰り返さない（読み上げでは付ける） */}
-                <dt className="text-range-700 self-center text-sm leading-tight font-bold">
-                  <span className="sr-only">本日の</span>
-                  {serviceLabels[service]}
-                </dt>
-                <dd className="min-w-0 self-center">
-                  <p className={clsx('leading-snug font-bold', toneText[tone])}>
-                    {headlineOf(service, todayStatus, now?.minutes)}
-                  </p>
-                  {!sharedDetail && details[index] && (
-                    <p className="mt-0.5 text-xs leading-relaxed text-stone-700">{details[index]}</p>
-                  )}
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
-        {/*
+        {/* 予定表を読む前後で高さが変わって下の内容がずれないよう、2項目と共通の一行の高さを取っておく */}
+        <div className="min-h-[8rem] py-1">
+          <dl className="divide-y divide-stone-300/70">
+            {services.map((service, index) => {
+              const tone = todayStatus ? serviceTone(service, todayStatus[service], todayStatus.facility) : 'unknown';
+              return (
+                <div key={service} className="grid grid-cols-[5.25rem_1fr] gap-x-2 py-2 sm:grid-cols-[6.5rem_1fr]">
+                  {/* 欄の見出しが「本日の利用案内」なので、画面では「本日の」を繰り返さない（読み上げでは付ける） */}
+                  <dt className="self-center text-sm leading-tight text-stone-600">
+                    <span className="sr-only">本日の</span>
+                    {serviceLabels[service]}
+                  </dt>
+                  <dd className="min-w-0 self-center">
+                    <p className={clsx('leading-snug font-bold sm:text-lg', toneText[tone])}>
+                      {headlineOf(service, todayStatus, now?.minutes)}
+                    </p>
+                    {!sharedDetail && details[index] && (
+                      <p className="mt-0.5 text-xs leading-relaxed text-stone-700">{details[index]}</p>
+                    )}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+          {/*
           一般練習とビーム体験の理由が同じ（休場・同じ大会で確認中など）なら、一度だけ書く。
           この一行はサーバーで描いたときからある要素の文字だけを差し替え、予定表を読んだ後に新しい大きな文字として現れないようにする
           （作り直すと、Lighthouse の LCP が予定表の読み込みを待つことになる）
         */}
-        <p className="border-t border-stone-200 py-1.5 text-xs leading-relaxed text-stone-700 empty:hidden">
-          {sharedDetail ?? ''}
-        </p>
-      </div>
-
-      <div className="border-t border-stone-300">
-        <div className="flex items-baseline justify-between gap-3 px-3 pt-2 sm:px-4">
-          <SubHeading className="text-sm font-bold text-stone-900">別の日を調べる</SubHeading>
-          <a href={calendarHref} className={clsx(inlineLink, 'text-sm whitespace-nowrap')}>
-            月のカレンダー
-          </a>
+          <p className="border-t border-stone-300/70 py-1.5 text-xs leading-relaxed text-stone-700 empty:hidden">
+            {sharedDetail ?? ''}
+          </p>
         </div>
-        {days ? (
-          <ol aria-label="今日から1週間の利用案内" className={clsx(stripClass, 'mt-1.5 border-t border-stone-300')}>
-            {days.map((day, index) => {
-              const label = dayShortLabel(day, focus);
-              return (
-                <li key={day.date} className="border-l border-stone-300 first:border-l-0">
-                  <button
-                    type="button"
-                    data-date={day.date}
-                    onClick={() => dialog.open(day.date)}
-                    className={clsx(
-                      'hover:bg-range-50 focus-visible:ring-range-600 flex h-full w-full flex-col items-center justify-center gap-0.5 text-center focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset',
-                      // 休場日は灰色で塗る。今日は施設の色の枠で囲む
-                      !day.facility.open && 'bg-stone-200',
-                      index === 0 && 'outline-range-800 outline-2 -outline-offset-2',
-                    )}
-                  >
-                    <span className="sr-only">
-                      {formatMonthDay(day.date)}
-                      {day.holiday && `・${day.holiday}`}
-                    </span>
-                    <span aria-hidden="true" className={clsx('text-xs', weekdayColor(day))}>
-                      {weekdayLabel(day.date)}
-                      {day.holiday && '・祝'}
-                    </span>
-                    <span aria-hidden="true" className="text-base leading-none font-bold text-stone-900 tabular-nums">
-                      {Number(day.date.slice(8))}
-                    </span>
-                    <span
+
+        <div className="border-t border-stone-300">
+          <div className="flex items-baseline justify-between gap-3 pt-2">
+            <SubHeading className="text-sm text-stone-600">別の日を調べる</SubHeading>
+            <a href={calendarHref} className={clsx(inlineLink, 'text-sm whitespace-nowrap')}>
+              月のカレンダー
+            </a>
+          </div>
+          {days ? (
+            <ol
+              aria-label="今日から1週間の利用案内"
+              className={clsx(stripClass, 'mt-1.5 border-y border-stone-300/70')}
+            >
+              {days.map((day, index) => {
+                const label = dayShortLabel(day, focus);
+                return (
+                  <li key={day.date}>
+                    <button
+                      type="button"
+                      data-date={day.date}
+                      onClick={() => dialog.open(day.date)}
                       className={clsx(
-                        'text-[0.6875rem] leading-tight font-bold',
-                        day.facility.open ? 'text-stone-800' : 'text-red-700',
+                        'focus-visible:ring-range-600 flex h-full w-full flex-col items-center justify-center gap-0.5 text-center hover:bg-white focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset',
+                        // 休場日は薄い灰色で塗る。今日は日付の数字を施設の色の丸で囲む
+                        !day.facility.open && 'bg-stone-900/[0.05]',
                       )}
                     >
-                      {schedule.state === 'loading' ? <span className="sr-only">読み込み中</span> : label}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        ) : (
-          // 日付が分かるまでの空の枠。高さを揃えて、表示が切り替わったときに下の内容がずれないようにする
-          <div aria-hidden="true" className={clsx(stripClass, 'mt-1.5 border-t border-stone-300')} />
-        )}
-      </div>
+                      <span className="sr-only">
+                        {formatMonthDay(day.date)}
+                        {day.holiday && `・${day.holiday}`}
+                      </span>
+                      <span aria-hidden="true" className={clsx('text-xs', weekdayColor(day))}>
+                        {weekdayLabel(day.date)}
+                        {day.holiday && '・祝'}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className={clsx(
+                          'text-base leading-none font-bold tabular-nums',
+                          index === 0 ? todayMark : 'text-stone-900',
+                        )}
+                      >
+                        {Number(day.date.slice(8))}
+                      </span>
+                      {/* 読み込み中も1行分の高さを取り、語が現れたときに日付の数字が上へずれないようにする */}
+                      <span
+                        className={clsx(
+                          'min-h-[1.25em] text-[0.6875rem] leading-tight tracking-normal',
+                          dayLabelClass(day.facility.open, label),
+                        )}
+                      >
+                        {schedule.state === 'loading' ? <span className="sr-only">読み込み中</span> : label}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : (
+            // 日付が分かるまでの空の枠。高さを揃えて、表示が切り替わったときに下の内容がずれないようにする
+            <div aria-hidden="true" className={clsx(stripClass, 'mt-1.5 border-y border-stone-300/70')} />
+          )}
+        </div>
 
-      {/* 読み込む前と後で同じ1行の高さにする（読み込めなかったときの案内だけは2行以上になる） */}
-      <p className="min-h-9 border-t border-stone-300 px-3 py-2 text-xs leading-relaxed text-stone-700 sm:px-4">
-        {schedule.state === 'error' ? (
-          <>
-            <span className="font-bold text-red-700">予定表を読み込めませんでした。</span>
-            大会・臨時休場は射撃場（
-            <a href={`tel:${shootingRange.telephone}`} className={clsx(inlineLink, 'tabular-nums')}>
-              {shootingRange.telephone}
-            </a>
-            ）へ。
-            <button type="button" onClick={schedule.retry} className={clsx(inlineLink, 'ml-1 underline')}>
-              もう一度読み込む
-            </button>
-          </>
-        ) : schedule.state === 'ready' ? (
-          <>予定表の更新：{schedule.updated ? formatUpdated(schedule.updated) : '不明'}</>
-        ) : (
-          '予定表（大会・臨時休場）を読み込んでいます。'
-        )}
-      </p>
-      <noscript>
-        <p className="border-t border-stone-300 px-3 py-2 text-xs text-stone-700 sm:px-4">
-          JavaScript が無効のため、当日の予定を表示できません。大会・臨時休場の有無は射撃場（{shootingRange.telephone}
-          ）へお問い合わせください。
+        {/* 読み込む前と後で同じ1行の高さにする（読み込めなかったときの案内だけは2行以上になる） */}
+        <p className="min-h-9 py-2 text-xs leading-relaxed text-stone-600">
+          {schedule.state === 'error' ? (
+            <>
+              <span className="font-bold text-red-700">予定表を読み込めませんでした。</span>
+              大会・臨時休場は射撃場（
+              <a href={`tel:${shootingRange.telephone}`} className={clsx(inlineLink, 'tabular-nums')}>
+                {shootingRange.telephone}
+              </a>
+              ）へ。
+              <button type="button" onClick={schedule.retry} className={clsx(inlineLink, 'ml-1 underline')}>
+                もう一度読み込む
+              </button>
+            </>
+          ) : schedule.state === 'ready' ? (
+            <>予定表の更新：{schedule.updated ? formatUpdated(schedule.updated) : '不明'}</>
+          ) : (
+            '予定表（大会・臨時休場）を読み込んでいます。'
+          )}
         </p>
-      </noscript>
+        <noscript>
+          <p className="border-t border-stone-300 py-2 text-xs text-stone-700">
+            JavaScript が無効のため、当日の予定を表示できません。大会・臨時休場の有無は射撃場（{shootingRange.telephone}
+            ）へお問い合わせください。
+          </p>
+        </noscript>
 
-      <DayDialog date={dialog.date} onClose={dialog.close} getDay={getDay} schedule={schedule} today={today} />
-    </section>
+        <DayDialog date={dialog.date} onClose={dialog.close} getDay={getDay} schedule={schedule} today={today} />
+      </section>
+    </div>
   );
 }

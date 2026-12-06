@@ -100,6 +100,10 @@ export const shootingRangeMapUrl = `https://www.google.com/maps/search/?api=1&qu
 /** 射撃場までの経路検索を開く URL（スマートフォンでは地図アプリが開く） */
 export const shootingRangeDirectionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodedName}&destination_place_id=${shootingRange.googlePlaceId}`;
 
+/** ページに埋め込む Google マップ（アクセス・駐車場の所在地と、各ページの末尾の「射撃場へのお問い合わせ」） */
+export const shootingRangeMapEmbedUrl =
+  'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3259.3896962305!2d139.7098156!3d35.2216028!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x6018160a9d95ef45%3A0xee17e2df6fda3bcb!2z44GP44KK44Gv44G-6Iqx44Gu5Zu944Ko44Ki44Op44Kk44OV44Or5bCE5pKD5aC0!5e0!3m2!1sja!2sjp!4v1705050269951!5m2!1sja!2sjp';
+
 /**
  * 掲載情報の更新日（YYYY-MM-DD）
  *

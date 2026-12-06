@@ -16,7 +16,7 @@ import { RangeSection } from '../_components/range-section';
 import { RangeShare } from '../_components/range-share';
 import { createRangeMetadata } from '../_lib/metadata';
 import { rangePages } from '../_lib/pages';
-import { inlineLink, noteList } from '../_lib/styles';
+import { inlineLink, noteList, pageContainer, sectionStack } from '../_lib/styles';
 
 const title = 'お知らせ（臨時休場・大会による利用の制限）【くりはま花の国エアライフル射撃場】';
 const description = `${shootingRange.name}（神奈川県横須賀市）のお知らせ。臨時休場・臨時開場、大会の日の一般練習・ビームライフル体験への影響、射撃場からのお知らせを、今日から2か月先まで掲載します。`;
@@ -40,17 +40,21 @@ export default function ShootingRangeNewsPage() {
   return (
     <>
       <JsonLd data={jsonLd} />
-      <RangeHeader current="news" eyebrow={shootingRange.name} />
+      {/*
+        導入の文。お知らせは予定表を読んでから描くので、最初から出ているこの文を最も大きな文字の塊にしておく
+        （無いと、予定表の後に現れるお知らせの文が LCP になり、読み込みを待つことになる）
+      */}
+      <RangeHeader
+        current="news"
+        lead={
+          <>
+            ここに載っていない日は、通常どおり開場しています（{openingHours.closedDay}は休場。
+            {openingHours.closedDayNote}）。
+          </>
+        }
+      />
 
-      <div className="container mx-auto max-w-4xl space-y-14 px-4 pt-6 pb-12 sm:space-y-16 sm:pt-8">
-        {/*
-          冒頭の文。お知らせは予定表を読んでから描くので、最初から出ているこの文を最も大きな文字の塊にしておく
-          （無いと、予定表の後に現れるお知らせの文が LCP になり、読み込みを待つことになる）
-        */}
-        <p className="leading-loose text-stone-800 sm:text-[1.0625rem]">
-          ここに載っていない日は、通常どおり開場しています（{openingHours.closedDay}は休場。
-          {openingHours.closedDayNote}）。
-        </p>
+      <div className={`${pageContainer} ${sectionStack} pb-20 sm:pb-28`}>
         <RangeSection id="notices" title="現在のお知らせ">
           <RangeNotices reserveClass="min-h-[36rem]" />
           <ul className={noteList}>

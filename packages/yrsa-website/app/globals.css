@@ -15,18 +15,22 @@
   --font-mono: var(--font-geist-mono);
 }
 
-/* 射撃場ページ（app/shooting-range 以下）の色。bg-range-800 などで使う */
+/*
+ * 射撃場ページ（app/shooting-range 以下）の色。bg-range-800 などで使う
+ *
+ * 案内標識の緑（青みのある翡翠色）に寄せる。配色サイトの定番の深緑（#1b4332・#2d6a4f…）は AI の作った画面に多いので使わない。
+ */
 @theme {
-  --color-range-50: #f2f6f3;
-  --color-range-100: #dfeae3;
-  --color-range-200: #bfd4c6;
-  --color-range-600: #2d6a4f;
-  --color-range-700: #235640;
-  --color-range-800: #1b4333;
-  --color-range-900: #132f25;
+  --color-range-50: #eef7f3;
+  --color-range-100: #d4ebe2;
+  --color-range-200: #a9d6c4;
+  --color-range-600: #00805a;
+  --color-range-700: #006a4b;
+  --color-range-800: #005a40;
+  --color-range-900: #00422f;
 
-  /* 濃い緑の上で目印にする金色（表示中のページの下線、体験の案内のボタン）。文字は range-900 で載せる */
-  --color-range-gold: #e2b53e;
+  /* 節の面を切り替える薄い灰色（わずかに緑を帯びた冷たい灰色）。生成り・ベージュには寄せない */
+  --color-range-ground: #eef1ef;
 
   /*
    * 射撃場ページの書体（font-range）。端末に入っている日本語の書体だけを使い、Web フォントは読み込まない。

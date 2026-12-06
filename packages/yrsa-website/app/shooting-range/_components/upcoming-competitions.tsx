@@ -69,7 +69,7 @@ function RecentCompetitions({ events }: { events: readonly ScheduleEvent[] }) {
     <div className="mt-8">
       <h3 className="text-base font-bold text-stone-900">終わった大会の成績・資料</h3>
       <p className="mt-1 text-xs text-stone-700">大会が終わってから{RECENT_DAYS}日のあいだ載せます。</p>
-      <ul className="mt-2 divide-y divide-stone-200 border-y border-stone-300 text-sm">
+      <ul className="mt-3 divide-y divide-stone-200 border-y border-stone-300 text-sm">
         {events.map((event) => {
           const series = matchSeries(event.title)!;
           const documents = eventDocuments(series, event, event.startDate);
@@ -77,8 +77,8 @@ function RecentCompetitions({ events }: { events: readonly ScheduleEvent[] }) {
           return (
             <li key={event.id} className="py-3">
               <p className="font-bold text-stone-900">
-                <span className="text-range-800 tabular-nums">{formatDates(event)}</span>
-                <span className="ml-2">{event.title}</span>
+                <span className="font-normal text-stone-700 tabular-nums">{formatDates(event)}</span>
+                <span className="ml-3">{event.title}</span>
               </p>
               <ul className="mt-1 space-y-0.5 text-stone-800">
                 {documents.items.map(({ key, document }) => (
@@ -164,21 +164,24 @@ export function UpcomingCompetitions() {
 
   return (
     <div className={reserved}>
-      <ol className="divide-y divide-stone-200 border-y border-stone-300">
+      <ol className="divide-y divide-stone-200 border-y border-stone-200 border-t-stone-300">
         {events.map((event) => {
           const series = matchSeries(event.title)!;
           const offsite = eventKind(event) === 'offsite';
           const deadline = deadlineFor(series, event.startDate);
           const documents = eventDocuments(series, event, event.startDate);
           return (
-            <li key={event.id} className="py-4">
+            <li key={event.id} className="py-5">
               <h3 className="font-bold text-stone-900">
-                <span className="text-range-800 tabular-nums">{formatDates(event)}</span>
-                <span className="ml-2">{event.title}</span>
-                {event.startDate <= today && <span className="ml-2 text-sm text-red-700">開催中</span>}
+                <span className="block text-sm font-normal text-stone-700 tabular-nums">{formatDates(event)}</span>
+                <span className="mt-0.5 block text-lg leading-snug">
+                  {event.title}
+                  {/* 読み上げは「日付・大会名・開催中」の順 */}
+                  {event.startDate <= today && <span className="ml-3 text-sm text-red-700">開催中</span>}
+                </span>
               </h3>
-              <dl className="mt-2 grid grid-cols-[6rem_1fr] gap-x-3 gap-y-1.5 text-sm">
-                <dt className="text-range-700 font-bold">申込締切</dt>
+              <dl className="mt-3 grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-2 text-sm sm:grid-cols-[7rem_1fr]">
+                <dt className="text-stone-600">申込締切</dt>
                 <dd>
                   {deadline ? (
                     <>
@@ -189,7 +192,7 @@ export function UpcomingCompetitions() {
                     '要項・案内でご確認ください'
                   )}
                 </dd>
-                <dt className="text-range-700 font-bold">申込方法</dt>
+                <dt className="text-stone-600">申込方法</dt>
                 <dd>
                   {series.application ? series.application.methods : '大会の案内でご確認ください'}
                   <ApplicationContacts contacts={series.application?.contacts} />
@@ -208,7 +211,7 @@ export function UpcomingCompetitions() {
                     </span>
                   )}
                 </dd>
-                <dt className="text-range-700 font-bold">資料</dt>
+                <dt className="text-stone-600">資料</dt>
                 <dd>
                   <ul className="space-y-0.5">
                     {documents.items.map(({ key, document }) => (
@@ -236,7 +239,7 @@ export function UpcomingCompetitions() {
                     )}
                   </ul>
                 </dd>
-                <dt className="text-range-700 font-bold">一般利用</dt>
+                <dt className="text-stone-600">一般利用</dt>
                 <dd>
                   {offsite ? (
                     '会場は射撃場の外です。射撃場の利用には影響しません。'

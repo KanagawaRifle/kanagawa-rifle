@@ -30,7 +30,6 @@ import { FaqList } from '../_components/faq-list';
 import { HourlyFeeTable } from '../_components/fee-tables';
 import { InfoList, type InfoItem } from '../_components/info-list';
 import { JsonLd } from '../_components/json-ld';
-import { PageToc } from '../_components/page-toc';
 import { RangeCalendar } from '../_components/range-calendar';
 import { RangeHeader } from '../_components/range-header';
 import { RangeSection } from '../_components/range-section';
@@ -39,7 +38,7 @@ import { RangeStatusPanel } from '../_components/range-status';
 import { StepList } from '../_components/step-list';
 import { createRangeMetadata } from '../_lib/metadata';
 import { rangePages } from '../_lib/pages';
-import { inlineLink, noteList, subHeading } from '../_lib/styles';
+import { inlineLink, noteList, pageContainer, sectionStack, subHeading } from '../_lib/styles';
 
 /**
  * ビームライフル体験は体験のページ（beam-rifle/page.tsx）の題にあるので、ここの題には入れない（同じ語で2ページが検索結果を取り合わない）
@@ -65,7 +64,7 @@ const rentalText = `${formatYen(beamRifleRental.general)}（小中高生は${for
 const groupHours = `${formatTime(openingHours.group.opens)}〜${formatTime(openingHours.group.closes)}`;
 
 /** 開場時間の表の時刻。答えを先に読めるよう大きくする */
-const timeValue = 'text-base font-bold tabular-nums sm:text-lg';
+const timeValue = 'text-lg font-bold tabular-nums sm:text-2xl';
 
 /** 1時間あたりの料金の Offer。単位（UN/CEFACT の HUR = 1時間）を明示する */
 function hourlyOffer(name: string, amount: number) {
@@ -293,13 +292,12 @@ export default function ShootingRangeGuidePage() {
     <>
       <JsonLd data={jsonLd} />
       <FAQSchema items={faqItems} />
-      <RangeHeader current="guide" eyebrow={shootingRange.name} />
+      <RangeHeader current="guide" toc={toc} />
 
-      <div className="container mx-auto max-w-4xl space-y-14 px-4 pt-6 pb-12 sm:space-y-16 sm:pt-8">
-        <PageToc items={toc} />
-
+      <div className={`${pageContainer} ${sectionStack} pb-20 sm:pb-28`}>
         <RangeSection id="hours" title="開場時間・休場日">
-          <div className="grid gap-6 md:grid-cols-[1fr_minmax(0,22rem)] md:items-start">
+          {/* 表と「本日の利用案内」を横に並べるのは、表の答えの列に幅が取れる 1280px 以上だけにする */}
+          <div className="grid gap-10 xl:grid-cols-[1fr_minmax(0,22rem)] xl:items-start">
             <div>
               <FactTable caption="開場時間の詳細">
                 <FactRow label="開場時間">
@@ -344,19 +342,22 @@ export default function ShootingRangeGuidePage() {
           </div>
         </RangeSection>
 
-        <RangeSection id="fees" title="利用料金">
-          <HourlyFeeTable footer={<>ビームライフル利用は別途レンタル料{rentalText}がかかります。</>} />
-          <ul className={noteList}>
-            <li>市内料金は、横須賀市内に在住・在勤・在学の方の料金です。</li>
-            <li>{disabilityDiscount}。対象となる料金は射撃場にお問い合わせください。</li>
-            <li>
-              レンタル料を含めた体験1時間の合計は、
-              <Link href={`${rangePages.beamRifle.href}#fees`} className={inlineLink}>
-                ビームライフル射撃体験の料金
-              </Link>
-              にあります。
-            </li>
-          </ul>
+        <RangeSection id="fees" title="利用料金" band>
+          {/* 幅 1024px 以上では、料金表の右に補足を置く（表の右に空きを残さない） */}
+          <div className="grid gap-x-16 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] lg:items-end">
+            <HourlyFeeTable footer={<>ビームライフル利用は別途レンタル料{rentalText}がかかります。</>} />
+            <ul className={`${noteList} lg:mt-0 lg:mb-1`}>
+              <li>市内料金は、横須賀市内に在住・在勤・在学の方の料金です。</li>
+              <li>{disabilityDiscount}。対象となる料金は射撃場にお問い合わせください。</li>
+              <li>
+                レンタル料を含めた体験1時間の合計は、
+                <Link href={`${rangePages.beamRifle.href}#fees`} className={inlineLink}>
+                  ビームライフル射撃体験の料金
+                </Link>
+                にあります。
+              </li>
+            </ul>
+          </div>
         </RangeSection>
 
         <RangeSection id="before-visit" title="ご来場の前に">
@@ -378,12 +379,12 @@ export default function ShootingRangeGuidePage() {
           <RangeCalendar />
         </RangeSection>
 
-        <RangeSection id="faq" title="よくある質問">
-          <div className="space-y-8">
+        <RangeSection id="faq" title="よくある質問" band>
+          <div className="space-y-10">
             {faqGroups.map((group) => (
               <div key={group.title}>
-                <h3 className={`${subHeading} mb-3`}>{group.title}</h3>
-                <FaqList items={group.items} />
+                <h3 className={`${subHeading} border-b border-stone-300 pb-2`}>{group.title}</h3>
+                <FaqList items={group.items} flush={false} />
               </div>
             ))}
           </div>

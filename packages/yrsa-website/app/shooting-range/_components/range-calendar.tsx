@@ -22,7 +22,7 @@ import { shootingRange } from '@/lib/shooting-range';
 
 import { DayDialog, useDayDialog } from './day-dialog';
 import { useRangeSchedule } from '../_lib/schedule-client';
-import { inlineLink } from '../_lib/styles';
+import { dayLabelClass, inlineLink, todayMark } from '../_lib/styles';
 import { useJapanNow } from '../_lib/use-japan-now';
 
 const weekdays = ['日', '月', '火', '水', '木', '金', '土'] as const;
@@ -41,9 +41,9 @@ const legend = [['開場', '一般練習・ビーム体験とも通常どおり'
 const legendFocused = [['利用可', '通常どおり'], ...legendCommon] as const;
 
 const buttonBase =
-  'inline-flex min-h-11 items-center rounded-sm border px-3 text-sm font-bold focus-visible:ring-2 focus-visible:ring-range-600 focus-visible:ring-offset-2 focus-visible:outline-none';
-const navButton = `${buttonBase} border-stone-400 bg-white text-stone-900 hover:border-range-700 hover:text-range-800 disabled:cursor-not-allowed disabled:opacity-50`;
-const submitButton = `${buttonBase} border-range-800 bg-range-800 text-white hover:bg-range-900`;
+  'inline-flex min-h-11 items-center border px-4 text-sm focus-visible:ring-2 focus-visible:ring-range-600 focus-visible:ring-offset-2 focus-visible:outline-none';
+const navButton = `${buttonBase} border-stone-300 bg-white text-stone-900 hover:border-stone-900 disabled:cursor-not-allowed disabled:opacity-50`;
+const submitButton = `${buttonBase} border-range-800 bg-range-800 font-bold text-white hover:bg-range-900`;
 
 function daysInMonth(month: MonthKey): DateKey[] {
   const { year, month: value } = parseDateKey(`${month}-01`);
@@ -158,26 +158,29 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
     <div>
       {month ? (
         <>
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              className={navButton}
-              disabled={!inRange(addMonths(month, -1))}
-              onClick={() => goTo(`${addMonths(month, -1)}-01`, false)}
-            >
-              前の月
-            </button>
-            <p aria-live="polite" className="text-lg font-bold text-stone-900 tabular-nums">
+          {/* 月の名前を左に、前後の月へのボタンを右にまとめて置く */}
+          <div className="flex items-center justify-between gap-3">
+            <p aria-live="polite" className="text-xl font-bold tracking-wide text-stone-900 tabular-nums sm:text-2xl">
               {formatMonth(month)}
             </p>
-            <button
-              type="button"
-              className={navButton}
-              disabled={!inRange(addMonths(month, 1))}
-              onClick={() => goTo(`${addMonths(month, 1)}-01`, false)}
-            >
-              次の月
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className={navButton}
+                disabled={!inRange(addMonths(month, -1))}
+                onClick={() => goTo(`${addMonths(month, -1)}-01`, false)}
+              >
+                前の月
+              </button>
+              <button
+                type="button"
+                className={navButton}
+                disabled={!inRange(addMonths(month, 1))}
+                onClick={() => goTo(`${addMonths(month, 1)}-01`, false)}
+              >
+                次の月
+              </button>
+            </div>
           </div>
 
           <table ref={tableRef} className="mt-3 w-full table-fixed border-collapse text-center">
@@ -191,8 +194,8 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
                     key={weekday}
                     scope="col"
                     className={clsx(
-                      'pb-1 text-xs font-bold',
-                      index === 0 ? 'text-red-700' : index === 6 ? 'text-blue-700' : 'text-stone-700',
+                      'border-b border-stone-400 pb-1.5 text-xs font-normal',
+                      index === 0 ? 'text-red-700' : index === 6 ? 'text-blue-700' : 'text-stone-600',
                     )}
                   >
                     {weekday}
@@ -205,7 +208,7 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
                 <tr key={week.find(Boolean)!.date}>
                   {week.map((day, index) =>
                     day ? (
-                      <td key={day.date} className="border border-stone-300 p-0 align-top">
+                      <td key={day.date} className="border-b border-stone-200 p-0 align-top">
                         <button
                           type="button"
                           data-date={day.date}
@@ -217,9 +220,8 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
                             dialog.open(day.date);
                           }}
                           className={clsx(
-                            'hover:bg-range-50 focus-visible:ring-range-600 flex h-full min-h-14 w-full flex-col items-center gap-0.5 px-0.5 py-1 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset sm:min-h-[4.5rem]',
-                            !day.facility.open && 'bg-stone-200',
-                            day.date === today && 'outline-range-800 outline-2 -outline-offset-2',
+                            'focus-visible:ring-range-600 flex h-full min-h-14 w-full flex-col items-center gap-0.5 px-0.5 py-1 hover:bg-stone-50 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset sm:min-h-[4.5rem] sm:items-start sm:px-1.5 sm:py-1.5 sm:text-left',
+                            !day.facility.open && 'bg-stone-100',
                           )}
                         >
                           {/* 読み上げは「12月6日（日） 確認中 一般練習 確認中、…」の順。見えている文字はすべて名前に含める */}
@@ -228,19 +230,22 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
                             aria-hidden="true"
                             className={clsx(
                               'text-sm font-bold tabular-nums',
-                              day.holiday || index === 0
-                                ? 'text-red-700'
-                                : index === 6
-                                  ? 'text-blue-700'
-                                  : 'text-stone-900',
+                              // 今日は数字を施設の色の丸で囲む（マスを枠で囲まない）
+                              day.date === today
+                                ? todayMark
+                                : day.holiday || index === 0
+                                  ? 'text-red-700'
+                                  : index === 6
+                                    ? 'text-blue-700'
+                                    : 'text-stone-900',
                             )}
                           >
                             {Number(day.date.slice(8))}
                           </span>
                           <span
                             className={clsx(
-                              'text-[0.6875rem] leading-tight font-bold',
-                              day.facility.open ? 'text-stone-800' : 'text-red-700',
+                              'text-[0.6875rem] leading-tight',
+                              dayLabelClass(day.facility.open, dayShortLabel(day, focus)),
                             )}
                           >
                             {schedule.state === 'loading' ? '' : dayShortLabel(day, focus)}
@@ -249,7 +254,7 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
                           {notableEvents(day)[0] && (
                             <span
                               aria-hidden="true"
-                              className="hidden w-full truncate text-[0.6875rem] leading-tight text-stone-700 sm:block"
+                              className="hidden w-full overflow-hidden text-[0.6875rem] leading-tight break-all text-stone-700 sm:line-clamp-2"
                             >
                               {notableEvents(day)[0]!.event.title}
                             </span>
@@ -257,7 +262,7 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
                         </button>
                       </td>
                     ) : (
-                      <td key={`empty-${index}`} className="border border-stone-200 bg-stone-50" />
+                      <td key={`empty-${index}`} className="border-b border-stone-200" />
                     ),
                   )}
                 </tr>
@@ -266,7 +271,7 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
           </table>
 
           {/* 凡例。マスの文字の意味を、語ごとに短く書く */}
-          <div className="mt-2 text-xs leading-relaxed text-stone-700">
+          <div className="mt-3 text-xs leading-relaxed text-stone-600">
             <p>{focus ? `マスは${serviceLabels[focus]}の状況です。` : 'マスは一般練習とビーム体験の状況です。'}</p>
             <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5">
               {(focus ? legendFocused : legend).map(([term, meaning]) => (
@@ -291,11 +296,11 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
                         <button
                           type="button"
                           onClick={() => dialog.open(day.date)}
-                          className="hover:bg-range-50 focus-visible:ring-range-600 block w-full py-2.5 text-left focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+                          className="focus-visible:ring-range-600 block w-full py-2.5 text-left hover:bg-stone-50 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
                         >
-                          <span className="text-range-800 block text-sm font-bold underline-offset-2">
-                            {formatMonthDay(day.date)}
-                            <span className="ml-2 text-stone-900">
+                          <span className="block text-sm font-bold text-stone-900">
+                            <span className="font-normal text-stone-700 tabular-nums">{formatMonthDay(day.date)}</span>
+                            <span className="ml-3">
                               {!day.facility.open
                                 ? `休場（${day.facility.reason}）`
                                 : notableEvents(day)
@@ -336,7 +341,7 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
             }}
           >
             <div>
-              <label htmlFor={inputId} className="block text-sm font-bold text-stone-900">
+              <label htmlFor={inputId} className="block text-sm text-stone-700">
                 日付を指定して調べる
               </label>
               <input
@@ -346,7 +351,7 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
                 min={firstMonth ? `${firstMonth}-01` : undefined}
                 max={lastMonth ? daysInMonth(lastMonth).at(-1) : undefined}
                 onChange={(event) => setInputDate(event.target.value)}
-                className="focus-visible:ring-range-600 mt-1 min-h-11 rounded-sm border border-stone-400 px-2 text-base focus-visible:ring-2 focus-visible:outline-none"
+                className="focus-visible:ring-range-600 mt-1 min-h-11 border border-stone-400 px-2 text-base focus-visible:ring-2 focus-visible:outline-none"
               />
             </div>
             <button type="submit" className={submitButton}>
@@ -373,7 +378,7 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
           </p>
         </>
       ) : (
-        <div className="flex min-h-[26rem] items-center justify-center border border-stone-300 text-sm text-stone-600">
+        <div className="flex min-h-[26rem] items-center justify-center border border-stone-200 text-sm text-stone-600">
           予定表を読み込んでいます…
           <noscript>
             JavaScript が無効のため、予定表を表示できません。大会・臨時休場の有無は射撃場（{shootingRange.telephone}

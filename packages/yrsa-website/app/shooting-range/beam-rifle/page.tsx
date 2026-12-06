@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 
 import { FAQSchema, type FAQItem } from '@/components';
@@ -28,7 +29,6 @@ import { FaqList } from '../_components/faq-list';
 import { BeamRifleTotalTable } from '../_components/fee-tables';
 import { InfoList, type InfoItem } from '../_components/info-list';
 import { JsonLd } from '../_components/json-ld';
-import { PageToc } from '../_components/page-toc';
 import { PhotoSlot } from '../_components/photo-slot';
 import { RangeCalendar } from '../_components/range-calendar';
 import { RangeHeader } from '../_components/range-header';
@@ -38,7 +38,16 @@ import { RangeStatusPanel } from '../_components/range-status';
 import { StepList } from '../_components/step-list';
 import { createRangeMetadata } from '../_lib/metadata';
 import { rangePages } from '../_lib/pages';
-import { inlineLink, noteList, subHeading, textLink } from '../_lib/styles';
+import {
+  inlineLink,
+  noteList,
+  pageContainer,
+  prose,
+  sectionStack,
+  subHeading,
+  tableHead,
+  textLink,
+} from '../_lib/styles';
 
 const eligibility = openingHours.beamRifle.eligibility;
 /**
@@ -68,7 +77,11 @@ export const metadata = createRangeMetadata({
   ogImage: { title: 'ビームライフル射撃体験', subtitle: `予約不要・${eligibility}` },
 });
 
-/** 体験の要点。項目名と短い答えを先に見せる */
+/**
+ * 体験の要点。項目名と短い答えを先に見せる
+ *
+ * 料金は緑の面の中でいちばん大きく出すので、ここには含めない（ExperienceOverview の先頭に置く）。
+ */
 const keyFacts: InfoItem[] = [
   {
     label: '対象',
@@ -87,30 +100,20 @@ const keyFacts: InfoItem[] = [
     children: (
       <>
         大会などで休止する日があります。
-        <a href="#dates" className={inlineLink}>
+        <a href="#dates" className="underline decoration-white/60 underline-offset-[0.2em] hover:decoration-white">
           体験できる日
         </a>
         をご確認ください。
       </>
     ),
   },
-  {
-    label: '料金',
-    answer: (
-      <>
-        <span className="whitespace-nowrap">大人 {formatYen(adultTotal.nonResident)}</span>・
-        <span className="whitespace-nowrap">小中学生 {formatYen(childTotal.nonResident)}</span>
-      </>
-    ),
-    children: (
-      <>
-        施設利用料（1時間）とレンタル料の合計です。横須賀市内に在住・在勤・在学の方は、
-        <span className="whitespace-nowrap">大人 {formatYen(adultTotal.resident)}</span>・
-        <span className="whitespace-nowrap">小中学生 {formatYen(childTotal.resident)}</span>です。
-      </>
-    ),
-  },
   { label: '車椅子', answer: '射座まで入って射撃できます' },
+];
+
+/** 料金の区分と金額。市外から訪れる人が払う額を大きく出す */
+const overviewFees = [
+  { label: '大人', amount: adultTotal.nonResident },
+  { label: '小中学生', amount: childTotal.nonResident },
 ];
 
 /** 体験でできること（協会に確認、2026-12-05）。時間と指導は概要の表にあるので、ここには書かない */
@@ -230,41 +233,43 @@ export default function BeamRiflePage() {
     <>
       <JsonLd data={jsonLd} />
       <FAQSchema items={faqItems} />
-      <RangeHeader current="beamRifle" eyebrow={shootingRange.name} />
+      <RangeHeader current="beamRifle" lead={intro} toc={toc} />
 
-      <div className="container mx-auto max-w-4xl space-y-14 px-4 pt-6 pb-12 sm:space-y-16 sm:pt-8">
-        <p className="leading-loose text-stone-800 sm:text-[1.0625rem]">{intro}</p>
-
-        <RangeSection id="overview" title="体験の概要">
-          <InfoList label="ビームライフル体験の概要" items={keyFacts} />
+      <div className={`${pageContainer} ${sectionStack} pb-20 sm:pb-28`}>
+        <RangeSection id="overview" title="体験の概要" band="green">
+          <ExperienceOverview />
         </RangeSection>
 
-        <PageToc items={toc} />
-
         <RangeSection id="dates" title="体験できる日">
-          <p className="mb-3 text-sm leading-relaxed text-stone-700">大会などで体験を休止する日・時間があります。</p>
-          <div className="space-y-6">
-            <RangeStatusPanel
-              headingLevel={3}
-              calendarHref="#dates-calendar"
-              services={['beam', 'general']}
-              focus="beam"
-            />
+          <p className="mb-4 text-sm leading-relaxed text-stone-700">大会などで体験を休止する日・時間があります。</p>
+          <div className="space-y-10">
+            {/* 本日の欄は1週間の帯が間延びしない幅に抑える（月の表は本文の幅いっぱい） */}
+            <div className="max-w-[34rem]">
+              <RangeStatusPanel
+                headingLevel={3}
+                calendarHref="#dates-calendar"
+                services={['beam', 'general']}
+                focus="beam"
+              />
+            </div>
             <div id="dates-calendar" className="scroll-mt-16">
               <RangeCalendar focus="beam" />
             </div>
           </div>
         </RangeSection>
 
+        {/* 幅 1024px 以上では、文を左に大きく組み、写真（と説明）を右に並べる */}
         <RangeSection id="what" title="体験の内容">
-          <p className="leading-loose text-stone-900">{experienceText}</p>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <PhotoSlot photo={rangePhotos.beamExperience} />
-            <PhotoSlot photo={rangePhotos.beamScreen} />
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16">
+            <p className={`${prose} text-lg leading-[2] text-stone-800 sm:text-xl sm:leading-[2]`}>{experienceText}</p>
+            <div className="grid gap-4 sm:grid-cols-2 lg:pt-2">
+              <PhotoSlot photo={rangePhotos.beamExperience} />
+              <PhotoSlot photo={rangePhotos.beamScreen} />
+            </div>
           </div>
         </RangeSection>
 
-        <RangeSection id="steps" title="当日の流れ">
+        <RangeSection id="steps" title="当日の流れ" band>
           <StepList steps={steps} />
           <p className="mt-4 text-sm text-stone-700">
             ※駐車場や公園の入口から射撃場までの道順は
@@ -276,8 +281,11 @@ export default function BeamRiflePage() {
         </RangeSection>
 
         <RangeSection id="fees" title="料金">
-          <BeamRifleTotalTable />
-          <FamilyExample />
+          {/* 幅 1024px 以上では、1人ずつの表と親子の例を左右に並べる */}
+          <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
+            <BeamRifleTotalTable />
+            <FamilyExample />
+          </div>
           <ul className={noteList}>
             <li>
               施設利用料（1時間）とレンタル料（{formatYen(beamRifleRental.general)}、小中高生は
@@ -297,14 +305,14 @@ export default function BeamRiflePage() {
         </RangeSection>
 
         <RangeSection id="programs" title="体験・教室・キッズ大会の違い">
-          <p className="mb-3 text-sm leading-relaxed text-stone-800">
+          <p className="mb-5 max-w-[42rem] text-sm leading-relaxed text-stone-800">
             対象の学年が違います。小学4年生のお子さまは、ビームライフル体験（{eligibility}
             ）はできませんが、ライフル射撃教室には申し込めます。
           </p>
           <ProgramTable />
         </RangeSection>
 
-        <RangeSection id="faq" title="よくある質問">
+        <RangeSection id="faq" title="よくある質問" band>
           <FaqList items={faqItems} />
           <p className="mt-4 text-sm text-stone-700">
             ※開場時間・休場日・駐車場などについては、
@@ -316,7 +324,7 @@ export default function BeamRiflePage() {
         </RangeSection>
 
         <RangeSection id="related" title="関連情報">
-          <ul className="divide-y divide-stone-200 border-y border-stone-300" role="list">
+          <ul className="divide-y divide-stone-200 border-y border-stone-200 border-t-stone-300" role="list">
             <RelatedItem
               title="ライフル射撃教室・キッズ大会"
               body="協会が開く教室（小学4年生〜中学3年生）と、中学2年生までが出場できるキッズ大会です。"
@@ -339,6 +347,85 @@ export default function BeamRiflePage() {
   );
 }
 
+/**
+ * 体験の概要（施設の緑の面）。料金を大きく出し、対象・受付時間などを2列に並べる（幅 1024px 以上は料金を左の列に置く）
+ *
+ * 料金は市外から訪れる人が払う額を先に大きく出し、市内の料金を下に添える。一覧は「項目名：答え」の順に読み上げられる。
+ * 射場の写真は、幅 768px 以上ではページの見出しの後ろにあるので、狭い画面でだけ一覧の下に置く。
+ */
+function ExperienceOverview() {
+  return (
+    <div className="grid gap-10">
+      <ul
+        aria-label="ビームライフル体験の概要"
+        className="grid border-t border-white/40 sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-12"
+        role="list"
+      >
+        {/* 幅 1024px 以上では、料金を左の列に縦に大きく置き、残りの5項目を右の2列に並べる */}
+        <li className="border-b border-white/25 pt-4 pb-6 sm:col-span-2 lg:col-span-1 lg:row-span-3">
+          <p className="text-range-100 text-sm">
+            料金<span className="sr-only">：</span>
+          </p>
+          <div className="mt-2">
+            {/* 区分と金額を1行ずつ大きく組む。文字の並びと読み上げは「大人 1,470円・小中学生 930円」 */}
+            {overviewFees.map((fee, index) => (
+              <p key={fee.label} className="flex items-baseline gap-4 tabular-nums">
+                {index > 0 && <span className="sr-only">・</span>}
+                <span className="text-range-100 w-[5.5rem] shrink-0 text-base sm:text-lg">{fee.label} </span>
+                <span className="text-[2.5rem] leading-[1.2] font-bold tracking-[0.02em] whitespace-nowrap sm:text-[3.25rem]">
+                  {formatYen(fee.amount)}
+                </span>
+              </p>
+            ))}
+            <p className="text-range-50 mt-3 text-[0.9375rem] leading-relaxed">
+              1時間・レンタル料込み（施設利用料とレンタル料の合計）。横須賀市内に在住・在勤・在学の方は、
+              <span className="whitespace-nowrap">大人 {formatYen(adultTotal.resident)}</span>・
+              <span className="whitespace-nowrap">小中学生 {formatYen(childTotal.resident)}</span>です。
+            </p>
+          </div>
+        </li>
+        {keyFacts.map(({ label, answer, children }) => (
+          <li key={label} className="border-b border-white/25 py-4">
+            <p className="text-range-100 text-sm">
+              {label}
+              <span className="sr-only">：</span>
+            </p>
+            <div className="mt-1">
+              <p className="text-lg leading-snug font-bold sm:text-xl">{answer}</p>
+              {children && <div className="text-range-50 mt-1 text-sm leading-relaxed">{children}</div>}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <RangePhoto />
+    </div>
+  );
+}
+
+/**
+ * 射場の写真（体験の概要の一覧の下。幅 768px 未満だけ）。射撃場の写真から中央の射座を 2:1 に切り出したもの（hero-narrow）を、
+ * 4:3 の枠で的の並ぶ辺りを見せる
+ *
+ * 最初の画面より下にあり、幅 768px 以上では出さない（隠した遅延読み込みの画像は読み込まれない）ので、遅延読み込みにする。
+ */
+function RangePhoto() {
+  const { heroImage } = shootingRange;
+  return (
+    <picture className="block aspect-[4/3] bg-white/10 md:hidden">
+      <source type="image/avif" srcSet={`${heroImage.narrow.avif} ${heroImage.narrow.width}w`} sizes="100vw" />
+      <source type="image/webp" srcSet={`${heroImage.narrow.webp} ${heroImage.narrow.width}w`} sizes="100vw" />
+      <Image
+        src={heroImage.jpg}
+        alt={heroImage.alt}
+        width={heroImage.width}
+        height={heroImage.height}
+        loading="lazy"
+        className="h-full w-full object-cover object-[50%_70%]"
+      />
+    </picture>
+  );
+}
+
 /** 関連情報の1項目。見出し・説明・リンクの順に置く */
 function RelatedItem({
   title,
@@ -355,9 +442,9 @@ function RelatedItem({
 }) {
   const label = linkLabel ?? `${title}を見る`;
   return (
-    <li className="py-4">
+    <li className="py-5">
       <h3 className={subHeading}>{title}</h3>
-      <p className="mt-1 text-sm leading-relaxed text-stone-800">{body}</p>
+      <p className="mt-1 text-sm leading-relaxed text-stone-700">{body}</p>
       {external ? (
         <a href={href} target="_blank" rel="noopener noreferrer" className={`${textLink} text-sm`}>
           {label}
@@ -385,29 +472,29 @@ function FamilyExample() {
     { area: '2人とも市外料金', total: nonResident, adult: adult.nonResident, child: child.nonResident },
   ];
   return (
-    <div className="mt-6 max-w-xl">
+    <div className="max-w-xl">
       <table className="w-full border-collapse text-sm tabular-nums">
-        <caption className="pb-2.5 text-left font-bold [word-break:auto-phrase] text-stone-900">
+        <caption className="pb-3 text-left font-bold [word-break:auto-phrase] text-stone-900">
           例：大人1人と小学生1人が、それぞれ1時間体験する場合
         </caption>
         <thead>
-          <tr>
-            <th scope="col" className="bg-range-800 px-3 py-2.5 text-left font-bold text-white">
+          <tr className="border-b border-stone-400">
+            <th scope="col" className={`${tableHead} pl-0 text-left`}>
               区分
             </th>
-            <th scope="col" className="bg-range-800 px-3 py-2.5 text-right font-bold text-white">
+            <th scope="col" className={`${tableHead} text-right`}>
               2人の合計
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-stone-200 border-b border-stone-300">
+        <tbody className="divide-y divide-stone-200 border-b border-stone-200">
           {rows.map((row) => (
             <tr key={row.area}>
-              <th scope="row" className="px-3 py-3 text-left font-bold text-stone-800">
+              <th scope="row" className="py-3.5 pr-3 text-left font-normal text-stone-700">
                 {row.area}
               </th>
-              <td className="px-3 py-3 text-right">
-                <span className="block text-lg font-bold text-stone-900">{formatYen(row.total)}</span>
+              <td className="px-3 py-3.5 text-right">
+                <span className="block text-xl font-bold text-stone-900 sm:text-2xl">{formatYen(row.total)}</span>
                 <span className="block text-xs text-stone-700">
                   大人 {formatYen(row.adult)}＋小学生 {formatYen(row.child)}
                 </span>
@@ -443,19 +530,19 @@ function ProgramTable() {
   return (
     <div>
       {/* 狭い画面では表を横に流さず、制度ごとに縦に並べる（対象を先に読める） */}
-      <ul className="divide-y divide-stone-200 border-y border-stone-300 sm:hidden">
+      <ul className="divide-y divide-stone-200 border-y border-stone-200 border-t-stone-300 sm:hidden">
         {youthPrograms.map((program) => (
-          <li key={program.key} className="py-3">
-            <h3 className="text-range-800 font-bold">{program.name}</h3>
-            <dl className="mt-1.5 grid grid-cols-[4.5rem_1fr] gap-x-2 gap-y-1 text-sm">
-              <dt className="text-range-700 font-bold">対象</dt>
+          <li key={program.key} className="py-4">
+            <h3 className="font-bold text-stone-900">{program.name}</h3>
+            <dl className="mt-2 grid grid-cols-[4.5rem_1fr] gap-x-2 gap-y-1.5 text-sm">
+              <dt className="text-stone-600">対象</dt>
               <dd className="font-bold text-stone-900">{program.target}</dd>
-              <dt className="text-range-700 font-bold">申込方法</dt>
+              <dt className="text-stone-600">申込方法</dt>
               <dd className="text-stone-800">
                 {program.application}
                 {'note' in program && <span className="mt-0.5 block text-xs text-stone-700">{program.note}</span>}
               </dd>
-              <dt className="text-range-700 font-bold">開催日</dt>
+              <dt className="text-stone-600">開催日</dt>
               <dd className="text-stone-800">
                 {program.schedule}
                 <span className="mt-0.5 block">{link(program.key)}</span>
@@ -464,36 +551,36 @@ function ProgramTable() {
           </li>
         ))}
       </ul>
-      <table className="hidden w-full border-collapse border-t border-stone-300 text-sm [word-break:auto-phrase] sm:table">
+      <table className="hidden w-full border-collapse text-sm [word-break:auto-phrase] sm:table">
         <caption className="sr-only">ビームライフル体験・ライフル射撃教室・キッズ大会の対象・申込方法・開催日</caption>
         <thead>
-          <tr className="bg-range-50 text-left">
-            <th scope="col" className="w-[10rem] px-2 py-2 font-bold text-stone-900">
+          <tr className="border-b border-stone-400 text-left">
+            <th scope="col" className={`${tableHead} w-[10rem] pt-0 pl-0`}>
               制度
             </th>
-            <th scope="col" className="w-[8rem] px-2 py-2 font-bold text-stone-900">
+            <th scope="col" className={`${tableHead} w-[8rem] pt-0`}>
               対象
             </th>
-            <th scope="col" className="px-2 py-2 font-bold text-stone-900">
+            <th scope="col" className={`${tableHead} pt-0`}>
               申込方法
             </th>
-            <th scope="col" className="px-2 py-2 font-bold text-stone-900">
+            <th scope="col" className={`${tableHead} pt-0`}>
               開催日
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-stone-200 border-b border-stone-300 align-top">
+        <tbody className="divide-y divide-stone-200 border-b border-stone-200 align-top">
           {youthPrograms.map((program) => (
             <tr key={program.key}>
-              <th scope="row" className="text-range-800 px-2 py-3 text-left font-bold">
+              <th scope="row" className="py-3.5 pr-3 text-left font-bold text-stone-900">
                 {program.name}
               </th>
-              <td className="px-2 py-3 font-bold text-stone-900">{program.target}</td>
-              <td className="px-2 py-3 text-stone-800">
+              <td className="px-3 py-3.5 font-bold text-stone-900">{program.target}</td>
+              <td className="px-3 py-3.5 text-stone-800">
                 {program.application}
                 {'note' in program && <span className="mt-1 block text-xs text-stone-700">{program.note}</span>}
               </td>
-              <td className="px-2 py-3 text-stone-800">
+              <td className="px-3 py-3.5 text-stone-800">
                 {program.schedule}
                 <span className="mt-1 block">{link(program.key)}</span>
               </td>
