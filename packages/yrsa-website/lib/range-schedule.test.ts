@@ -422,19 +422,77 @@ describe('describeServiceNow', () => {
     expect(describeServiceNow('beam', regularDay.beam, regularDay.facility, toMinutes(time))).toBe(text);
   });
 
-  it('says the day is over after closing time, even on a day still to be confirmed', () => {
+  it('keeps a service closed all day by a competition 終日利用不可 after its regular closing time', () => {
+    // 2026-12-06 の再現例。協会の予定表の説明は「一般練習：終日不可」「ビーム体験：終日不可」。
+    // 夜にビーム体験だけ（受付は15:00まで）「本日の受付は終了しました」と出て、通常どおり開いていた日と区別できなかった
+    const day = getDayStatus(
+      '2026-12-06',
+      ready(allDay('冬季ランクリスト競技会', '2026-12-05', '2026-12-06', '一般練習：終日不可\nビーム体験：終日不可')),
+    );
+    for (const time of ['08:00', '14:00', '16:00', '20:30', '21:30', '23:59']) {
+      expect(describeServiceNow('general', day.general, day.facility, toMinutes(time)), time).toBe('終日利用不可');
+      expect(describeServiceNow('beam', day.beam, day.facility, toMinutes(time)), time).toBe('終日利用不可');
+    }
+    // お知らせ・月の表・日付の詳しい案内と同じ結論（理由は大会名）
+    expect(describeService('beam', day.beam, day.facility)).toBe('終日利用不可');
+    expect(day.beam.reasons).toEqual(['冬季ランクリスト競技会']);
+    expect(dayHeadline(day)).toBe('利用不可');
+  });
+
+  it('judges each service by its own line on a day when only the beam rifle is suspended', () => {
+    const day = getDayStatus(
+      '2026-12-12',
+      ready(allDay('講習会', '2026-12-12', '2026-12-12', 'ビーム体験：終日休止\n一般練習：通常どおり')),
+    );
+    expect(describeServiceNow('beam', day.beam, day.facility, toMinutes('16:00'))).toBe('終日利用不可');
+    expect(describeServiceNow('general', day.general, day.facility, toMinutes('16:00'))).toBe(
+      '利用できます（21:00まで・最終受付 20:00）',
+    );
+    // 一般練習は通常どおり開いていたので、閉場の後は「受付は終了しました」、ビーム体験は終日利用不可のまま
+    expect(describeServiceNow('general', day.general, day.facility, toMinutes('21:30'))).toBe(
+      '本日の受付は終了しました',
+    );
+    expect(describeServiceNow('beam', day.beam, day.facility, toMinutes('21:30'))).toBe('終日利用不可');
+    expect(dayHeadline(day)).toBe('制限あり');
+  });
+
+  it('says the reception is over only on a day that was open, and stays neutral on a day still to be confirmed', () => {
+    // 時間を限って開いた日（ビーム体験は午後だけ）は、受付の時間を過ぎたら「受付は終了しました」
+    const limited = getDayStatus(
+      '2026-12-12',
+      ready(allDay('講習会', '2026-12-12', '2026-12-12', 'ビーム体験：午前のみ休止')),
+    );
+    expect(describeServiceNow('beam', limited.beam, limited.facility, toMinutes('16:00'))).toBe(
+      '本日の受付は終了しました',
+    );
+
+    // 大会名だけで可否が分からない日・予定表を読めない日は、開いていたとも休みだったとも書かない
     const competition = getDayStatus('2026-12-06', ready(allDay('冬季ランクリスト競技会', '2026-12-05', '2026-12-06')));
     expect(describeServiceNow('general', competition.general, competition.facility, toMinutes('10:00'))).toBe('確認中');
     expect(describeServiceNow('general', competition.general, competition.facility, toMinutes('22:48'))).toBe(
-      '本日の受付は終了しました',
+      '本日の受付時間を過ぎました',
     );
     expect(describeServiceNow('beam', competition.beam, competition.facility, toMinutes('16:00'))).toBe(
-      '本日の受付は終了しました',
+      '本日の受付時間を過ぎました',
     );
     const failed = getDayStatus('2026-12-06', { state: 'error' });
-    expect(describeServiceNow('general', failed.general, failed.facility, toMinutes('22:00'))).toBe(
-      '本日の受付は終了しました',
+    expect(describeServiceNow('general', failed.general, failed.facility, toMinutes('10:00'))).toMatch(
+      /^予定を確認できません/,
     );
+    expect(describeServiceNow('general', failed.general, failed.facility, toMinutes('22:00'))).toBe(
+      '本日の受付時間を過ぎました',
+    );
+    // 予定表がなくても、休場日は休場日のまま
+    const monday = getDayStatus('2026-12-07', { state: 'error' });
+    expect(describeServiceNow('beam', monday.beam, monday.facility, toMinutes('22:00'))).toBe('休場日のため利用不可');
+  });
+
+  it('keeps a temporary closure of the whole day after closing time', () => {
+    const day = getDayStatus('2026-12-09', ready(allDay('台風のため臨時休場', '2026-12-09')));
+    expect(describeServiceNow('beam', day.beam, day.facility, toMinutes('16:00'))).toBe('休場日のため利用不可');
+    // 時刻のある臨時休場で、残りの時間がなくなった種目も終日利用不可
+    const timed1 = getDayStatus('2026-12-10', ready(timed('臨時休場', '2026-12-10', '08:30', '21:00')));
+    expect(describeServiceNow('beam', timed1.beam, timed1.facility, toMinutes('16:00'))).toBe('終日利用不可');
   });
 
   it('waits for a later start and resumes after a break', () => {

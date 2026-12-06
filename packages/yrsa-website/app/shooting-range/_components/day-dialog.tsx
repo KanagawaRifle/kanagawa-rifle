@@ -10,6 +10,7 @@ import type { DateKey } from '@/lib/japanese-holidays';
 import { formatMonthDay } from '@/lib/range-days';
 import {
   basisLabels,
+  changedNote,
   type DayEvent,
   dayHeadline,
   type DayStatus,
@@ -50,7 +51,7 @@ function ServiceNote({ day, service }: { day: DayStatus; service: ServiceKey }) 
     case 'failed':
       return <>大会・臨時休場がないか、射撃場（{telLink}）へお問い合わせください。</>;
     case 'changed':
-      return <>{reasons ? `${reasons}のため` : basisLabels.changed}</>;
+      return <>{changedNote(service, day)}</>;
     default:
       return status.note ? <>{status.note}。</> : null;
   }
@@ -60,6 +61,7 @@ function ServiceNote({ day, service }: { day: DayStatus; service: ServiceKey }) 
 function noteKey(day: DayStatus, service: ServiceKey): string {
   const status = day[service];
   if (!day.facility.open || status.basis === 'regular' || status.basis === 'loading') return status.note ?? '';
+  if (status.basis === 'changed') return `changed|${changedNote(service, day)}`;
   return [status.basis, ...status.reasons].join('|');
 }
 
