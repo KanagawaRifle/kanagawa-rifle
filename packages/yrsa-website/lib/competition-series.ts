@@ -11,7 +11,7 @@ import { addDays, type DateKey } from './japanese-holidays';
 /**
  * 資料の状態
  *
- * - published: 掲載済み（revised は資料に書かれた最終改訂日）
+ * - published: 掲載済み（url は PDF か、当サイトのページ。revised は資料に書かれた最終改訂日）
  * - planned: 公開予定（要項などで当サイトに掲載すると決まっているもの）
  * - unpublished: 当サイトに掲載していない
  * - none: その回には無い
@@ -138,6 +138,7 @@ export interface FiscalYearDocuments {
  *
  * 令和8年度の要項（変更履歴「9月10日 初版作成」）には、射座割の最新版を当協会ホームページに随時公開するとある。
  * 令和5年度の要項は当サイトの /static に置く前提のリンクで、2026-12-05 時点で 404（公開前の確認事項）。
+ * 成績は PDF ではなく、data/competitions/rank-list/results.csv から作る結果のページを指す。
  */
 export const rankListFiscalYears: readonly FiscalYearDocuments[] = [
   {
@@ -156,7 +157,7 @@ export const rankListFiscalYears: readonly FiscalYearDocuments[] = [
         revisedNote: '初版',
       },
       startLists: { status: 'planned' },
-      results: { status: 'planned' },
+      results: { status: 'published', url: '/competitions/rank-list/results/2026' },
     },
     entryList: {
       url: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSJljyFwEUQXU5msbN8e2pI0_b-hutOqsOP1PdfneI6KcK2InJq_1kHG630IrJCXxwrnIXmLNYhh83v/pubhtml',
@@ -175,10 +176,7 @@ export const rankListFiscalYears: readonly FiscalYearDocuments[] = [
         status: 'published',
         url: 'https://static.kanagawa-rifle.org/website/competitions/2025/2025-12-06-winter-10m-rank-list-start-lists.pdf',
       },
-      results: {
-        status: 'published',
-        url: 'https://static.kanagawa-rifle.org/website/competitions/2025/2025-12-06-winter-10m-rank-list-results.pdf',
-      },
+      results: { status: 'published', url: '/competitions/rank-list/results/2025' },
     },
   },
   {
@@ -190,10 +188,7 @@ export const rankListFiscalYears: readonly FiscalYearDocuments[] = [
         url: 'https://kraofficial.web.fc2.com/static/competitions/2024/2024-12-07-winter-ar-ap-rank-list-details.pdf',
       },
       startLists: { status: 'unpublished' },
-      results: {
-        status: 'published',
-        url: 'https://static.kanagawa-rifle.org/website/competitions/2024/2024-12-07-winter-ar-ap-rank-list-results.pdf',
-      },
+      results: { status: 'published', url: '/competitions/rank-list/results/2024' },
     },
   },
   {

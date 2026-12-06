@@ -701,7 +701,9 @@ describe('shooting range competitions page', () => {
       (current.documents.details as { url: string }).url,
     );
     expect(series).toHaveTextContent('射座割公開予定');
-    expect(series).toHaveTextContent('成績公開予定');
+    const results = within(series).getByRole('link', { name: '成績を開く' });
+    expect(results).toHaveAttribute('href', `/competitions/rank-list/results/${current.year}`);
+    expect(results).not.toHaveAttribute('target');
     expect(series).not.toHaveTextContent(/(^|\s)-(\s|$)/);
   });
 

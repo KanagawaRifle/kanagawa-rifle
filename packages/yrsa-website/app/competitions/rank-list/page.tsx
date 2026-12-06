@@ -48,6 +48,8 @@ function formatRound({ start, end }: { start: string; end: string }): string {
 
 /**
  * 資料のマス。掲載済みならボタン、まだなら「公開予定」「未掲載」などの文字にする（「-」だけでは意味が分からないため）
+ *
+ * PDF は新しいタブで開き、当サイトのページ（成績の結果のページ）は同じタブで開く。
  */
 function DocumentCell({ documentKey, document }: { documentKey: DocumentKey; document: DocumentStatus }) {
   if (document.status !== 'published') {
@@ -55,7 +57,7 @@ function DocumentCell({ documentKey, document }: { documentKey: DocumentKey; doc
   }
   return (
     <>
-      <Win95Button href={document.url} external>
+      <Win95Button href={document.url} external={document.url.endsWith('.pdf')}>
         {buttonLabels[documentKey]}
       </Win95Button>
       {document.revised && (

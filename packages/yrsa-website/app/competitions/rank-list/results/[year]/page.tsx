@@ -1,0 +1,136 @@
+import type { Metadata } from 'next';
+import Image from 'next/image';
+import { notFound } from 'next/navigation';
+
+import type { ResultRecord } from '@/lib/competitions';
+import { pageAlternates } from '@/lib/metadata';
+import { formatRoundMonth, getRankListResults } from '@/lib/rank-list';
+import { getOpengraphImageUrl } from '@/lib/server';
+
+import iconRankListImage from '../../../_assets/icon-rank-list.gif';
+import { ScrollRegion, Win95Toolbar, Win95Window } from '../../../_components';
+
+interface PageProps {
+  params: Promise<{ year: string }>;
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { year } = await params;
+  return {
+    title: `${year}年度 冬季ランクリスト（G3）結果`,
+    description: `${year}年度の冬季ランクリスト競技会（G3）大会結果一覧。`,
+    alternates: pageAlternates(`/competitions/rank-list/results/${year}`),
+    openGraph: {
+      images: [
+        {
+          url: getOpengraphImageUrl({
+            title: `${year}年度 冬季ランクリスト結果`,
+            subtitle: '大会結果一覧',
+            theme: 'win95',
+          }),
+          width: 1200,
+          height: 630,
+        },
+      ],
+    },
+  };
+}
+
+export async function generateStaticParams() {
+  const years = await getRankListResults();
+  return years.map(({ year }) => ({ year: year.toString() }));
+}
+
+function ResultsTable({ results, label }: { results: ResultRecord[]; label: string }) {
+  const maxSeries = Math.max(...results.map((r) => r.series.length));
+
+  return (
+    <ScrollRegion label={label} className="w95-field w95-flush overflow-x-auto">
+      <table className="w95-table min-w-[600px] text-xs">
+        <thead>
+          <tr>
+            <th rowSpan={2} className="w-12 text-center">
+              順位
+            </th>
+            <th rowSpan={2} className="w-28 text-left">
+              氏名
+            </th>
+            <th colSpan={maxSeries} className="text-center">
+              シリーズ
+            </th>
+            <th rowSpan={2} className="w-16 text-center">
+              合計
+            </th>
+            <th rowSpan={2} className="w-16 text-left">
+              備考
+            </th>
+          </tr>
+          <tr>
+            {Array.from({ length: maxSeries }, (_, i) => (
+              <th key={i} className="w-12 text-center">
+                {i + 1}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {results.map((result) => (
+            <tr key={`${result.rank}-${result.name}`}>
+              <td className="text-center">{result.rank}</td>
+              <td>{result.name}</td>
+              {Array.from({ length: maxSeries }, (_, i) => (
+                <td key={i} className="text-center">
+                  {result.series[i]}
+                </td>
+              ))}
+              <td className="text-center font-bold">{result.total}</td>
+              <td>{result.remarks}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </ScrollRegion>
+  );
+}
+
+export default async function RankListYearResultsPage({ params }: PageProps) {
+  const { year } = await params;
+  const fiscalYear = (await getRankListResults()).find((entry) => entry.year.toString() === year);
+
+  if (!fiscalYear) {
+    notFound();
+  }
+
+  return (
+    <div className="w95-desktop">
+      <Win95Window
+        title={`${year}年度 冬季ランクリスト（G3）結果 - 横須賀市ライフル射撃協会`}
+        closeHref="/competitions/rank-list/results"
+        closeLabel="年度一覧へ戻る"
+        status={[`${year}年度: ${fiscalYear.rounds.length}回開催`, '横須賀市ライフル射撃協会']}
+        className="mx-auto max-w-4xl"
+      >
+        <Win95Toolbar backHref="/competitions/rank-list/results" backLabel="年度一覧に戻る" />
+
+        <div className="w95-field flex flex-col items-center gap-2">
+          <Image src={iconRankListImage} alt="冬季ランクリスト" />
+          <p className="font-bold">{year}年度 大会結果</p>
+        </div>
+
+        {fiscalYear.rounds.map(({ month, events }) => (
+          <section key={month} className="w95-group flex flex-col gap-2">
+            <h2 className="w95-group-title">{formatRoundMonth(month)}</h2>
+            {events.map(({ event, results }) => (
+              <section key={event} className="w95-group">
+                <h3 className="w95-group-title">{event}</h3>
+                <ResultsTable results={results} label={`${formatRoundMonth(month)} ${event}`} />
+              </section>
+            ))}
+          </section>
+        ))}
+
+        <p className="w95-note">順位は2日間を通したものです。テーブルは横スクロールできます。</p>
+      </Win95Window>
+    </div>
+  );
+}

@@ -164,7 +164,16 @@ JavaScript が動くまでは通常の開場時間を表示し、JavaScript が�
 大会の申込方法・締切の決まり・資料（要項・射座割・成績）は `lib/competition-series.ts` にあります。開催日は予定表にだけ書き、ここには書きません。
 予定のタイトル（「月例会」「ランクリスト」など）で大会を見分け、その回の締切（開催日から数える）・申込先・資料を、日付の詳しい案内と大会・教室のページに出します。
 冬季ランクリストの年度ごとの資料（`rankListFiscalYears`）は、競技会のページ（`/competitions/rank-list`）の表と共有します。
-射座割・成績を公開したら、`status: 'planned'` を `status: 'published'` と `url` に書き換えてください。資料が無い状態は「公開予定」「未掲載」「該当なし」の文字で示し、「-」だけにはしません。
+射座割を公開したら、`status: 'planned'` を `status: 'published'` と `url` に書き換えてください。資料が無い状態は「公開予定」「未掲載」「該当なし」の文字で示し、「-」だけにはしません。
+成績は PDF ではなく、下の結果のページ（`/competitions/rank-list/results/<年度>`）を `url` に書きます。PDF は新しいタブで、当サイトのページは同じタブで開きます。
+
+### 冬季ランクリストの成績
+
+冬季ランクリストの成績は `data/competitions/rank-list/results.csv` にあり、結果のページ（`/competitions/rank-list/results`）に出します。
+新しい年度の最初の回を足したら、`rankListFiscalYears` のその年度の `results` を、その年度の結果のページにしてください。
+大会が終わったら、月例会と同じ形式（`date,event,rank,name,series,total,remarks`）で行を足します。`date` は試合日、`rank` は2日間を通した順位、`remarks` は X の数（`X18`）です。
+回は開催月で分けます（12月・1月・2月の各大会）。令和6年度の成績表には試合日が無いので、各回の初日を書いています。
+`lib/rank-list.test.ts` が、シリーズの和が合計と合うこと、順位が1から続くことを確かめます。
 
 構造化データの写真は `hero-2x.jpg` と、その中央を 16:9・4:3・1:1 に切り出した `hero-16x9.jpg`・`hero-4x3.jpg`・`hero-1x1.jpg` です。写真を差し替えたら切り出し直してください。
 幅 640px 未満の画面では、`hero-2x.jpg` の中央を 2:1 に切り出した `hero-narrow.avif`・`hero-narrow.webp` を表示します（見えない左右を送らない）。これも写真を差し替えたら作り直してください。
