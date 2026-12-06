@@ -138,9 +138,12 @@ function BandPhoto() {
 }
 
 /**
- * 幅 768px 未満で出す写真。「本日の利用案内」と目的別の入口の後ろ（最初の画面の外）に置くので、遅延読み込みにする
+ * 幅 768px 未満で出す写真。「本日の利用案内」と目的別の入口の後ろに置く
  *
- * 幅 768px 以上では見出しの帯に写真（BandPhoto）があるので隠す。隠れた遅延読み込みの画像は読み込まれない。
+ * 幅 360px・高さ 640px では最初の画面の外だが、背の高い画面（Lighthouse のモバイルの 412×823 など）では最初の画面に入り、
+ * 最も大きな要素（LCP）になる。遅延読み込みだと配置が決まるまで読み始めず LCP が 1.8〜2.1 秒に遅れるので、先に読み込む
+ * （幅 640px 未満の写真は約 15KB）。幅 768px 以上では見出しの帯に写真（BandPhoto）があるので隠すが、そこで選ばれる
+ * 1280px の写真は BandPhoto と同じファイルなので、二重には送らない。
  */
 function HeroPhoto() {
   return (
@@ -172,7 +175,8 @@ function HeroPhoto() {
         alt={shootingRange.heroImage.alt}
         width={shootingRange.heroImage.width}
         height={shootingRange.heroImage.height}
-        loading="lazy"
+        loading="eager"
+        fetchPriority="high"
         // 640px 以上では縦横比を指定せず、width・height 属性の比で写真が届く前から高さを取っておく
         // （aspect-auto を指定すると属性の比が消え、写真が届いたときに下の内容が押し下げられる）
         className="w-full object-cover max-sm:aspect-[2/1] sm:h-auto"

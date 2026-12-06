@@ -180,8 +180,14 @@ export default function ShootingRangeAccessPage() {
               <span>電話する（{shootingRange.telephone}）</span>
             </a>
           </div>
+          {/*
+            地図の埋め込みは幅 640px 以上でだけ出す。狭い画面では、Google マップの下端の「キーボード ショートカット」のボタンが
+            隣のリンクと詰まり（約14px）、押しやすい大きさ（WCAG 2.5.8、axe の target-size）に届かない。幅によって出たり
+            出なかったりするので、幅の調整では直せない。スマートフォンでは上の「経路を調べる」「大きな地図で見る」で地図のアプリを開く
+            （隠した遅延読み込みの iframe は読み込まれない）
+          */}
           <iframe
-            className="mt-4 aspect-[4/3] w-full rounded-sm border border-stone-300 sm:aspect-video"
+            className="mt-4 hidden aspect-video w-full rounded-sm border border-stone-300 sm:block"
             src={mapEmbedUrl}
             title={`${shootingRange.name}の地図`}
             loading="lazy"

@@ -632,6 +632,14 @@ describe('shooting range access page', () => {
     expect(screen.getAllByRole('list', { name: /からの道順/ })).toHaveLength(2);
   });
 
+  it('embeds the map only from 640px, leaving phones to the map app buttons above it', () => {
+    render(<AccessPage />);
+    const map = within(screen.getByRole('region', { name: '所在地' })).getByTitle(`${shootingRange.name}の地図`);
+    // 狭い画面では Google マップの埋め込みのボタンが小さすぎる（axe の target-size）ので出さない
+    expect(map).toHaveClass('hidden', 'sm:block');
+    expect(map).toHaveAttribute('loading', 'lazy');
+  });
+
   it('places the directions button before the map so it is reachable without scrolling past it', () => {
     render(<AccessPage />);
     const location = screen.getByRole('region', { name: '所在地' });
