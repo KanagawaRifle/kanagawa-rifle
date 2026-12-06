@@ -157,6 +157,22 @@ describe.each(pages)('shooting range $label page', ({ Page, metadata, path, head
     expect(metadata.robots).toMatchObject({ index: true, 'max-image-preview': 'large', 'max-snippet': -1 });
   });
 
+  it('shares this page with its canonical URL and title at the end of the content', () => {
+    render(<Page />);
+    const share = screen.getByRole('region', { name: 'このページを共有する' });
+    const x = new URL(
+      within(share)
+        .getByRole('link', { name: /^X で共有/ })
+        .getAttribute('href') ?? '',
+    );
+    expect(x.searchParams.get('url')).toBe(`${siteConfig.baseUrl}${path}`);
+    expect(x.searchParams.get('text')).toBe(String(metadata.title));
+    expect(within(share).getByRole('button', { name: 'URL をコピー' })).toBeVisible();
+    // 共有の節は本文の最後に置く（後ろに本文の節が続かない）
+    const sections = screen.getAllByRole('region');
+    expect(sections.at(-1)).toBe(share);
+  });
+
   it('describes the range with structured data on the site domain only', () => {
     const { container } = render(<Page />);
     const nodes = readJsonLd(container);

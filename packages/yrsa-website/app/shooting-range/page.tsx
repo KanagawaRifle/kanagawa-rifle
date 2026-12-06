@@ -27,6 +27,7 @@ import { RangeCalendar } from './_components/range-calendar';
 import { RangeHeader } from './_components/range-header';
 import { RangeNotices } from './_components/range-notices';
 import { RangeSection } from './_components/range-section';
+import { RangeShare } from './_components/range-share';
 import { RangeStatusPanel } from './_components/range-status';
 import { createRangeMetadata } from './_lib/metadata';
 import { rangeEntries, rangePages } from './_lib/pages';
@@ -387,6 +388,8 @@ export default function ShootingRangePage() {
             </Link>
           </div>
         </RangeSection>
+
+        <RangeShare path={rangePages.overview.href} title={title} />
       </div>
     </>
   );

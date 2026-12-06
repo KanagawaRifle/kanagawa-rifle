@@ -33,6 +33,7 @@ import { PhotoSlot } from '../_components/photo-slot';
 import { RangeCalendar } from '../_components/range-calendar';
 import { RangeHeader } from '../_components/range-header';
 import { RangeSection } from '../_components/range-section';
+import { RangeShare } from '../_components/range-share';
 import { RangeStatusPanel } from '../_components/range-status';
 import { StepList } from '../_components/step-list';
 import { createRangeMetadata } from '../_lib/metadata';
@@ -331,6 +332,8 @@ export default function BeamRiflePage() {
             />
           </ul>
         </RangeSection>
+
+        <RangeShare path={rangePages.beamRifle.href} title={title} />
       </div>
     </>
   );

@@ -28,6 +28,7 @@ import { JsonLd } from '../_components/json-ld';
 import { PhotoSlot } from '../_components/photo-slot';
 import { RangeHeader } from '../_components/range-header';
 import { RangeSection } from '../_components/range-section';
+import { RangeShare } from '../_components/range-share';
 import { createRangeMetadata } from '../_lib/metadata';
 import { rangePages } from '../_lib/pages';
 import { inlineLink, noteList, primaryAction, secondaryAction } from '../_lib/styles';
@@ -276,6 +277,8 @@ export default function ShootingRangeAccessPage() {
             ）へお問い合わせください。
           </p>
         </RangeSection>
+
+        <RangeShare path={rangePages.access.href} title={title} />
       </div>
     </>
   );

@@ -13,6 +13,7 @@ import { JsonLd } from '../_components/json-ld';
 import { RangeHeader } from '../_components/range-header';
 import { RangeNotices } from '../_components/range-notices';
 import { RangeSection } from '../_components/range-section';
+import { RangeShare } from '../_components/range-share';
 import { createRangeMetadata } from '../_lib/metadata';
 import { rangePages } from '../_lib/pages';
 import { inlineLink, noteList } from '../_lib/styles';
@@ -70,6 +71,8 @@ export default function ShootingRangeNewsPage() {
             </li>
           </ul>
         </RangeSection>
+
+        <RangeShare path={rangePages.news.href} title={title} />
       </div>
     </>
   );
