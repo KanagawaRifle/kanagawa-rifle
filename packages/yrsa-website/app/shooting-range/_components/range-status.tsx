@@ -7,7 +7,7 @@ import { useCallback, useMemo } from 'react';
 import { addDays, type DateKey } from '@/lib/japanese-holidays';
 import { formatMonthDay, weekdayLabel } from '@/lib/range-days';
 import {
-  basisLabels,
+  changedNote,
   dayHeadline,
   type DayStatus,
   dayShortLabel,
@@ -15,6 +15,7 @@ import {
   formatUpdated,
   getDayStatus,
   monthsBetween,
+  pastHoursText,
   type ServiceKey,
   serviceLabels,
   serviceTone,
@@ -59,7 +60,7 @@ function weekdayColor(day: DayStatus): string {
 function headlineOf(service: ServiceKey, today: DayStatus | undefined, minutes: number | undefined): string {
   if (!today || minutes === undefined) return regularLines[service];
   const text = describeServiceNow(service, today[service], today.facility, minutes);
-  return today.facility.open && today[service].basis === 'failed' && text !== '本日の受付は終了しました'
+  return today.facility.open && today[service].basis === 'failed' && text !== pastHoursText
     ? '予定を確認できません'
     : text;
 }
@@ -80,7 +81,7 @@ function detailOf(service: ServiceKey, today: DayStatus, nextOpen?: DateKey): st
       // 一般練習・ビーム体験で同じ文にし、下の共通の一行を読み込みの前後で同じ要素のまま使う
       return loadingDetail;
     case 'changed':
-      return reasons ? `${reasons}のため` : basisLabels.changed;
+      return changedNote(service, today);
     default:
       return status.note ?? '';
   }

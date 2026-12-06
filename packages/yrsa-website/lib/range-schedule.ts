@@ -758,6 +758,18 @@ export function joinServiceTexts(texts: Record<ServiceKey, string>): string {
   return `${serviceLabels.general}は${texts.general}、${serviceLabels.beam}は${texts.beam}`;
 }
 
+/**
+ * 予定表で変更を確かめた種目に添える、理由の一言
+ *
+ * 利用を止めた・限った種目は「冬季ランクリスト競技会のため」、予定があっても通常どおりの種目は「講習会あり」とする。
+ * 一方だけ休止する日に両方へ「講習会のため」と添えると、通常どおりの種目まで止まったように読めるため。
+ */
+export function changedNote(service: ServiceKey, day: DayStatus): string {
+  const reasons = day[service].reasons.join('・');
+  if (!reasons) return basisLabels.changed;
+  return serviceTone(service, day[service], day.facility) === 'available' ? `${reasons}あり` : `${reasons}のため`;
+}
+
 /** 根拠の短い説明（「通常どおり」「通常と異なる予定あり」など） */
 export const basisLabels: Record<Basis, string> = {
   regular: '通常どおり',
@@ -767,10 +779,24 @@ export const basisLabels: Record<Basis, string> = {
   loading: '予定表を読み込んでいます',
 };
 
+/** 大会・臨時休場などで、その日は終日利用できないと予定表で確かめた（休場日を除く） */
+function isClosedAllDay(status: ServiceStatus): boolean {
+  return status.basis === 'changed' && !status.afterEvent && status.windows.length === 0;
+}
+
+/** 利用できる時間があった日の、受付の時間を過ぎた後の文 */
+export const receptionClosedText = '本日の受付は終了しました';
+
+/** 利用できたかが確かめられていない日（確認中・予定表を読めない）の、通常の受付の時間を過ぎた後の文 */
+export const pastHoursText = '本日の受付時間を過ぎました';
+
 /**
  * 今この時刻の状況を一文で表す（「本日の一般練習」の欄）
  *
- * 大会終了後・確認中・予定を読み込めないときは、時刻によらず describeService と同じ文にする。
+ * 時刻で文を変えるのは、その日に利用できる時間がある（あった）ときだけ。
+ * 休場日と、大会・臨時休場で終日利用できない日は、受付の時間を過ぎても describeService と同じ文（終日利用不可など）にする。
+ * 「本日の受付は終了しました」と書くと、その日は通常どおり、または時間を変えて開いていたと読めるため。
+ * 確認中・予定表を読めない日は、受付の時間までは describeService と同じ文、過ぎたら開いていたかに触れない文にする。
  */
 export function describeServiceNow(
   service: ServiceKey,
@@ -778,11 +804,12 @@ export function describeServiceNow(
   facility: FacilityStatus,
   minutes: number,
 ): string {
-  if (!facility.open || status.basis === 'loading') return describeService(service, status, facility);
-  // 通常の終わりの時刻を過ぎたら、確認中・大会終了後・予定を読めないときでも、本日はもう利用できない
-  if (minutes >= regularWindows[service].to) return '本日の受付は終了しました';
-  if (status.basis === 'failed' || status.basis === 'pending') return describeService(service, status, facility);
-  if (status.afterEvent || status.windows.length === 0) return describeService(service, status, facility);
+  if (!facility.open || status.basis === 'loading' || isClosedAllDay(status)) {
+    return describeService(service, status, facility);
+  }
+  const unconfirmed = status.basis === 'failed' || status.basis === 'pending';
+  if (minutes >= regularWindows[service].to) return unconfirmed ? pastHoursText : receptionClosedText;
+  if (unconfirmed || status.afterEvent) return describeService(service, status, facility);
 
   const windows = status.windows;
   const last = windows.at(-1)!;
@@ -790,7 +817,7 @@ export function describeServiceNow(
   const current = windows.find((window) => window.from <= minutes && minutes < window.to);
   if (current) {
     if (service === 'general' && current.to === regular.to) {
-      if (minutes >= lastEntry) return `本日の受付は終了しました（${formatMinutes(current.to)}まで開場）`;
+      if (minutes >= lastEntry) return `${receptionClosedText}（${formatMinutes(current.to)}まで開場）`;
       return `利用できます（${formatMinutes(current.to)}まで・最終受付 ${formatTime(openingHours.lastEntry)}）`;
     }
     return service === 'beam'
@@ -805,7 +832,7 @@ export function describeServiceNow(
       ? `本日は${formatMinutes(next.from)}から${verb}${until}`
       : `${formatMinutes(next.from)}から再開${until}`;
   }
-  return minutes >= last.to ? '本日の受付は終了しました' : describeService(service, status, facility);
+  return minutes >= last.to ? receptionClosedText : describeService(service, status, facility);
 }
 
 // ─── 日付・月 ───────────────────────────────────────────
