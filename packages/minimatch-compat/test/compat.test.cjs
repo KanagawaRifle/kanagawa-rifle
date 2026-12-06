@@ -35,9 +35,19 @@ test('supports the makeRe().test() interface used by import restrictions', () =>
 });
 
 test('bounds globparts amplification instead of allocating exponentially', () => {
-  const matcher = new minimatch.Minimatch('**/../a/b/'.repeat(8) + 'file', {
-    optimizationLevel: 2,
-    braceExpandMax: 16,
-  });
+  // minimatch 11.0.10 rejects patterns whose expansion exceeds the limit with a
+  // RangeError (GHSA-3924-r96c-gp9w) instead of truncating them. Either way the
+  // pattern must not allocate exponentially many glob parts.
+  let matcher;
+  try {
+    matcher = new minimatch.Minimatch('**/../a/b/'.repeat(8) + 'file', {
+      optimizationLevel: 2,
+      braceExpandMax: 16,
+    });
+  } catch (error) {
+    assert.ok(error instanceof RangeError);
+    assert.match(error.message, /too many patterns/);
+    return;
+  }
   assert.ok(matcher.globParts.length <= 16);
 });
