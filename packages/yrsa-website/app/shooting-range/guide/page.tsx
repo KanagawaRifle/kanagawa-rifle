@@ -38,7 +38,7 @@ import { RangeStatusPanel } from '../_components/range-status';
 import { StepList } from '../_components/step-list';
 import { createRangeMetadata } from '../_lib/metadata';
 import { rangePages } from '../_lib/pages';
-import { inlineLink, noteList, pageContainer, sectionStack, subHeading } from '../_lib/styles';
+import { figures, inlineLink, noteList, pageContainer, sectionStack, subHeading } from '../_lib/styles';
 
 /**
  * ビームライフル体験は体験のページ（beam-rifle/page.tsx）の題にあるので、ここの題には入れない（同じ語で2ページが検索結果を取り合わない）
@@ -64,7 +64,7 @@ const rentalText = `${formatYen(beamRifleRental.general)}（小中高生は${for
 const groupHours = `${formatTime(openingHours.group.opens)}〜${formatTime(openingHours.group.closes)}`;
 
 /** 開場時間の表の時刻。答えを先に読めるよう大きくする */
-const timeValue = 'text-lg font-bold tabular-nums sm:text-2xl';
+const timeValue = `${figures} text-lg font-bold sm:text-2xl`;
 
 /** 1時間あたりの料金の Offer。単位（UN/CEFACT の HUR = 1時間）を明示する */
 function hourlyOffer(name: string, amount: number) {

@@ -22,7 +22,7 @@ import { shootingRange } from '@/lib/shooting-range';
 
 import { DayDialog, useDayDialog } from './day-dialog';
 import { useRangeSchedule } from '../_lib/schedule-client';
-import { dayLabelClass, inlineLink, todayMark } from '../_lib/styles';
+import { dayLabelClass, figures, inlineLink, todayMark } from '../_lib/styles';
 import { useJapanNow } from '../_lib/use-japan-now';
 
 const weekdays = ['日', '月', '火', '水', '木', '金', '土'] as const;
@@ -160,7 +160,10 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
         <>
           {/* 月の名前を左に、前後の月へのボタンを右にまとめて置く */}
           <div className="flex items-center justify-between gap-3">
-            <p aria-live="polite" className="text-xl font-bold tracking-wide text-stone-900 tabular-nums sm:text-2xl">
+            <p
+              aria-live="polite"
+              className={clsx(figures, 'text-xl font-bold tracking-wide text-stone-900 sm:text-2xl')}
+            >
               {formatMonth(month)}
             </p>
             <div className="flex gap-2">
@@ -194,7 +197,8 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
                     key={weekday}
                     scope="col"
                     className={clsx(
-                      'border-b border-stone-400 pb-1.5 text-xs font-normal',
+                      // 曜日は日付の数字と同じ位置に揃える（狭い画面は中央、幅 640px 以上はマスの左）
+                      'border-b border-stone-400 pb-1.5 text-xs font-normal sm:px-1.5 sm:text-left',
                       index === 0 ? 'text-red-700' : index === 6 ? 'text-blue-700' : 'text-stone-600',
                     )}
                   >
@@ -229,7 +233,8 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
                           <span
                             aria-hidden="true"
                             className={clsx(
-                              'text-sm font-bold tabular-nums',
+                              figures,
+                              'text-sm font-bold',
                               // 今日は数字を施設の色の丸で囲む（マスを枠で囲まない）
                               day.date === today
                                 ? todayMark
@@ -298,24 +303,27 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
                           onClick={() => dialog.open(day.date)}
                           className="focus-visible:ring-range-600 block w-full py-2.5 text-left hover:bg-stone-50 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
                         >
-                          <span className="block text-sm font-bold text-stone-900">
-                            <span className="font-normal text-stone-700 tabular-nums">{formatMonthDay(day.date)}</span>
-                            <span className="ml-3">
+                          {/* 幅 768px 以上では、お知らせの一覧と同じく左の列に日付を置き、右に予定と利用の可否を続ける */}
+                          <span className="block text-sm md:grid md:grid-cols-[14rem_minmax(0,1fr)] md:gap-x-8">
+                            <span className="text-stone-700 tabular-nums md:row-span-2 md:text-stone-800">
+                              {formatMonthDay(day.date)}
+                            </span>
+                            <span className="ml-3 font-bold text-stone-900 md:ml-0">
                               {!day.facility.open
                                 ? `休場（${day.facility.reason}）`
                                 : notableEvents(day)
                                     .map(({ event }) => event.title)
                                     .join('・') || day.general.reasons.join('・')}
                             </span>
+                            {day.facility.open && (
+                              <span className="mt-0.5 block text-xs text-stone-700 md:col-start-2">
+                                {joinServiceTexts({
+                                  general: describeService('general', day.general, day.facility),
+                                  beam: describeService('beam', day.beam, day.facility),
+                                })}
+                              </span>
+                            )}
                           </span>
-                          {day.facility.open && (
-                            <span className="mt-0.5 block text-xs text-stone-700">
-                              {joinServiceTexts({
-                                general: describeService('general', day.general, day.facility),
-                                beam: describeService('beam', day.beam, day.facility),
-                              })}
-                            </span>
-                          )}
                         </button>
                       </li>
                     ))}
@@ -364,7 +372,10 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
               <>
                 <span className="font-bold text-red-700">予定表を読み込めませんでした。</span>
                 大会・臨時休場の有無は射撃場（
-                <a href={`tel:${shootingRange.telephone}`} className={clsx(inlineLink, 'tabular-nums')}>
+                <a
+                  href={`tel:${shootingRange.telephone}`}
+                  className={clsx(inlineLink, 'whitespace-nowrap tabular-nums')}
+                >
                   {shootingRange.telephone}
                 </a>
                 ）へお問い合わせください。

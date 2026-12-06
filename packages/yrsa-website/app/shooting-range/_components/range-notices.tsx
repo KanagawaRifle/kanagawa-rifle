@@ -83,7 +83,7 @@ export function RangeNotices({ limit, moreHref, headingLevel = 3, reserveClass =
       <p className={clsx(reserveClass, 'text-sm text-stone-800')}>
         <span className="font-bold text-red-700">予定表を読み込めませんでした。</span>
         臨時休場などは射撃場（
-        <a href={`tel:${shootingRange.telephone}`} className={clsx(inlineLink, 'tabular-nums')}>
+        <a href={`tel:${shootingRange.telephone}`} className={clsx(inlineLink, 'whitespace-nowrap tabular-nums')}>
           {shootingRange.telephone}
         </a>
         ）へお問い合わせください。
@@ -104,27 +104,34 @@ export function RangeNotices({ limit, moreHref, headingLevel = 3, reserveClass =
     <div className={reserveClass}>
       <ul className="divide-y divide-stone-200 border-y border-stone-200 border-t-stone-300">
         {shown.map((notice) => (
-          <li key={notice.key} className="py-4">
-            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
-              <span className={clsx('font-bold', categoryClass[notice.category])}>{notice.category}</span>
-              <span className="text-stone-700 tabular-nums">{formatPeriod(notice)}</span>
+          // 幅 768px 以上では、施設のお知らせの一覧のように左の列に種類と期間を置き、右に件名と説明を続ける
+          <li key={notice.key} className="py-4 md:grid md:grid-cols-[14rem_minmax(0,1fr)] md:gap-x-8 md:py-5">
+            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm md:block md:pt-0.5">
+              <span className={clsx('font-bold md:block', categoryClass[notice.category])}>{notice.category}</span>
+              <span className="text-stone-700 tabular-nums md:mt-1 md:block md:text-stone-800">
+                {formatPeriod(notice)}
+              </span>
             </p>
-            <Heading className="mt-1 text-base font-bold text-stone-900 sm:text-[1.0625rem]">{notice.title}</Heading>
-            {notice.summary && <p className="mt-0.5 text-sm leading-relaxed text-stone-700">{notice.summary}</p>}
-            {notice.descriptionHtml && (
-              <div
-                className="[&_a]:text-range-800 mt-1 text-sm leading-relaxed text-stone-700 [&_a]:underline [&_li]:my-0.5 [&_ul]:list-disc [&_ul]:pl-4"
-                // 担当者が予定表に書いた HTML なので、危険な要素を除いてから表示する
-                dangerouslySetInnerHTML={{ __html: sanitizeHtml(notice.descriptionHtml) }}
-              />
-            )}
-            {(notice.created || notice.updated) && (
-              <p className="mt-1 text-xs text-stone-600">
-                {notice.created && <>掲載 {formatJapanDate(notice.created)}</>}
-                {notice.created && notice.updated && '・'}
-                {notice.updated && <>更新 {formatJapanDate(notice.updated)}</>}
-              </p>
-            )}
+            <div>
+              <Heading className="mt-1 text-base font-bold text-stone-900 sm:text-[1.0625rem] md:mt-0">
+                {notice.title}
+              </Heading>
+              {notice.summary && <p className="mt-0.5 text-sm leading-relaxed text-stone-700">{notice.summary}</p>}
+              {notice.descriptionHtml && (
+                <div
+                  className="[&_a]:text-range-800 mt-1 text-sm leading-relaxed text-stone-700 [&_a]:underline [&_li]:my-0.5 [&_ul]:list-disc [&_ul]:pl-4"
+                  // 担当者が予定表に書いた HTML なので、危険な要素を除いてから表示する
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(notice.descriptionHtml) }}
+                />
+              )}
+              {(notice.created || notice.updated) && (
+                <p className="mt-1 text-xs text-stone-600">
+                  {notice.created && <>掲載 {formatJapanDate(notice.created)}</>}
+                  {notice.created && notice.updated && '・'}
+                  {notice.updated && <>更新 {formatJapanDate(notice.updated)}</>}
+                </p>
+              )}
+            </div>
           </li>
         ))}
       </ul>

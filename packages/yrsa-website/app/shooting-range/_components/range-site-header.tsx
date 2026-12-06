@@ -4,7 +4,7 @@ import { siteConfig } from '@/lib/config';
 import { shootingRange } from '@/lib/shooting-range';
 
 import { rangePages } from '../_lib/pages';
-import { pageContainer } from '../_lib/styles';
+import { pageContainer, phoneLink } from '../_lib/styles';
 
 const focusRing =
   'focus-visible:ring-2 focus-visible:ring-range-600 focus-visible:ring-offset-2 focus-visible:outline-none';
@@ -27,18 +27,31 @@ export function RangeSiteHeader() {
           >
             {siteConfig.name}
           </Link>
+          {/*
+            施設名は看板と同じく、公園の名前を細く小さく、「エアライフル射撃場」を太く大きく組む（施設トップの見出しと同じ組み方）。
+            2つの文字の間に空白を入れないので、リンクの名前は施設名のまま読まれる
+          */}
           <Link
             href={rangePages.overview.href}
-            className={`flex min-h-6 items-center [font-feature-settings:'palt'] text-[0.9375rem] font-bold tracking-[0.06em] text-stone-900 hover:underline sm:text-lg ${focusRing}`}
+            className={`flex min-h-6 items-baseline [font-feature-settings:'palt'] text-[0.9375rem] font-bold tracking-[0.06em] text-stone-900 hover:underline sm:text-xl ${focusRing}`}
           >
-            {shootingRange.name}
+            {shootingRange.name.startsWith(shootingRange.park) ? (
+              <>
+                <span className="mr-1.5 text-[0.8125rem] font-normal tracking-[0.1em] text-stone-700 sm:text-[0.9375rem]">
+                  {shootingRange.park}
+                </span>
+                {shootingRange.name.slice(shootingRange.park.length)}
+              </>
+            ) : (
+              shootingRange.name
+            )}
           </Link>
         </div>
         <div className="hidden shrink-0 text-right leading-tight sm:block">
           <p className="text-xs text-stone-600">射撃場直通（FAX も同じ番号）</p>
           <a
             href={`tel:${shootingRange.telephone}`}
-            className={`inline-flex min-h-6 items-center text-xl font-bold tracking-[0.04em] text-stone-900 tabular-nums hover:underline ${focusRing}`}
+            className={`${phoneLink} inline-flex min-h-6 items-center text-xl font-bold`}
           >
             {shootingRange.telephone}
           </a>

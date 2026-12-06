@@ -73,10 +73,11 @@ export function ServiceList({ day, services }: { day: DayStatus; services: reado
         {services.map((service) => {
           const tone = serviceTone(service, day[service], day.facility);
           return (
-            <div key={service} className="grid grid-cols-[5.5rem_1fr] gap-x-3 py-2.5">
-              <dt className="pt-0.5 text-sm text-stone-600">{serviceLabels[service]}</dt>
+            // 項目名と答えは1行目のベースラインでそろえる（本日の利用案内の欄と同じ）
+            <div key={service} className="grid grid-cols-[5.5rem_1fr] items-baseline gap-x-3 py-2.5">
+              <dt className="text-sm text-stone-600">{serviceLabels[service]}</dt>
               <dd className="min-w-0">
-                <p className={clsx('leading-snug font-bold', toneText[tone])}>
+                <p className={clsx('leading-snug font-bold [word-break:auto-phrase]', toneText[tone])}>
                   {describeService(service, day[service], day.facility)}
                 </p>
                 {!shared && (
@@ -131,16 +132,21 @@ function EventItem({ item, date, today }: { item: DayEvent; date: DateKey; today
           <span className="ml-2 text-sm font-normal text-stone-700">{time}</span>
         )}
       </p>
-      <p className="mt-1 text-sm text-stone-800">
+      {/* 予定の案内は短い行の並びなので、文節で折り返す（狭い画面で「終」「日不可」のように語の途中で分かれない） */}
+      <p className="mt-1 text-sm [word-break:auto-phrase] text-stone-800">
         <span className="font-bold">一般利用への影響：</span>
         {impact}
       </p>
       {kind !== 'closure' && (series || documents.items.length > 0) && (
-        <ul className="mt-1.5 space-y-0.5 text-sm text-stone-800">
+        <ul className="mt-1.5 space-y-0.5 text-sm [word-break:auto-phrase] text-stone-800">
           {series && (
             <li>
-              <Link href={series.href} className={compactLink}>
-                {series.name}の案内（要項・申込方法）
+              {/*
+                リンクを行の中の文字として置き、括弧の前で折り返す（狭い画面で「申込方」「法）」のように分かれない）。
+                行の高さが 24px を超えるので、押しやすい大きさ（WCAG 2.5.8）は保てる
+              */}
+              <Link href={series.href} className={inlineLink}>
+                {series.name}の案内<span className="whitespace-nowrap">（要項・申込方法）</span>
               </Link>
             </li>
           )}
@@ -172,8 +178,15 @@ function EventItem({ item, date, today }: { item: DayEvent; date: DateKey; today
         </ul>
       )}
       {event.descriptionHtml && (
-        <details className="mt-1.5 text-sm">
-          <summary className="cursor-pointer font-bold text-stone-900">予定表のメモ</summary>
+        // 開閉の印は、よくある質問（faq-list.tsx）と同じ CSS の細い線の「＋」「−」にする（ブラウザの三角の印は出さない）
+        <details className="group mt-1.5 text-sm">
+          <summary className="focus-visible:ring-range-600 inline-flex min-h-6 cursor-pointer list-none items-center gap-2 font-bold text-stone-900 hover:underline hover:underline-offset-4 focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+            予定表のメモ
+            <span
+              aria-hidden="true"
+              className="relative h-3 w-3 shrink-0 before:absolute before:inset-x-0 before:top-1/2 before:h-px before:-translate-y-1/2 before:bg-stone-700 after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 after:bg-stone-700 group-open:after:hidden"
+            />
+          </summary>
           <div
             className="[&_a]:text-range-800 mt-1 leading-relaxed text-stone-800 [&_a]:underline [&_li]:my-0.5 [&_ul]:list-disc [&_ul]:pl-4"
             // 予定表の説明は担当者が書いた HTML なので、危険な要素を除いてから表示する
@@ -303,28 +316,31 @@ export function DayDialog({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      className="m-auto max-h-[85dvh] w-[min(34rem,calc(100vw-1.5rem))] overflow-y-auto border border-stone-900 bg-white p-0 text-stone-800 backdrop:bg-stone-900/60"
+      // 見出しと「閉じる」を上下に固定し、間の案内だけを動かす（狭い画面でも、下まで動かさずに閉じられる）。
+      // 開いていないダイアログを隠す既定の表示を消さないよう、並べ方（flex）は開いているときだけにする。
+      // 暗くした背景で白い欄が十分に浮くので、黒い枠線は付けない
+      className="m-auto max-h-[85dvh] w-[min(34rem,calc(100vw-1.5rem))] overflow-hidden bg-white p-0 text-stone-800 backdrop:bg-stone-900/60 open:flex open:flex-col"
       onClick={(event) => {
         // 背景（ダイアログの外側）を押したら閉じる
         if (event.target === event.currentTarget) close();
       }}
     >
       {day && (
-        <div className="p-4 sm:p-5">
-          <div className="flex items-start justify-between gap-3 border-b border-stone-900 pb-2">
+        <>
+          <div className="mx-4 flex items-start justify-between gap-3 border-b border-stone-300 pt-4 pb-2.5 sm:mx-5 sm:pt-5">
             <h2
               id={titleId}
               ref={headingRef}
               tabIndex={-1}
-              className="text-lg font-bold text-stone-900 focus:outline-none"
+              className="text-lg font-bold tracking-[0.04em] text-stone-900 focus:outline-none"
             >
               {formatMonthDay(day.date)}の利用案内
             </h2>
           </div>
-          <div className="mt-3">
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-4 sm:px-5">
             <DayDetails day={day} schedule={schedule} today={today} />
           </div>
-          <div className="mt-4 flex justify-end">
+          <div className="flex justify-end border-t border-stone-200 px-4 py-3 sm:px-5">
             <button
               type="button"
               onClick={close}
@@ -333,7 +349,7 @@ export function DayDialog({
               閉じる
             </button>
           </div>
-        </div>
+        </>
       )}
     </dialog>
   );

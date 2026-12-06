@@ -20,7 +20,7 @@ export function RangeNav({ current }: { current: RangePageKey }) {
     // 上のサイトのヘッダーと一続きに見せる（間に線を引かない）。幅 360px でも6つが1行に収まるよう、字間は空けない
     <nav aria-label="射撃場のページ" className="sticky top-0 z-30 border-b border-stone-200 bg-white tracking-normal">
       <div className={cn(pageContainer, 'max-sm:px-0')}>
-        <ul className="flex sm:-ml-3" role="list">
+        <ul className="flex sm:-ml-3 md:-ml-4" role="list">
           {Object.entries(rangePages).map(([key, page]) => {
             const isActive = key === current;
             return (
@@ -30,11 +30,12 @@ export function RangeNav({ current }: { current: RangePageKey }) {
                   href={page.href}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'focus-visible:ring-range-600 relative flex min-h-12 items-center justify-center px-1.5 text-sm whitespace-nowrap focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset sm:px-3',
+                    // 幅 768px 以上は、施設のサイトの主な案内として文字を一段大きくし、行の高さも取る
+                    'focus-visible:ring-range-600 relative flex min-h-12 items-center justify-center px-1.5 text-sm whitespace-nowrap focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset sm:px-3 md:min-h-14 md:px-4 md:text-[0.9375rem]',
                     // 表示中のページは、文字を太くして下に線を引く（色だけに頼らない）
                     isActive
-                      ? 'after:bg-range-800 font-bold text-stone-900 after:absolute after:inset-x-1.5 after:-bottom-px after:h-0.5 sm:after:inset-x-3'
-                      : 'text-stone-600 hover:text-stone-900 hover:underline hover:underline-offset-4',
+                      ? 'after:bg-range-800 font-bold text-stone-900 after:absolute after:inset-x-1.5 after:-bottom-px after:h-[3px] sm:after:inset-x-3 md:after:inset-x-4'
+                      : 'font-medium text-stone-700 hover:text-stone-900 hover:underline hover:underline-offset-4',
                   )}
                 >
                   {/* 狭い画面では短い名前を見せ、読み上げはどの幅でも正式な名前にする */}
@@ -86,19 +87,23 @@ export function RangeOverviewTitle({ subtitle, className }: { subtitle: string; 
         current="overview"
         className="mb-2 sm:mb-4 md:mb-3 md:[&_[aria-current]]:text-stone-800 md:[&_a]:text-stone-900 md:[&_svg]:text-stone-600"
       />
-      {/* 施設名（16字）は、幅 360px でも1行に収める（2行だと「本日の利用案内」が最初の画面から出る） */}
+      {/*
+        施設名（16字）は、幅 360px でも1行に収める（2行だと「本日の利用案内」が最初の画面から出る）。
+        幅 768px 以上では施設の看板のように、公園の名前を小さく1行目に置き、「エアライフル射撃場」を2行目に大きく組む
+      */}
       <h1
         className={cn(
           titleText,
-          'text-xl leading-tight max-sm:tracking-normal sm:text-3xl md:text-[2.25rem] md:leading-[1.25] lg:text-[2.5rem] xl:text-[3rem]',
+          'text-xl leading-tight max-sm:tracking-normal sm:text-3xl md:text-[2.75rem] md:leading-[1.2] lg:text-[3.25rem] xl:text-[3.75rem]',
         )}
       >
         {rest === null ? (
           heading
         ) : (
           <>
-            <span className="inline-block">{shootingRange.park}</span>
-            <br className="hidden md:inline" />
+            <span className="inline-block md:mb-1 md:block md:text-[1.375rem] md:leading-snug md:tracking-[0.12em] lg:text-[1.5rem] xl:text-[1.75rem]">
+              {shootingRange.park}
+            </span>
             {rest}
           </>
         )}
@@ -160,7 +165,7 @@ function HeadPhoto() {
         height={heroImage.height}
         loading="eager"
         fetchPriority="high"
-        className="h-full w-full object-cover object-[50%_45%]"
+        className="h-full w-full object-cover object-[50%_68%]"
       />
     </picture>
   );
@@ -190,7 +195,16 @@ export function RangeHeader({ current, lead, toc }: RangeHeaderProps) {
             </h1>
           </div>
         </div>
-        <div className={cn(pageContainer, 'pb-10 sm:pb-12 md:pt-8 lg:pb-14')}>
+        {/*
+          導入の文もページ内のリンクもないページ（アクセス・駐車場）は、空の欄の余白だけが写真の下に残らないよう、
+          写真の帯から最初の節の見出しまでを、ほかのページの写真から導入の文までと同じくらいの間隔にする
+        */}
+        <div
+          className={cn(
+            pageContainer,
+            lead || toc ? 'pb-10 sm:pb-12 md:pt-8 lg:pb-14' : 'pb-10 sm:pb-12 md:pt-12 md:pb-0',
+          )}
+        >
           {/* 導入の文は文節で折り返さない（長い文の行末がそろわなくなる） */}
           {lead && (
             <p

@@ -24,6 +24,7 @@ import {
   visitInfo,
   youthPrograms,
 } from '@/lib/shooting-range';
+import { cn } from '@/lib/utils';
 
 import { FaqList } from '../_components/faq-list';
 import { BeamRifleTotalTable } from '../_components/fee-tables';
@@ -39,6 +40,7 @@ import { StepList } from '../_components/step-list';
 import { createRangeMetadata } from '../_lib/metadata';
 import { rangePages } from '../_lib/pages';
 import {
+  figures,
   inlineLink,
   noteList,
   pageContainer,
@@ -243,15 +245,13 @@ export default function BeamRiflePage() {
         <RangeSection id="dates" title="体験できる日">
           <p className="mb-4 text-sm leading-relaxed text-stone-700">大会などで体験を休止する日・時間があります。</p>
           <div className="space-y-10">
-            {/* 本日の欄は1週間の帯が間延びしない幅に抑える（月の表は本文の幅いっぱい） */}
-            <div className="max-w-[34rem]">
-              <RangeStatusPanel
-                headingLevel={3}
-                calendarHref="#dates-calendar"
-                services={['beam', 'general']}
-                focus="beam"
-              />
-            </div>
+            {/* 本日の欄は本文の幅いっぱいに置き、欄の中で本日の2項目と1週間の帯を左右に並べる（range-status.tsx） */}
+            <RangeStatusPanel
+              headingLevel={3}
+              calendarHref="#dates-calendar"
+              services={['beam', 'general']}
+              focus="beam"
+            />
             <div id="dates-calendar" className="scroll-mt-16">
               <RangeCalendar focus="beam" />
             </div>
@@ -305,7 +305,8 @@ export default function BeamRiflePage() {
         </RangeSection>
 
         <RangeSection id="programs" title="体験・教室・キッズ大会の違い">
-          <p className="mb-5 max-w-[42rem] text-sm leading-relaxed text-stone-800">
+          {/* 2行の短い文なので、文節で折り返して2行の長さをそろえる（「できません」と「が、」の間で分かれない） */}
+          <p className="mb-5 max-w-[42rem] text-sm leading-relaxed text-balance [word-break:auto-phrase] text-stone-800">
             対象の学年が違います。小学4年生のお子さまは、ビームライフル体験（{eligibility}
             ）はできませんが、ライフル射撃教室には申し込めます。
           </p>
@@ -372,7 +373,9 @@ function ExperienceOverview() {
               <p key={fee.label} className="flex items-baseline gap-4 tabular-nums">
                 {index > 0 && <span className="sr-only">・</span>}
                 <span className="text-range-100 w-[5.5rem] shrink-0 text-base sm:text-lg">{fee.label} </span>
-                <span className="text-[2.5rem] leading-[1.2] font-bold tracking-[0.02em] whitespace-nowrap sm:text-[3.25rem]">
+                <span
+                  className={`${figures} text-[2.5rem] leading-[1.2] font-bold tracking-[0.02em] whitespace-nowrap sm:text-[3.25rem]`}
+                >
                   {formatYen(fee.amount)}
                 </span>
               </p>
@@ -384,14 +387,21 @@ function ExperienceOverview() {
             </p>
           </div>
         </li>
-        {keyFacts.map(({ label, answer, children }) => (
-          <li key={label} className="border-b border-white/25 py-4">
+        {keyFacts.map(({ label, answer, children }, index) => (
+          // 項目が奇数のときは、最後の項目を2列ぶんに広げて、各列の下端の罫線の高さをそろえる
+          <li
+            key={label}
+            className={cn(
+              'border-b border-white/25 py-4',
+              index === keyFacts.length - 1 && keyFacts.length % 2 === 1 && 'sm:col-span-2',
+            )}
+          >
             <p className="text-range-100 text-sm">
               {label}
               <span className="sr-only">：</span>
             </p>
             <div className="mt-1">
-              <p className="text-lg leading-snug font-bold sm:text-xl">{answer}</p>
+              <p className={`${figures} text-lg leading-snug font-bold sm:text-xl`}>{answer}</p>
               {children && <div className="text-range-50 mt-1 text-sm leading-relaxed">{children}</div>}
             </div>
           </li>
@@ -494,7 +504,9 @@ function FamilyExample() {
                 {row.area}
               </th>
               <td className="px-3 py-3.5 text-right">
-                <span className="block text-xl font-bold text-stone-900 sm:text-2xl">{formatYen(row.total)}</span>
+                <span className={`${figures} block text-xl font-bold text-stone-900 sm:text-2xl`}>
+                  {formatYen(row.total)}
+                </span>
                 <span className="block text-xs text-stone-700">
                   大人 {formatYen(row.adult)}＋小学生 {formatYen(row.child)}
                 </span>
@@ -590,7 +602,7 @@ function ProgramTable() {
       </table>
       <p className="mt-2 text-xs leading-relaxed text-stone-700">
         教室・キッズ大会の申込先：射撃場（電話・FAX{' '}
-        <a href={`tel:${shootingRange.telephone}`} className={`${inlineLink} tabular-nums`}>
+        <a href={`tel:${shootingRange.telephone}`} className={`${inlineLink} whitespace-nowrap tabular-nums`}>
           {shootingRange.telephone}
         </a>
         、メール{' '}

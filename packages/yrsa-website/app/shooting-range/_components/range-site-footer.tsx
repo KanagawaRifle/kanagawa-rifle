@@ -31,7 +31,7 @@ const footerHeading = 'text-xs text-range-200';
  */
 export function RangeSiteFooter() {
   return (
-    <footer className="font-range bg-range-900 text-range-100">
+    <footer className="font-range bg-range-900 text-range-100 antialiased">
       <div className={`${pageContainer} py-10 sm:py-12`}>
         <div className="grid gap-8 text-sm leading-relaxed sm:grid-cols-[1.4fr_1fr_1fr]">
           <div>
@@ -45,7 +45,7 @@ export function RangeSiteFooter() {
               TEL{' '}
               <a
                 href={`tel:${siteConfig.telephone}`}
-                className={`${footerLink} tabular-nums underline underline-offset-4`}
+                className={`${footerLink} whitespace-nowrap tabular-nums underline underline-offset-4`}
               >
                 {siteConfig.telephone}
               </a>

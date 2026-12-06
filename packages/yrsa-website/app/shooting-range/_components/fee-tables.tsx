@@ -1,11 +1,11 @@
 import { beamRifleTotals, feeRevisionDate, formatYen, hourlyFees } from '@/lib/shooting-range';
 
-import { tableHead } from '../_lib/styles';
+import { figures, tableHead } from '../_lib/styles';
 
 /** 料金表。見出しの行は塗らずに灰色の罫線で区切り、金額は本文より大きく（料金を探して来る人がすぐ読めるように）右に揃える */
 const headClass = `${tableHead} sm:px-6`;
 const rowHeadClass = 'py-3.5 pr-3 text-left font-normal text-stone-700';
-const cellClass = 'px-3 py-3.5 text-right text-xl font-bold text-stone-900 sm:px-6 sm:text-2xl';
+const cellClass = `${figures} px-3 py-3.5 text-right text-xl font-bold text-stone-900 sm:px-6 sm:text-2xl`;
 
 interface FeeRow {
   category: string;
