@@ -107,6 +107,8 @@ composer.lock
 # Next.js generates these local hints; repository instructions live in /AGENTS.md.
 /packages/website/AGENTS.md
 /packages/website/CLAUDE.md
+# Local agent notes for yrsa-website (operator and editor docs stay in its README.md).
+/packages/yrsa-website/AGENTS.md
 .eslintcache
 .stylelintcache
 .lighthouse.reports/
