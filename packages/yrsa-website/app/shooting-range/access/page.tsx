@@ -215,7 +215,7 @@ export default function ShootingRangeAccessPage() {
           <iframe
             // 各ページの末尾の「射撃場へのお問い合わせ」の地図は、この地図があるページでは出さない（range-contact.tsx）
             data-range-map=""
-            className="mt-4 hidden aspect-video w-full border border-stone-200 sm:block"
+            className="mt-4 hidden aspect-video w-full border border-stone-200 sm:block print:hidden"
             src={shootingRangeMapEmbedUrl}
             title={`${shootingRange.name}の地図`}
             loading="lazy"

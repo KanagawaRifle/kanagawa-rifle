@@ -3,6 +3,7 @@ import Link from 'next/link';
 
 import { ArrowRightIcon } from '@/components/icons';
 import { narrowImages, provisionalPhotos } from '@/lib/provisional-photos';
+import { loadNoticeSnapshot } from '@/lib/range-notice-snapshot';
 import {
   accessSummary,
   beamRifleExperience,
@@ -42,12 +43,20 @@ import {
   inlineLink,
   pageContainer,
   phoneLink,
+  printOnWhite,
   prose,
   sectionAnchor,
   sectionBand,
   sectionHeading,
   sectionStack,
 } from './_lib/styles';
+
+/**
+ * お知らせ（臨時休場・利用制限）の一覧をサーバーで作り直す間隔（秒）。lib/range-notice-snapshot.ts の NOTICE_SNAPSHOT_REVALIDATE と同じ値
+ *
+ * ブラウザで予定表を読めないときも、この間隔で作り直した一覧が HTML に入っている（Next.js の設定は数値で直接書く決まり）。
+ */
+export const revalidate = 600;
 
 const closedWeekday = openingHours.closedDay.replace('毎週', '');
 const title = '射撃場【神奈川県横須賀市】くりはま花の国エアライフル射撃場';
@@ -190,7 +199,8 @@ function HeroPhotos() {
   );
 }
 
-export default function ShootingRangePage() {
+export default async function ShootingRangePage() {
+  const noticeSnapshot = await loadNoticeSnapshot();
   return (
     <>
       <JsonLd data={jsonLd} />
@@ -329,7 +339,7 @@ export default function ShootingRangePage() {
         </section>
 
         <RangeSection id="news" title="お知らせ">
-          <RangeNotices limit={3} moreHref={rangePages.news.href} />
+          <RangeNotices limit={3} moreHref={rangePages.news.href} snapshot={noticeSnapshot} />
         </RangeSection>
       </div>
 
@@ -342,7 +352,7 @@ export default function ShootingRangePage() {
         id="experience"
         aria-labelledby="experience-heading"
         data-range-section=""
-        className={`${sectionAnchor} bg-park-700 text-white antialiased lg:grid lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)]`}
+        className={`${sectionAnchor} ${printOnWhite} bg-park-700 text-white antialiased lg:grid lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)]`}
       >
         <div className="aspect-[16/10] sm:aspect-[2/1] lg:aspect-auto">
           <PhotoFill photo={experiencePhoto} sizes="(min-width: 1024px) 45vw, 100vw" className="object-[50%_60%]" />

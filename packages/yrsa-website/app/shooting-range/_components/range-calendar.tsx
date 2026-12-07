@@ -21,6 +21,7 @@ import {
 import { shootingRange } from '@/lib/shooting-range';
 
 import { DayDialog, useDayDialog } from './day-dialog';
+import { NoticesFallback } from './notices-link';
 import { ServiceTexts } from './service-texts';
 import { useRangeSchedule } from '../_lib/schedule-client';
 import { dayLabelClass, figures, inlineLink, todayMark } from '../_lib/styles';
@@ -392,6 +393,7 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
             {schedule.state === 'error' ? (
               <>
                 <span className="font-bold text-red-700">予定表を読み込めませんでした。</span>
+                <NoticesFallback />
                 大会・臨時休場の有無は射撃場（
                 <a
                   href={`tel:${shootingRange.telephone}`}
@@ -413,8 +415,9 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
         <div className="flex min-h-[26rem] items-center justify-center border border-stone-200 text-sm text-stone-600">
           予定表を読み込んでいます…
           <noscript>
-            JavaScript が無効のため、予定表を表示できません。大会・臨時休場の有無は射撃場（{shootingRange.telephone}
-            ）へお問い合わせください。
+            JavaScript が無効のため、予定表を表示できません。
+            <NoticesFallback />
+            大会・臨時休場の有無は射撃場（{shootingRange.telephone}）へお問い合わせください。
           </noscript>
         </div>
       )}

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { render, screen, within } from '@testing-library/react';
 import type { Metadata } from 'next';
+import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { rankListFiscalYears } from '@/lib/competition-series';
@@ -14,6 +15,7 @@ import {
   accessSummary,
   airGunPermit,
   arrivalOrder,
+  arrivalStops,
   barrierFree,
   beamRifleExperience,
   beamRifleRental,
@@ -41,7 +43,7 @@ import {
 
 import sitemap from '../sitemap';
 import { RangeSiteHeader } from './_components/range-site-header';
-import { mockCalendar } from './_lib/calendar-fixture';
+import { allDayItem, mockCalendar } from './_lib/calendar-fixture';
 import AccessPage, { metadata as accessMetadata } from './access/page';
 import BeamRiflePage, { metadata as beamRifleMetadata } from './beam-rifle/page';
 import CompetitionsPage, { metadata as competitionsMetadata } from './competitions/page';
@@ -126,11 +128,16 @@ const pages = [
     heading: 'お知らせ',
     nav: 'お知らせ',
   },
-] satisfies { label: string; Page: () => React.ReactNode; metadata: Metadata; [key: string]: unknown }[];
+] satisfies {
+  label: string;
+  Page: () => React.ReactNode | Promise<React.ReactNode>;
+  metadata: Metadata;
+  [key: string]: unknown;
+}[];
 
 describe.each(pages)('shooting range $label page', ({ Page, metadata, path, heading, nav }) => {
-  it('has its own heading and marks itself in the section navigation', () => {
-    render(<Page />);
+  it('has its own heading and marks itself in the section navigation', async () => {
+    render(await Page());
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1, name: heading })).toBeVisible();
     const sectionNav = screen.getByRole('navigation', { name: '射撃場のページ' });
@@ -138,8 +145,22 @@ describe.each(pages)('shooting range $label page', ({ Page, metadata, path, head
     expect(within(sectionNav).getAllByRole('link')).toHaveLength(6);
   });
 
-  it('puts the breadcrumb and the section navigation above the heading', () => {
-    render(<Page />);
+  it('makes the heading, after the page switcher and breadcrumb, the target of the skip link', async () => {
+    render(await Page());
+    const heading = screen.getByRole('heading', { level: 1 });
+    // スキップリンク（components/skip-link.tsx）の移り先。移ったら次の Tab キーで本文へ進む（ページ切り替えを通り直さない）
+    expect(document.querySelectorAll('#range-content')).toHaveLength(1);
+    expect(heading).toHaveAttribute('id', 'range-content');
+    expect(heading).toHaveAttribute('tabindex', '-1');
+    const sectionNav = screen.getByRole('navigation', { name: '射撃場のページ' });
+    const breadcrumb = screen.getByRole('navigation', { name: 'パンくずリスト' });
+    for (const nav of [sectionNav, breadcrumb]) {
+      expect(nav.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
+  it('puts the breadcrumb and the section navigation above the heading', async () => {
+    render(await Page());
     const breadcrumb = screen.getByRole('navigation', { name: 'パンくずリスト' });
     const sectionNav = screen.getByRole('navigation', { name: '射撃場のページ' });
     const h1 = screen.getByRole('heading', { level: 1 });
@@ -165,8 +186,8 @@ describe.each(pages)('shooting range $label page', ({ Page, metadata, path, head
     expect(metadata.robots).toMatchObject({ index: true, 'max-image-preview': 'large', 'max-snippet': -1 });
   });
 
-  it('shares this page with its canonical URL and title at the end of the content', () => {
-    render(<Page />);
+  it('shares this page with its canonical URL and title at the end of the content', async () => {
+    render(await Page());
     const share = screen.getByRole('region', { name: 'このページを共有する' });
     const x = new URL(
       within(share)
@@ -181,8 +202,8 @@ describe.each(pages)('shooting range $label page', ({ Page, metadata, path, head
     expect(sections.at(-1)).toBe(share);
   });
 
-  it('describes the range with structured data on the site domain only', () => {
-    const { container } = render(<Page />);
+  it('describes the range with structured data on the site domain only', async () => {
+    const { container } = render(await Page());
     const nodes = readJsonLd(container);
     const serialized = JSON.stringify(nodes);
     for (const url of serialized.match(/https?:\/\/[^"]+/g) ?? []) {
@@ -265,8 +286,8 @@ describe('shooting range layout', () => {
 });
 
 describe('shooting range overview page', () => {
-  it("puts today's general practice and beam rifle, and the four main entrances, right under the name", () => {
-    render(<OverviewPage />);
+  it("puts today's general practice and beam rifle, and the four main entrances, right under the name", async () => {
+    render(await OverviewPage());
     const h1 = screen.getByRole('heading', { level: 1 });
     const today = screen.getByRole('region', { name: '本日の利用案内' });
     const entrances = screen.getByRole('navigation', { name: '目的から探す' });
@@ -293,8 +314,8 @@ describe('shooting range overview page', () => {
     ]);
   });
 
-  it('introduces the range without a section for each kind of visitor, linking the beam rifle experience', () => {
-    render(<OverviewPage />);
+  it('introduces the range without a section for each kind of visitor, linking the beam rifle experience', async () => {
+    render(await OverviewPage());
     expect(screen.queryByRole('region', { name: '目的別のご案内' })).toBeNull();
     expect(screen.getByRole('link', { name: 'ビームライフルで射撃を体験' })).toHaveAttribute(
       'href',
@@ -302,8 +323,8 @@ describe('shooting range overview page', () => {
     );
   });
 
-  it('sums up the beam rifle experience and links to its page', () => {
-    render(<OverviewPage />);
+  it('sums up the beam rifle experience and links to its page', async () => {
+    render(await OverviewPage());
     const experience = screen.getByRole('region', { name: 'ビームライフル射撃体験' });
     expect(experience).toHaveTextContent(openingHours.beamRifle.eligibility);
     // 市外から訪れる人が払う料金を先に出し、市内の料金を添える
@@ -319,13 +340,13 @@ describe('shooting range overview page', () => {
     );
   });
 
-  it('shows the latest notices on the overview', () => {
-    render(<OverviewPage />);
+  it('shows the latest notices on the overview', async () => {
+    render(await OverviewPage());
     expect(screen.getByRole('region', { name: 'お知らせ' })).toHaveAttribute('id', 'news');
   });
 
-  it('offers the month calendar on the same page for other days', () => {
-    render(<OverviewPage />);
+  it('offers the month calendar on the same page for other days', async () => {
+    render(await OverviewPage());
     const days = screen.getByRole('region', { name: '利用カレンダー' });
     expect(days).toHaveAttribute('id', 'days');
     expect(
@@ -335,8 +356,8 @@ describe('shooting range overview page', () => {
     ).toHaveAttribute('href', '#days');
   });
 
-  it('introduces the range in a few sentences and leaves the equipment tables to the guide', () => {
-    render(<OverviewPage />);
+  it('introduces the range in a few sentences and leaves the equipment tables to the guide', async () => {
+    render(await OverviewPage());
     // 項目名と答えの長い表（自治体の施設案内の組み方）は施設トップに置かず、利用案内のページの「施設・設備」に置く
     const about = screen.getByRole('region', { name: '射場について' });
     expect(about).toHaveTextContent(
@@ -352,8 +373,8 @@ describe('shooting range overview page', () => {
     expect(screen.queryByRole('table', { name: '射場の設備' })).toBeNull();
   });
 
-  it('shows the non-resident facility fee first, with the resident fee beside it', () => {
-    render(<OverviewPage />);
+  it('shows the non-resident facility fee first, with the resident fee beside it', async () => {
+    render(await OverviewPage());
     const facts = screen.getByRole('region', { name: '開場時間・料金' });
     const fee = within(facts).getByText('施設利用料（1時間）').nextElementSibling!;
     const [adult, , child] = hourlyFees;
@@ -364,8 +385,8 @@ describe('shooting range overview page', () => {
     );
   });
 
-  it('links the quick facts to the schedule, fee table, directions and the range phone', () => {
-    render(<OverviewPage />);
+  it('links the quick facts to the schedule, fee table, directions and the range phone', async () => {
+    render(await OverviewPage());
     const facts = screen.getByRole('region', { name: '開場時間・料金' });
     expect(within(facts).getByRole('link', { name: '予定を見る' })).toHaveAttribute('href', '#days');
     expect(within(facts).getByRole('link', { name: '料金表' })).toHaveAttribute('href', '/shooting-range/guide#fees');
@@ -376,8 +397,8 @@ describe('shooting range overview page', () => {
     );
   });
 
-  it('shows the park around the range with its flower fields, after the range information', () => {
-    render(<OverviewPage />);
+  it('shows the park around the range with its flower fields, after the range information', async () => {
+    render(await OverviewPage());
     const park = screen.getByRole('region', { name: '射撃場のある公園' });
     // 施設の案内（大会・教室）を読み終えた後に置く
     const events = screen.getByRole('region', { name: '大会・教室' });
@@ -392,7 +413,7 @@ describe('shooting range overview page', () => {
     expect(screen.queryByText(/Wikimedia Commons|公式サイト/)).toBeNull();
   });
 
-  it('shows the placeholder photos without alt text, captions or credits until the real photos replace them', () => {
+  it('shows the placeholder photos without alt text, captions or credits until the real photos replace them', async () => {
     // 灰色の面に、仮に選んでいた別の写真の説明・出典を付けない
     for (const [key, photo] of Object.entries(provisionalPhotos)) {
       if (key === 'rangeFront') continue;
@@ -401,15 +422,15 @@ describe('shooting range overview page', () => {
       expect('credit' in photo).toBe(false);
     }
     for (const Page of [OverviewPage, BeamRiflePage, CompetitionsPage, AccessPage, NewsPage, GuidePage]) {
-      const { unmount } = render(<Page />);
+      const { unmount } = render(await Page());
       expect(screen.queryByText(/^イメージ：/)).toBeNull();
       expect(screen.queryByText('写真の出典')).toBeNull();
       unmount();
     }
   });
 
-  it("lists the park's seasonal flowers by season and sends visitors to the park for the current bloom", () => {
-    render(<OverviewPage />);
+  it("lists the park's seasonal flowers by season and sends visitors to the park for the current bloom", async () => {
+    render(await OverviewPage());
     const park = screen.getByRole('region', { name: '射撃場のある公園' });
     const flowers = within(park).getByRole('list', { name: '花畑の季節の花' });
     // 季節は帯の色だけでなく文字でも示す（読み上げでも、色の見分けにくい人にも伝わる）
@@ -433,11 +454,49 @@ describe('shooting range overview page', () => {
     }
   });
 
-  it('introduces the range as part of a park known for its poppies and cosmos', () => {
-    render(<OverviewPage />);
+  it('introduces the range as part of a park known for its poppies and cosmos', async () => {
+    render(await OverviewPage());
     expect(
       screen.getByText(/春のポピー・秋のコスモスで知られる横須賀市の公園「くりはま花の国」の中にある/),
     ).toBeVisible();
+  });
+});
+
+describe('upcoming closures without the calendar in the browser', () => {
+  /**
+   * 予定表を読めないとき（API の障害・JavaScript が動かないとき）でも、直近の臨時休場・利用制限が分かる。
+   * サーバーで同じ予定表から作った一覧が、施設トップとお知らせのページの HTML に入っている（lib/range-notice-snapshot.ts）。
+   */
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-05T10:00:00+09:00'));
+    return () => vi.useRealTimers();
+  });
+
+  it.each([
+    ['news', () => NewsPage()],
+    ['overview', () => OverviewPage()],
+  ])('puts them in the HTML of the %s page with the time the calendar was read', async (_, Page) => {
+    mockCalendar({
+      main: [allDayItem('臨時休場（設備点検）', '2026-12-16')],
+      annual: [allDayItem('月例会', '2026-12-26', '2026-12-26', '一般練習：終日不可<br>ビーム体験：終日不可')],
+    });
+    // React が文字の間に入れる区切りの注釈（<!-- -->）は除いて比べる
+    const html = renderToString(await Page()).replaceAll('<!-- -->', '');
+    expect(html).toContain('臨時休場（設備点検）');
+    expect(html).toContain('月例会');
+    expect(html).toContain('一般練習・ビーム体験とも終日利用不可');
+    expect(html).toContain('12月5日 10:00時点の予定表による一覧です。');
+    expect(html).not.toContain('予定表からお知らせを読み込んでいます');
+  });
+
+  it('tells where to look for them when the today strip, the panel or the calendar cannot run', async () => {
+    mockCalendar({});
+    for (const Page of [OverviewPage, GuidePage, BeamRiflePage]) {
+      const html = renderToString(await Page());
+      // JavaScript が無効のときの案内（noscript）に、お知らせのページへのリンクがある
+      expect(html).toMatch(/<noscript>[^]*?href="\/shooting-range\/news"[^]*?<\/noscript>/);
+    }
   });
 });
 
@@ -470,6 +529,14 @@ describe('shooting range guide page', () => {
       expect(within(faqSection).getByText(question.name)).toBeInTheDocument();
       expect(within(faqSection).getByText(question.acceptedAnswer.text)).toBeInTheDocument();
     }
+  });
+
+  it('tells who may shoot air rifles in general practice, the same as the beam rifle page', () => {
+    render(<GuidePage />);
+    const faqSection = screen.getByRole('region', { name: 'よくある質問' });
+    // 一般練習を使える人の条件（体験のページの「エアライフル・エアピストル」と同じ内容）
+    expect(within(faqSection).getByText('エアライフル・エアピストルを撃つのに資格は要りますか？')).toBeInTheDocument();
+    expect(faqSection).toHaveTextContent(airGunPermit.requirement);
   });
 
   it('keeps the fee table, offers and FAQ answer in agreement', () => {
@@ -833,8 +900,34 @@ describe('shooting range access page', () => {
     const arrival = screen.getByRole('region', { name: '駐車場から受付まで' });
     const map = within(arrival).getByRole('img', { name: /^駐車場から射撃場の受付までの地図/ });
     // 地図が読めなくても、代替テキストで同じ順が分かる
-    expect(map).toHaveAccessibleName(/Ⓐ第2駐車場.*Ⓑ曲がり角.*①射撃場専用駐車場.*②事務所（券売機）.*③射撃場の受付/);
+    expect(map).toHaveAccessibleName(/Ⓐ第2駐車場.*Ⓑ曲がり角.*①射撃場専用駐車場.*②事務所の券売機.*③射撃場の受付/);
     const figure = map.closest('figure')!;
+    // 図の上の地点の名前・図の下の印の一覧・本文の道順で、同じ印と同じ名前を使う
+    const legend = within(figure).getByRole('list', { name: '図の印' });
+    expect(
+      within(legend)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual([
+      '① 射撃場専用駐車場',
+      '② 事務所の券売機（利用券を買う）',
+      '③ 射撃場の受付（利用券を渡す）',
+      'Ⓐ 第2駐車場（満車のとき）',
+      'Ⓑ 曲がり角（満車のとき）',
+    ]);
+    const mapTexts = [...figure.querySelectorAll('svg text')].map((text) => text.textContent);
+    for (const stop of Object.values(arrivalStops)) {
+      expect(mapTexts.some((text) => text?.startsWith(stop.name))).toBe(true);
+      expect(arrival).toHaveTextContent(`${stop.mark} ${stop.name}`);
+    }
+    // 道順と案内図の印は、図の丸の文字（1〜3・A・B）と同じ順
+    expect([...figure.querySelectorAll('svg g[data-route-stop] text')].map((text) => text.textContent)).toEqual([
+      '1',
+      '2',
+      '3',
+      'A',
+      'B',
+    ]);
     expect(within(figure).getByRole('link', { name: /国土地理院ウェブサイト（地理院タイル）/ })).toHaveAttribute(
       'href',
       'https://maps.gsi.go.jp/development/ichiran.html',
@@ -909,10 +1002,10 @@ describe('dedicated car park spaces', () => {
   const summary = '普通車7台＋障害者用1台・無料';
   const otherCount = /(?<!普通車)7台|(?<![\d＋])[68]台|全\d+台|合計\d+台/;
 
-  it('says the same breakdown on the overview, the access page, the guide and in /llms.txt', () => {
+  it('says the same breakdown on the overview, the access page, the guide and in /llms.txt', async () => {
     expect(facility.parking).toMatchObject({ regular: 7, accessible: 1 });
     expect(parkingSummary).toBe(summary);
-    const overview = render(<OverviewPage />);
+    const overview = render(await OverviewPage());
     expect(overview.container).not.toHaveTextContent(otherCount);
     overview.unmount();
 
@@ -1018,12 +1111,12 @@ describe('range display font', () => {
     readFileSync(join(process.cwd(), 'app/shooting-range/_lib/display-font-chars.txt'), 'utf8').replace(/\n/g, ''),
   );
   const pages = [
-    ['施設トップ', () => <OverviewPage />],
+    ['施設トップ', () => OverviewPage()],
     ['ビームライフル体験', () => <BeamRiflePage />],
     ['利用案内・料金', () => <GuidePage />],
     ['大会・教室', () => <CompetitionsPage />],
     ['アクセス・駐車場', () => <AccessPage />],
-    ['お知らせ', () => <NewsPage />],
+    ['お知らせ', () => NewsPage()],
     ['サイトのヘッダー', () => <RangeSiteHeader />],
     [
       'お問い合わせ',
@@ -1035,8 +1128,8 @@ describe('range display font', () => {
     ],
   ] as const;
 
-  it.each(pages)('has every character of the display-font text in the font (%s)', (_, Page) => {
-    const { container } = render(<Page />);
+  it.each(pages)('has every character of the display-font text in the font (%s)', async (_, Page) => {
+    const { container } = render(await Page());
     const texts = [...container.querySelectorAll('[class*="font-range-display"]')].map((el) => el.textContent ?? '');
     expect(texts.length).toBeGreaterThan(0);
     expect([...new Set(texts.join(''))].filter((char) => !fontChars.has(char)).join('')).toBe('');
@@ -1044,9 +1137,9 @@ describe('range display font', () => {
 });
 
 describe.each(pages)('shooting range $label page text', ({ Page }) => {
-  it('puts no space after a Japanese full stop', () => {
+  it('puts no space after a Japanese full stop', async () => {
     // JSX で文を行ごとに書くと、改行が空白になり「使います。 ビーム」のようになる（2026-12-07 に施設トップとアクセスで見つかった）
-    const { container } = render(<Page />);
+    const { container } = render(await Page());
     expect(container.textContent).not.toMatch(/。 +[\u3040-\u30ff\u4e00-\u9fff（「]/u);
   });
 });

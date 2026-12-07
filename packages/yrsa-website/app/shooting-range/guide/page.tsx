@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { FAQSchema, type FAQItem } from '@/components';
 import {
   accessSummary,
+  airGunPermit,
   barrierFree,
   beamRifleHoursLabel,
   beamRifleRental,
@@ -127,6 +128,11 @@ const faqGroups: { title: string; items: FAQItem[] }[] = [
   {
     title: 'ご利用について',
     items: [
+      {
+        // 一般練習を使える人の条件。体験のページの「体験・教室の違い」と同じ内容（lib/shooting-range.ts の airGunPermit）
+        question: 'エアライフル・エアピストルを撃つのに資格は要りますか？',
+        answer: `はい。${airGunPermit.requirement}。${airGunPermit.procedure}。銃の所持許可をお持ちでない方は、ビームライフルで射撃を体験できます（${openingHours.beamRifle.eligibility}）。`,
+      },
       {
         question: '予約は必要ですか？',
         answer: `${visitInfo.reservation}。ただし、大会などで利用できない日があるので、来場前に利用カレンダーをご確認ください。`,

@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { isRangePath, SiteChrome } from '@/components/site-chrome';
+import { SkipLink } from '@/components/skip-link';
 import { siteConfig } from '@/lib/config';
 import { shootingRange } from '@/lib/shooting-range';
 
@@ -67,5 +68,21 @@ describe('RangeSiteFooter', () => {
       'href',
       `tel:${siteConfig.telephone}`,
     );
+  });
+});
+
+describe('SkipLink', () => {
+  it('skips the range page switcher and breadcrumb to the page heading, and keeps the main element elsewhere', () => {
+    // 毎回新しい要素にする（同じ要素を渡すと描き直されず、パスの変化が反映されない）
+    const skip = () => (
+      <SiteChrome site={<SkipLink target="main-content" />} range={<SkipLink target="range-content" tone="range" />} />
+    );
+    pathname.current = '/shooting-range/access';
+    const { rerender } = render(skip());
+    expect(screen.getByRole('link', { name: '本文へ移動' })).toHaveAttribute('href', '#range-content');
+
+    pathname.current = '/competitions';
+    rerender(skip());
+    expect(screen.getByRole('link', { name: 'メインコンテンツへスキップ' })).toHaveAttribute('href', '#main-content');
   });
 });

@@ -319,6 +319,11 @@ export interface RangePhoto {
   /** 写真の画素数。縦横比は 4:3 にそろえる（photo-slot.tsx が 4:3 の枠で高さを先に取る） */
   width?: number;
   height?: number;
+  /**
+   * 駐車場から受付までの地点（arrivalStops）の写真のとき、その地点。説明の前に、本文の道順・案内図と同じ印と名前
+   * （「② 事務所の券売機」）を付ける
+   */
+  stop?: keyof typeof arrivalStops;
 }
 
 /**
@@ -343,13 +348,20 @@ export const rangePhotos: Record<
   RangePhoto
 > = {
   carSign: { caption: '「くりはま花の国」の看板がある交差点。ここを右折すると、すぐ右側が射撃場' },
-  parking: { caption: '射撃場専用駐車場の入口。空いていれば停めて、券売機のある事務所へ' },
+  parking: { stop: 'parking', caption: '駐車場の入口。空いていれば停めて、券売機のある事務所へ' },
   overflowJunction: {
-    caption: '第2駐車場から公園の外の道を北へ約350m進んだ、射撃場への曲がり角。公園の方へ曲がり、約120mで専用駐車場',
+    stop: 'turn',
+    caption: '第2駐車場から公園の外の道を北へ約350m。ここで公園の方へ曲がり、約120mで専用駐車場',
   },
-  ticketMachine: { caption: 'アーチェリー場の手前の事務所にある券売機。ここで利用券を買ってから、射撃場の受付へ' },
+  ticketMachine: {
+    stop: 'office',
+    caption: 'アーチェリー場の手前の事務所。ここで利用券を買ってから、射撃場の受付へ',
+  },
   archeryPath: { caption: 'アーチェリー場を抜ける通路。この先に射撃場（エアライフル場）がある' },
-  reception: { caption: '射撃場（エアライフル場）の受付。アーチェリー場を抜けた先にあり、ここで利用券を渡す' },
+  reception: {
+    stop: 'reception',
+    caption: 'アーチェリー場を抜けた先の射撃場（エアライフル場）。ここで利用券を渡す',
+  },
   accessibleParking: { caption: '射撃場専用駐車場の障害者用の区画' },
   rangeEntrance: { caption: '射撃場の出入口。段差の有無と、車椅子で通れる幅かが分かる向き' },
   beamExperience: { caption: 'ビームライフル体験の様子。座って、銃を台に載せて撃てる' },

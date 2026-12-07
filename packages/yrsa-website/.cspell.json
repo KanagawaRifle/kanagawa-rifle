@@ -48,6 +48,11 @@
     "subsetter",
     "subtable",
     "WCAG",
-    "yugothic"
+    "yugothic",
+    "Mbps",
+    "kbps",
+    "workstate",
+    "keyout",
+    "connectionfailed"
   ]
 }

@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { Header, Footer, GoogleAnalytics } from '@/components';
 import { SiteChrome } from '@/components/site-chrome';
+import { SkipLink } from '@/components/skip-link';
 import { siteConfig } from '@/lib/config';
 import { feedUrl } from '@/lib/metadata';
 import { shootingRangePlaceSchema } from '@/lib/shooting-range';
@@ -147,13 +148,11 @@ export default function RootLayout({
         />
       </head>
       <body className="antialiased">
-        {/* スキップリンク - キーボードユーザーがナビゲーションをスキップできる */}
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded focus:bg-purple-600 focus:px-4 focus:py-2 focus:text-white focus:outline-none"
-        >
-          メインコンテンツへスキップ
-        </a>
+        {/* スキップリンク。射撃場のページは、ページ切り替えとパンくずの後のページの見出しへ移る（components/skip-link.tsx） */}
+        <SiteChrome
+          site={<SkipLink target="main-content" />}
+          range={<SkipLink target="range-content" tone="range" />}
+        />
         {/* 射撃場のページだけ、施設案内のデザインのヘッダー・フッターにする */}
         <SiteChrome site={<Header />} range={<RangeSiteHeader />} />
         <main id="main-content">{children}</main>

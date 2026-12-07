@@ -57,6 +57,9 @@ function datesBetween(from: DateKey, to: DateKey): DateKey[] {
   return dates;
 }
 
+/** お知らせを載せる期間（今日から何日先まで）。ブラウザの一覧とサーバーで作る一覧で同じにする */
+export const NOTICE_DAYS = 62;
+
 const categoryOrder: Record<NoticeCategory, number> = { 休場: 0, 臨時開場: 1, 利用制限: 2, お知らせ: 3 };
 
 /**

@@ -31,7 +31,8 @@ const footerHeading = 'text-xs text-park-200';
  */
 export function RangeSiteFooter() {
   return (
-    <footer className="font-range bg-park-900 text-park-100 antialiased">
+    // 印刷では出さない（ページの一覧のリンクだけで、射撃場の連絡先は本文の終わりの「射撃場へのお問い合わせ」にある）
+    <footer className="font-range bg-park-900 text-park-100 antialiased print:hidden">
       <div className={`${pageContainer} py-10 sm:py-12`}>
         <div className="grid gap-8 text-sm leading-relaxed sm:grid-cols-[1.4fr_1fr_1fr]">
           <div>

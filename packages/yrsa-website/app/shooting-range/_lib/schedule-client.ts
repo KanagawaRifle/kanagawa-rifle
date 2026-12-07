@@ -1,34 +1,27 @@
-import { useEffect, useState } from 'react';
+import { startTransition, useEffect, useState } from 'react';
 
+import { addDays } from '@/lib/japanese-holidays';
+import { toJapanTime } from '@/lib/range-days';
+import { monthsBetween, type MonthKey, type ScheduleSnapshot } from '@/lib/range-schedule';
 import {
-  fromGoogleItem,
-  type GoogleCalendarItem,
-  type MonthKey,
-  addMonths,
-  type ScheduleEvent,
-  type ScheduleSnapshot,
-} from '@/lib/range-schedule';
+  calendarConfig,
+  calendarMonthUrl,
+  type MonthData,
+  mergeMonths,
+  parseCalendarMonth,
+} from '@/lib/range-schedule-source';
 
 /**
  * 予定表（Google カレンダー）の読み込み。射撃場のページの部品はすべてここから予定を受け取る
  *
  * 射撃場の予定表（臨時休場・定休日・射撃教室）と協会の予定表（大会）を月ごとに読み、同じ月は1度だけ取得する。
  * 施設トップの「本日」の欄と月の予定表が同じページにあっても、通信は増えない。
- * env.ts（zod）を読み込むとブラウザに送るコードが増えるので、公開用の環境変数を直接読む。
+ * 要求の形・読み方・まとめ方は、サーバーでお知らせを作るとき（lib/range-notice-snapshot.ts）と共通（lib/range-schedule-source.ts）。
  */
-const apiKey = process.env.NEXT_PUBLIC_GOOGLE_CALENDAR_API_KEY ?? '';
-const calendarIds = [
-  process.env.NEXT_PUBLIC_GOOGLE_CALENDAR_ID_MAIN,
-  process.env.NEXT_PUBLIC_GOOGLE_CALENDAR_ID_ANNUAL,
-].filter((id): id is string => Boolean(id));
+const { apiKey, calendarIds } = calendarConfig();
 
 /** 応答が来ないときに読み込みをあきらめるまでの時間 */
 const TIMEOUT_MS = 10_000;
-
-interface MonthData {
-  events: ScheduleEvent[];
-  updated: string | null;
-}
 
 const cache = new Map<MonthKey, Promise<MonthData>>();
 
@@ -38,29 +31,12 @@ export function resetScheduleCache() {
 }
 
 async function fetchCalendarMonth(calendarId: string, month: MonthKey): Promise<MonthData> {
-  const params = new URLSearchParams({
-    key: apiKey,
-    timeMin: `${month}-01T00:00:00+09:00`,
-    timeMax: `${addMonths(month, 1)}-01T00:00:00+09:00`,
-    singleEvents: 'true',
-    orderBy: 'startTime',
-    maxResults: '250',
-    timeZone: 'Asia/Tokyo',
-    fields: 'updated,items(id,status,summary,description,location,start,end,created,updated,htmlLink)',
-  });
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const response = await fetch(
-      `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events?${params}`,
-      { signal: controller.signal },
-    );
+    const response = await fetch(calendarMonthUrl(calendarId, month, apiKey), { signal: controller.signal });
     if (!response.ok) throw new Error(`Google Calendar API ${response.status}`);
-    const data = (await response.json()) as { items?: GoogleCalendarItem[]; updated?: string };
-    return {
-      events: (data.items ?? []).flatMap((item) => fromGoogleItem(item) ?? []),
-      updated: data.updated ?? null,
-    };
+    return parseCalendarMonth((await response.json()) as Parameters<typeof parseCalendarMonth>[0]);
   } finally {
     clearTimeout(timer);
   }
@@ -73,13 +49,7 @@ function loadMonth(month: MonthKey): Promise<MonthData> {
   const promise = (async () => {
     if (!apiKey || calendarIds.length < 2) throw new Error('Google Calendar の設定がありません');
     const months = await Promise.all(calendarIds.map((id) => fetchCalendarMonth(id, month)));
-    return {
-      events: months.flatMap((data) => data.events),
-      updated: months.reduce<string | null>(
-        (latest, data) => (data.updated && (!latest || data.updated > latest) ? data.updated : latest),
-        null,
-      ),
-    };
+    return { events: months.flatMap((data) => data.events), updated: mergeMonths(months).updated };
   })();
   cache.set(month, promise);
   // 失敗した月は、もう一度読み込めるように取り除く
@@ -87,22 +57,28 @@ function loadMonth(month: MonthKey): Promise<MonthData> {
   return promise;
 }
 
-/**
- * 月をまたぐ予定（年末年始など）は両方の月に入り、同じ大会を2つの予定表に載せることもあるので、
- * 同じタイトル・同じ日時の予定を1つにする
- */
+/** 読み込んだ月をまとめる（月をまたぐ予定・2つの予定表に載せた同じ予定を1つにする） */
 function merge(months: readonly MonthData[]): Extract<ScheduleSnapshot, { state: 'ready' }> {
-  const events = new Map<string, ScheduleEvent>();
-  for (const month of months) {
-    for (const event of month.events) {
-      events.set([event.title, event.startDate, event.endDate, event.startMinutes, event.endMinutes].join('|'), event);
+  return { state: 'ready', ...mergeMonths(months) };
+}
+
+/**
+ * 今日から1週間の月の予定表を、日付が部品に届く前に読み始める（施設トップの本日の利用案内の帯だけで使う）
+ *
+ * 部品は、ハイドレーションの後の手の空いた時に日付を受け取ってから予定表を読む（use-japan-now.ts）。施設トップでは、それを
+ * 待たずにハイドレーションの直後に同じ月を読み始め、本日の利用案内が確定するまでの時間（range-today-settled）を縮める
+ * （手元の計測で、キャッシュの無い状態の中央値 3.58秒 → 2.87秒）。同じ月は loadMonth が1度だけ読む。
+ * 体験・利用案内のページの本日の欄（週の帯・日付の詳細つき）でも使うと、Lighthouse のモバイルの TBT が 0ms から 130〜260ms に
+ * 増えた（2026-12-07）ので、そちらでは使わない。
+ */
+export function useWarmUpThisWeek() {
+  useEffect(() => {
+    const today = toJapanTime(new Date()).date;
+    for (const month of monthsBetween(today, addDays(today, 6))) {
+      // 失敗はここでは扱わない（部品が同じ月を読むときに、もう一度読み込む）
+      loadMonth(month).catch(() => {});
     }
-  }
-  const updated = months.reduce<string | null>(
-    (latest, month) => (month.updated && (!latest || month.updated > latest) ? month.updated : latest),
-    null,
-  );
-  return { state: 'ready', events: [...events.values()], updated };
+  }, []);
 }
 
 export type ScheduleState = ScheduleSnapshot & { retry: () => void };
@@ -123,9 +99,11 @@ export function useRangeSchedule(months: readonly MonthKey[]): ScheduleState {
   useEffect(() => {
     if (!key) return;
     let active = true;
+    // 読み込んだ予定で描き直す処理は、中断できる更新にする（月の予定表・お知らせなどをまとめて描き直すので、同期で描くと
+    // メインスレッドを長く止める。ハイドレーションの直後に読み始めた予定が早く届くと、Lighthouse の TBT が 100〜200ms 増えた）
     Promise.all(key.split(',').map(loadMonth)).then(
-      (data) => active && setState({ key, snapshot: merge(data) }),
-      () => active && setState({ key, snapshot: { state: 'error' } }),
+      (data) => active && startTransition(() => setState({ key, snapshot: merge(data) })),
+      () => active && startTransition(() => setState({ key, snapshot: { state: 'error' } })),
     );
     return () => {
       active = false;

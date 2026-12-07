@@ -11,7 +11,7 @@ import { PhotoFill } from './range-photo';
 import { RangeSectionBar } from './range-section-bar';
 import { RangeLockup } from './range-site-header';
 import { rangePages, type RangePageKey } from '../_lib/pages';
-import { displayFont, pageContainer, prose } from '../_lib/styles';
+import { displayFont, pageContainer, printOnWhite, prose } from '../_lib/styles';
 
 /**
  * 射撃場ページのページ切り替え
@@ -23,7 +23,8 @@ export function RangeNav({ current }: { current: RangePageKey }) {
   return (
     // 上のサイトのヘッダーと一続きに見せる（間に線を引かない）。幅 360px でも6つが1行に収まるよう、字間は空けない。
     // 幅 1024px 以上では左端に施設名を置き、施設名とページ切り替えで1本の細い帯にする（サイトのヘッダーは出さない）
-    <div className="sticky top-0 z-30 border-b border-stone-200 bg-white tracking-normal">
+    // 印刷では出さない（紙の上ではページを切り替えられず、各ページの上端に重なる）
+    <div className="sticky top-0 z-30 border-b border-stone-200 bg-white tracking-normal print:hidden">
       <div className={cn(pageContainer, 'flex items-center max-sm:px-0')}>
         <RangeLockup className="mr-6 hidden lg:flex xl:mr-8" />
         {/* 表示中のページの印は、ページを開いたときに中央から伸びる（data-range-nav。app/globals.css） */}
@@ -91,6 +92,8 @@ function RangeBreadcrumb({ current, className }: { current: RangePageKey; classN
       items={isOverview ? [] : [{ name: '射撃場', href: rangePages.overview.href }]}
       current={isOverview ? '射撃場' : rangePages[current].heading}
       tone="inverse"
+      // 射撃場の外（協会トップ）へは、押したときに読み込む（開くたびに先読みしない）
+      prefetch={false}
       className={cn('text-xs sm:text-sm', className)}
     />
   );
@@ -118,7 +121,7 @@ export function TitleBand({
   credit?: React.ReactNode;
 }) {
   return (
-    <div className="bg-park-700 text-white antialiased">
+    <div className={cn('bg-park-700 text-white antialiased', printOnWhite)}>
       {/*
         上下の余白は、パンくずが帯の上端に貼り付いて見えないよう上にも取り、見出しの下は上より広くする
         （上 12px・下 20px では、帯の中で見出しが上に詰まって見えた。2026-12-07）
@@ -139,6 +142,15 @@ export function TitleBand({
 
 /** ページの見出し（h1）の文字。見出しの書体（Zen Kaku Gothic New Bold）で組む */
 const titleText = `${displayFont} [word-break:auto-phrase]`;
+
+/**
+ * スキップリンク（components/skip-link.tsx）の移り先。ページ切り替えとパンくずの後のページの見出しにする
+ *
+ * tabIndex={-1} で、移ったときに見出しにフォーカスが移り（読み上げは見出しから始まる）、次の Tab キーで本文の最初のリンクへ進む。
+ * 見出しは操作する部品ではないので、フォーカスの枠は出さない。
+ */
+const skipTarget = { id: 'range-content', tabIndex: -1 } as const;
+const skipTargetClass = 'outline-none';
 
 /**
  * ページを開いたときに、ピンクの帯の中から立ち上がる文字（data-range-rise。動きは app/globals.css）
@@ -168,7 +180,7 @@ export function RangeOverviewTitle() {
   const heading = rangePages.overview.heading;
   const rest = heading.startsWith(shootingRange.park) ? heading.slice(shootingRange.park.length) : null;
   return (
-    <h1 className={cn(titleText, 'leading-[1.05]')}>
+    <h1 {...skipTarget} className={cn(titleText, skipTargetClass, 'leading-[1.05]')}>
       {rest === null ? (
         <RiseText className="block text-[clamp(1.75rem,6vw,5rem)]">{heading}</RiseText>
       ) : (
@@ -244,7 +256,10 @@ export function RangeHeader({ current, lead, toc }: RangeHeaderProps) {
           credit={head.photo.caption?.startsWith('イメージ') ? head.photo.caption : undefined}
         >
           {/* 幅 768〜1023px でも施設トップの施設名との差が開きすぎないよう、画面の幅に合わせて大きくする（幅 900px 以上で 72px） */}
-          <h1 className={cn(titleText, 'text-[clamp(2rem,8vw,4.5rem)] leading-[1.15]')}>
+          <h1
+            {...skipTarget}
+            className={cn(titleText, skipTargetClass, 'text-[clamp(2rem,8vw,4.5rem)] leading-[1.15]')}
+          >
             <RiseText>{rangePages[current].heading}</RiseText>
           </h1>
         </TitleBand>

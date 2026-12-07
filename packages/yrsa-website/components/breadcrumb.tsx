@@ -22,6 +22,11 @@ interface BreadcrumbProps {
    */
   tone?: 'default' | 'quiet' | 'inverse';
   className?: string;
+  /**
+   * リンク先を画面に入ったときに先読みするか（Next.js の Link の prefetch）。射撃場のページは false にし、
+   * 協会トップなど射撃場の外のページを開くたびに読み込まない（射撃場のページの転送量が 40KiB ほど増えていた）
+   */
+  prefetch?: boolean;
 }
 
 const toneClasses = {
@@ -53,7 +58,14 @@ const toneClasses = {
  *   current="月例会"
  * />
  */
-export function Breadcrumb({ items, current, homeLabel = 'ホーム', tone = 'default', className }: BreadcrumbProps) {
+export function Breadcrumb({
+  items,
+  current,
+  homeLabel = 'ホーム',
+  tone = 'default',
+  className,
+  prefetch,
+}: BreadcrumbProps) {
   const colors = toneClasses[tone];
   const allItems = [{ name: homeLabel, href: '/' }, ...items];
 
@@ -86,7 +98,7 @@ export function Breadcrumb({ items, current, homeLabel = 'ホーム', tone = 'de
         <ol className="flex flex-wrap items-center gap-1">
           {allItems.map((item) => (
             <li key={item.href} className="flex items-center">
-              <Link href={item.href} className={colors.link}>
+              <Link href={item.href} className={colors.link} prefetch={prefetch}>
                 {item.name}
               </Link>
               <ChevronRightIcon className={cn('mx-1 h-4 w-4', colors.separator)} />

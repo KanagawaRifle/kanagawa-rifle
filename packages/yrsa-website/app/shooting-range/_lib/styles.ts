@@ -40,13 +40,20 @@ export const sectionBand =
   'bg-range-ground py-14 [border-image:conic-gradient(var(--color-range-ground)_0_0)_0_1/0_100vmax/0_100vmax] sm:py-20';
 
 /**
+ * 印刷では、公園のピンクの面（見出しの帯・体験の案内）を白地に墨色の文字にする
+ *
+ * ブラウザは既定で背景色を印刷しないので、そのままでは白い文字が紙の上で消える（ページの見出しが印刷されなかった）。
+ */
+export const printOnWhite =
+  'print:bg-transparent print:text-stone-900 print:[border-image:none] print:**:border-stone-400 print:**:text-stone-900';
+
+/**
  * 節を画面の幅いっぱいの公園のピンクの面に置く（ページの主役の節。体験のページの「体験の概要」など）。1ページに1つだけ置く
  *
  * 作り方は sectionBand と同じ。文字は白にし、項目名は薄いピンク（park-100）にする。
  * 濃い面の白い文字は、macOS などで太って見えないよう、文字の縁のにじみを抑える（antialiased）。
  */
-export const sectionBandPark =
-  'bg-park-700 py-14 text-white antialiased [border-image:conic-gradient(var(--color-park-700)_0_0)_0_1/0_100vmax/0_100vmax] sm:py-20';
+export const sectionBandPark = `bg-park-700 py-14 text-white antialiased [border-image:conic-gradient(var(--color-park-700)_0_0)_0_1/0_100vmax/0_100vmax] sm:py-20 ${printOnWhite}`;
 
 /**
  * ページ内リンクの移動先になる節の上端の位置。移った先で、節の上端がページ切り替えのすぐ下（画面の上端から 64px）に来るようにする

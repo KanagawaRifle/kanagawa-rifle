@@ -1,6 +1,6 @@
 import Image from 'next/image';
 
-import type { RangePhoto } from '@/lib/shooting-range';
+import { arrivalStops, type RangePhoto } from '@/lib/shooting-range';
 import { cn } from '@/lib/utils';
 
 /** 写真の縦横比。現地の写真はすべて 4:3 で撮る（README の「現地の写真」） */
@@ -33,7 +33,15 @@ export function PhotoSlot({ photo, className }: { photo: RangePhoto; className?:
           className="h-full w-full object-cover"
         />
       </picture>
-      <figcaption className="mt-1 text-xs leading-relaxed text-stone-700">{photo.caption}</figcaption>
+      <figcaption className="mt-1 text-xs leading-relaxed text-stone-700">
+        {/* 道順の地点の写真は、本文の道順・案内図と同じ印と名前を先に書く */}
+        {photo.stop && (
+          <span className="mr-1 font-bold text-stone-900">
+            {arrivalStops[photo.stop].mark} {arrivalStops[photo.stop].name}
+          </span>
+        )}
+        {photo.caption}
+      </figcaption>
     </figure>
   );
 }
