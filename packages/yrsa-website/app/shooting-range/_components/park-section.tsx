@@ -3,6 +3,7 @@ import { parkFlowers, parkLinks, seasons } from '@/lib/shooting-range';
 import { cn } from '@/lib/utils';
 
 import { MoreLink } from './more-link';
+import { ParkSeasonNow } from './park-season-now';
 import { PhotoFill } from './range-photo';
 import { RangeSection } from './range-section';
 import { displayFont, noteList, subHeading } from '../_lib/styles';
@@ -88,22 +89,35 @@ export function ParkSection() {
 
       <div className="mt-14 grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
         <div>
+          {/* 今日の季節の列に「いま」の線を引く（data-season。park-season-now.tsx） */}
+          <ParkSeasonNow />
           <h3 id="park-flowers-heading" className={cn(subHeading, 'sm:text-xl')}>
             花畑の季節の花
           </h3>
-          {/* 季節の見出しの行。花の行の帯がどの季節かを示す（読み上げでは各行の季節の文字を読むので、この行は読まない） */}
-          <div aria-hidden="true" className={cn(flowerGrid, 'mt-4 pb-2 text-center text-sm text-stone-600')}>
+          {/*
+            季節の見出しの行。花の行の帯がどの季節かを示す（読み上げでは各行の季節の文字を読むので、この行は読まない）。
+            今日の季節の見出しは太字にして、上に「いま」と書く
+          */}
+          <div aria-hidden="true" className={cn(flowerGrid, 'mt-6 pb-2 text-center text-sm text-stone-600')}>
             <span className="max-sm:hidden" />
             <span className="max-sm:hidden" />
             <span className="col-span-2 grid grid-cols-4 gap-x-0.5 sm:contents">
               {seasons.map((season) => (
-                <span key={season}>{season}</span>
+                <span key={season} data-season={season} className="relative">
+                  {season}
+                  <span data-season-flag="">いま</span>
+                </span>
               ))}
             </span>
           </div>
           <ul aria-labelledby="park-flowers-heading" className="border-t border-stone-300" role="list">
             {parkFlowers.map((flower) => (
-              <li key={flower.name} className={cn(flowerGrid, 'items-center gap-y-3 border-b border-stone-200 py-3')}>
+              // 行が画面に入ったら、見ごろの帯を左の季節から順に伸ばす（data-range-motion="bars"。app/globals.css）
+              <li
+                key={flower.name}
+                className={cn(flowerGrid, 'items-center gap-y-3 border-b border-stone-200 py-3')}
+                data-range-motion="bars"
+              >
                 <div className="aspect-[4/3]">
                   <PhotoFill photo={flowerPhotos[flower.name]} alt="" sizes="5rem" />
                 </div>
@@ -118,13 +132,23 @@ export function ParkSection() {
                 </p>
                 {/* 見ごろの季節の列に花の色の帯を引く。見ごろでない列には細い線だけを引き、帯の位置を読み取りやすくする */}
                 <span aria-hidden="true" className="col-span-2 grid grid-cols-4 gap-x-0.5 sm:contents">
-                  {seasons.map((season) => (
-                    <span key={season} className="flex h-3 items-center">
+                  {seasons.map((season, index) => (
+                    <span key={season} data-season={season} className="relative flex h-3 items-center">
                       {(flower.seasons as readonly string[]).includes(season) ? (
-                        <span className="block h-3 w-full" style={{ backgroundColor: flower.color }} />
+                        <span
+                          data-range-bar=""
+                          className="block h-3 w-full"
+                          style={
+                            {
+                              backgroundColor: flower.color,
+                              '--range-bar-delay': `${index * 0.12}s`,
+                            } as React.CSSProperties
+                          }
+                        />
                       ) : (
                         <span className="block h-px w-full bg-stone-200" />
                       )}
+                      <span data-season-line="" />
                     </span>
                   ))}
                 </span>

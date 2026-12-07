@@ -26,8 +26,18 @@ import { beamRifleHoursLabel, openingHoursLabel, shootingRange } from '@/lib/sho
 
 import { DayDialog, useDayDialog } from './day-dialog';
 import { useRangeSchedule } from '../_lib/schedule-client';
-import { dayLabelClass, displayFont, figures, inlineLink, pageContainer, todayMark, toneText } from '../_lib/styles';
+import {
+  dayLabelClass,
+  displayFont,
+  figures,
+  growUnderline,
+  inlineLink,
+  pageContainer,
+  todayMark,
+  toneText,
+} from '../_lib/styles';
 import { useJapanNow } from '../_lib/use-japan-now';
+import { useSwapMotion } from '../_lib/use-swap-motion';
 
 const DAY_COUNT = 7;
 
@@ -146,6 +156,10 @@ export function RangeStatusPanel({
         serviceTone(service, todayStatus[service], todayStatus.facility) ===
           serviceTone(services[0]!, todayStatus[services[0]!], todayStatus.facility),
     );
+  // 予定表を読んで答えが替わったら（2行が1行にまとまるときも）、答えの欄を少し下から入れ直す（use-swap-motion.ts）
+  const answersRef = useSwapMotion<HTMLDListElement>(
+    [sameAnswer, ...services.map((service) => headlineOf(service, todayStatus, now?.minutes))].join('|'),
+  );
 
   return (
     // 置き場所の幅に合わせて内側の余白を変える（利用案内のページの右の列のように幅 28rem 未満なら詰める）
@@ -189,7 +203,7 @@ export function RangeStatusPanel({
         <div className="@2xl:grid @2xl:grid-cols-2 @2xl:gap-x-10">
           {/* 予定表を読む前後で高さが変わって下の内容がずれないよう、2項目と共通の一行の高さを取っておく */}
           <div className="min-h-[8rem] py-1">
-            <dl className="divide-y divide-stone-300/70">
+            <dl ref={answersRef} className="divide-y divide-stone-300/70">
               {(sameAnswer ? services.slice(0, 1) : services).map((service, index) => {
                 const tone = todayStatus ? serviceTone(service, todayStatus[service], todayStatus.facility) : 'unknown';
                 return (
@@ -398,6 +412,8 @@ export function RangeTodayStrip({ calendarHref }: { calendarHref: string }) {
   // 一般練習とビーム体験が同じ答え（休場日・同じ大会で終日利用不可など）なら1行にまとめ、赤い同じ文を2回並べない
   const same =
     todayStatus !== undefined && answers[0]?.text === answers[1]?.text && answers[0]?.tone === answers[1]?.tone;
+  // 予定表を読んで答えが替わったら（2行が1行にまとまるときも）、答えの欄を少し下から入れ直す（use-swap-motion.ts）
+  const answersRef = useSwapMotion<HTMLDListElement>([same, ...answers.map(({ text }) => text)].join('|'));
 
   return (
     <section aria-labelledby="range-today-heading" className="border-b border-stone-300 bg-white">
@@ -431,12 +447,12 @@ export function RangeTodayStrip({ calendarHref }: { calendarHref: string }) {
         </div>
         <a
           href={calendarHref}
-          className="group focus-visible:ring-range-600 inline-flex min-h-9 items-center gap-1.5 text-sm font-bold whitespace-nowrap text-stone-900 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none max-md:order-last max-md:justify-self-start"
+          className="group focus-visible:ring-range-600 inline-flex min-h-9 items-center gap-1.5 text-sm font-bold whitespace-nowrap text-stone-900 focus-visible:ring-2 focus-visible:outline-none max-md:order-last max-md:justify-self-start"
         >
-          月の予定を見る
-          <ArrowRightIcon className="text-park-700 h-[1em] w-[1em] shrink-0" />
+          <span className={growUnderline}>月の予定を見る</span>
+          <ArrowRightIcon className="text-park-700 h-[1em] w-[1em] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" />
         </a>
-        <dl className="flex flex-wrap gap-x-10 gap-y-1 md:col-span-2">
+        <dl ref={answersRef} className="flex flex-wrap gap-x-10 gap-y-1 md:col-span-2">
           {same ? (
             <div className="flex flex-wrap items-baseline gap-x-3">
               <dt className={todayLabel}>

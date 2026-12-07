@@ -2,6 +2,7 @@ import { preload } from 'react-dom';
 
 import { RangeActionBar } from './_components/range-action-bar';
 import { RangeContact } from './_components/range-contact';
+import { RangeMotion } from './_components/range-motion';
 
 /**
  * 射撃場セクションのレイアウト
@@ -27,6 +28,7 @@ export default function ShootingRangeLayout({ children }: { children: React.Reac
       {children}
       <RangeContact />
       <RangeActionBar />
+      <RangeMotion />
     </div>
   );
 }

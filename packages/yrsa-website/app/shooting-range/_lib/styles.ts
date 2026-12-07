@@ -48,6 +48,14 @@ export const sectionBand =
 export const sectionBandPark =
   'bg-park-700 py-14 text-white antialiased [border-image:conic-gradient(var(--color-park-700)_0_0)_0_1/0_100vmax/0_100vmax] sm:py-20';
 
+/**
+ * ページ内リンクの移動先になる節の上端の位置。移った先で、節の上端がページ切り替えのすぐ下（画面の上端から 64px）に来るようにする
+ *
+ * 射撃場のページでは、スクロールの上側にページ切り替えと節の名前の帯の高さの余白（--range-scroll-padding。app/globals.css）を
+ * 取っているので、その分を差し引く（節の上端の余白と足し合わされる）。移った直後は節の見出しが見えているので、節の名前の帯は出ない。
+ */
+export const sectionAnchor = 'scroll-mt-[calc(4rem-var(--range-scroll-padding,0px))]';
+
 /** 本文の節を縦に並べる間隔。節の間に線は引かないので、余白を広く取ってまとまりを示す */
 export const sectionStack = 'space-y-20 sm:space-y-28';
 
@@ -96,9 +104,9 @@ export const phoneLink = `${figures} whitespace-nowrap text-stone-900 underline 
 export const inlineLink =
   'text-range-800 underline decoration-range-800/40 decoration-1 underline-offset-[0.25em] hover:text-range-900 hover:decoration-current focus-visible:ring-2 focus-visible:ring-range-600 focus-visible:ring-offset-2 focus-visible:outline-none';
 
-/** ボタンの形のリンク（主・副）。角は丸めない */
+/** ボタンの形のリンク（主・副）。角は丸めない。指したときの色は少し時間をかけて変える */
 const actionBase =
-  'inline-flex min-h-12 items-center justify-center gap-2 px-5 py-2 text-sm font-bold focus-visible:ring-2 focus-visible:ring-range-600 focus-visible:ring-offset-2 focus-visible:outline-none';
+  'inline-flex min-h-12 items-center justify-center gap-2 px-5 py-2 text-sm font-bold transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-range-600 focus-visible:ring-offset-2 focus-visible:outline-none';
 export const primaryAction = `${actionBase} bg-park-700 text-white hover:bg-park-800`;
 export const secondaryAction = `${actionBase} border border-stone-300 bg-white text-stone-900 hover:border-stone-900`;
 /**
@@ -106,6 +114,17 @@ export const secondaryAction = `${actionBase} border border-stone-300 bg-white t
  * 白地に公園のピンクの枠と文字にする（2026-12-07）
  */
 export const listAction = `${actionBase} border border-park-700 bg-white text-park-800 hover:bg-park-50`;
+
+/**
+ * 指したとき（キーボードで選んだときも）に、文字の下に左から伸びる下線。単独で置くリンク（目的別の入口・大会の名前・MoreLink・
+ * ページ内の目次など）の文字に付ける
+ *
+ * リンクに group を付け、文字だけを span で包んで使う（2行に折り返した名前は、1行目から順に線が伸びる）。
+ * 下線（text-decoration）は伸ばす動きを付けられないので、文字の色の細い線を背景に描く（色の移り変わりは付けない）。
+ * 動きを減らす設定では、伸ばさずに引く。
+ */
+export const growUnderline =
+  'bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_max(1px,0.0625em)] bg-[position:0_100%] bg-no-repeat transition-[background-size] duration-300 ease-out group-hover:bg-[length:100%_max(1px,0.0625em)] group-focus-visible:bg-[length:100%_max(1px,0.0625em)] motion-reduce:transition-none';
 
 /** 小見出し（h3）。線や印は付けず、文字の大きさと太さだけで示す。2行になるときは行の長さをそろえる */
 export const subHeading =

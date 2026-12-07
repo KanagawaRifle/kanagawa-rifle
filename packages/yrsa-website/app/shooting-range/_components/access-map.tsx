@@ -19,6 +19,9 @@ import { inlineLink } from '../_lib/styles';
  * ①〜③の位置は運営者に確かめた（2026-12-06）。印は建物の位置で、入口の位置ではない。作り方は README の「アクセスの案内図」にある。
  *
  * 文字は読み上げでは画像の代替テキストと本文の道順で伝えるので、重ねた SVG は読み上げない。
+ * 図が画面に入ったら、経路の線を第2駐車場から事務所まで順に引く（data-range-motion="route"・data-route-draw。app/globals.css）。
+ * 線の長さを 1 とみなし（pathLength）、破線の位置をずらして引く。地点の印は、線がその地点に届くころに出す（data-route-stop）。
+ * 動かないとき（動きを減らす設定・JavaScript なし）は初めから引いてある。
  */
 const WIDTH = 410;
 const HEIGHT = 870;
@@ -41,14 +44,18 @@ interface Marker {
   label: string;
   /** 誰もが通る地点（①〜③）は塗りつぶし、満車のときだけ通る地点（Ⓐ・Ⓑ）は白抜き */
   main: boolean;
+  /** 経路の線を引く動きで、この印を出す時（秒）。線がこの地点に届くころ（drawTiming から求めた値） */
+  at: number;
 }
 
 const markers: Marker[] = [
-  { x: 74, y: 127, label: '1', main: true },
-  { x: 154.3, y: 111, label: '2', main: true },
-  { x: 181.3, y: 213.1, label: '3', main: true },
-  { x: 195.7, y: 817.5, label: 'A', main: false },
-  { x: 244.2, y: 81.8, label: 'B', main: false },
+  // ① は公園の外の道の終わり（0.45 + 1.3 秒）、② は通路の終わり、③ はその後
+  { x: 74, y: 127, label: '1', main: true, at: 1.75 },
+  { x: 154.3, y: 111, label: '2', main: true, at: 2 },
+  { x: 181.3, y: 213.1, label: '3', main: true, at: 2.2 },
+  { x: 195.7, y: 817.5, label: 'A', main: false, at: 0 },
+  // Ⓑ は公園の外の道の 81% の所（0.45 + 1.3 × 0.81 秒）
+  { x: 244.2, y: 81.8, label: 'B', main: false, at: 1.5 },
 ];
 
 interface Label {
@@ -72,6 +79,25 @@ const labels: Label[] = [
   { x: 40, y: 300, lines: ['くりはま花の国'], minor: true },
 ];
 
+/**
+ * 経路の線を引く順と時間（秒）。線の長さにおおよそ合わせ、駐車場の中 → 公園の外の道 → 事務所への通路の順に続けて引く
+ */
+const drawTiming = {
+  insideLot: { delay: 0, duration: 0.45 },
+  onRoad: { delay: 0.45, duration: 1.3 },
+  toOffice: { delay: 1.75, duration: 0.25 },
+} as const;
+
+/** 経路の線を引く動きの属性。長さを 1 とみなし、破線（1 の線と 2 の空き）の位置をずらして引く */
+function drawProps(timing: { delay: number; duration: number }) {
+  return {
+    pathLength: 1,
+    strokeDasharray: '1 2',
+    'data-route-draw': '',
+    style: { '--route-delay': `${timing.delay}s`, '--route-duration': `${timing.duration}s` } as React.CSSProperties,
+  };
+}
+
 /** 100m の縮尺（ズーム18・北緯35.22度で 1 画素 約0.488m） */
 const SCALE_100M = 205;
 
@@ -84,7 +110,11 @@ export function AccessMap({ className }: { className?: string }) {
   return (
     <figure className={cn('max-w-[25.625rem]', className)}>
       {/* 画像と重ねた SVG は同じ縦横比の枠に置き、読み込む前から高さを取る */}
-      <div className="relative border border-stone-300 bg-stone-100" style={{ aspectRatio: `${WIDTH} / ${HEIGHT}` }}>
+      <div
+        className="relative border border-stone-300 bg-stone-100"
+        style={{ aspectRatio: `${WIDTH} / ${HEIGHT}` }}
+        data-range-motion="route"
+      >
         {/* 重ねる SVG の座標と画素を合わせるため、枠いっぱいに縦横比を変えずに出す（このサイトの画像は最適化しない設定） */}
         <Image
           src="/images/shooting-range/access-map.png"
@@ -100,12 +130,28 @@ export function AccessMap({ className }: { className?: string }) {
           className="absolute inset-0 h-full w-full"
           fontFamily="inherit"
         >
+          {/* 駐車場の中の点線は破線をずらして引けないので、太い線を引いていく覆い（mask）で見せる */}
+          <mask id="range-access-route-lot" maskUnits="userSpaceOnUse" x={0} y={0} width={WIDTH} height={HEIGHT}>
+            <path
+              d={routeInsideLot}
+              fill="none"
+              stroke="#fff"
+              strokeWidth={14}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              {...drawProps(drawTiming.insideLot)}
+            />
+          </mask>
           <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-            <path d={routeInsideLot} stroke="#fff" strokeWidth={9} />
-            <path d={routeInsideLot} stroke="#005a40" strokeWidth={4} strokeDasharray="1 8" />
-            <path d={`${routeOnRoad} ${routeToOffice}`} stroke="#fff" strokeWidth={10} />
-            <path d={routeOnRoad} stroke="#005a40" strokeWidth={5} />
-            <path d={routeToOffice} stroke="#005a40" strokeWidth={5} />
+            <g mask="url(#range-access-route-lot)">
+              <path d={routeInsideLot} stroke="#fff" strokeWidth={9} />
+              <path d={routeInsideLot} stroke="#005a40" strokeWidth={4} strokeDasharray="1 8" />
+            </g>
+            {/* 白い縁取りを先にすべて引き、緑の線をその上に重ねる（つなぎ目で縁取りが緑の線を覆わない） */}
+            <path d={routeOnRoad} stroke="#fff" strokeWidth={10} {...drawProps(drawTiming.onRoad)} />
+            <path d={routeToOffice} stroke="#fff" strokeWidth={10} {...drawProps(drawTiming.toOffice)} />
+            <path d={routeOnRoad} stroke="#005a40" strokeWidth={5} {...drawProps(drawTiming.onRoad)} />
+            <path d={routeToOffice} stroke="#005a40" strokeWidth={5} {...drawProps(drawTiming.toOffice)} />
           </g>
 
           <g fontSize={15} fontWeight={700} stroke="#fff" strokeWidth={4} strokeLinejoin="round" paintOrder="stroke">
@@ -129,7 +175,11 @@ export function AccessMap({ className }: { className?: string }) {
           </g>
 
           {markers.map((marker) => (
-            <g key={marker.label}>
+            <g
+              key={marker.label}
+              data-route-stop=""
+              style={{ '--route-stop-at': `${marker.at}s` } as React.CSSProperties}
+            >
               <circle
                 cx={marker.x}
                 cy={marker.y}

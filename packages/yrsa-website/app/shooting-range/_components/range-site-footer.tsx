@@ -19,7 +19,7 @@ const associationPages = [
 ] as const;
 
 const footerLink =
-  'inline-flex min-h-6 items-center text-park-100 hover:text-white hover:underline hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none';
+  'inline-flex min-h-6 items-center text-park-100 underline decoration-transparent underline-offset-4 hover:text-white hover:decoration-current focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none';
 
 const footerHeading = 'text-xs text-park-200';
 

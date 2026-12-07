@@ -36,12 +36,14 @@ import { rangeEntries, rangePages } from './_lib/pages';
 import {
   displayFont,
   figures,
+  growUnderline,
   infoBody,
   infoLabel,
   inlineLink,
   pageContainer,
   phoneLink,
   prose,
+  sectionAnchor,
   sectionBand,
   sectionHeading,
   sectionStack,
@@ -144,13 +146,14 @@ const heroFlowers = [provisionalPhotos.poppyField] as const;
  * 決める（狭い画面は 12:5、幅 768px 以上は画面の幅の 26.5%。2026-12-07 に本日の利用案内の文字を大きくしたときに低くした）。
  * どれも最初の画面に入るので遅延読み込みにせず、最も大きな射場の写真（LCP になりうる）を先に読み込む。
  * 内容は施設名と紹介文が伝えるので、写真は説明の代わりにしない（代替テキストは写っているものを書く）。
+ * ページを開いたときに、写真がわずかに寄った所から引く（data-range-hero。PhotoFill の最初の画面の写真と同じ）。
  */
 function HeroPhotos() {
   const { heroImage } = shootingRange;
   const [poppy] = heroFlowers;
   return (
     <div className="grid aspect-[12/5] grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-1 bg-white sm:aspect-[3/1] md:aspect-auto md:h-[clamp(18rem,26.5vw,30rem)] md:grid-cols-[minmax(0,56fr)_minmax(0,44fr)]">
-      <picture className="block min-h-0 bg-stone-200">
+      <picture className="block min-h-0 overflow-hidden bg-stone-200" data-range-hero="">
         <source
           media={narrowMedia}
           type="image/avif"
@@ -230,9 +233,9 @@ export default function ShootingRangePage() {
                   className="group focus-visible:ring-range-600 flex h-full min-h-16 items-center gap-2 py-2 pr-1 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset lg:min-h-[4.5rem]"
                 >
                   <span
-                    className={`${displayFont} text-[1.0625rem] leading-snug [word-break:auto-phrase] text-stone-900 underline-offset-4 group-hover:underline sm:text-xl lg:text-2xl`}
+                    className={`${displayFont} text-[1.0625rem] leading-snug [word-break:auto-phrase] text-stone-900 sm:text-xl lg:text-2xl`}
                   >
-                    {entry.label}
+                    <span className={growUnderline}>{entry.label}</span>
                   </span>
                   <ArrowRightIcon className="text-park-700 ml-auto h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1 motion-reduce:transition-none lg:h-6 lg:w-6" />
                 </Link>
@@ -258,7 +261,12 @@ export default function ShootingRangePage() {
           施設の入口の案内板のように、来る人がまず確かめる開場時間を上の段に大きく出し（最終受付・体験の受付はその右に添える）、
           休場日・料金・アクセス・電話を下の段に並べる（幅 1024px 以上は4列）。欄は上の細い罫線だけで区切り、箱や縦の線では囲まない
         */}
-        <section id="quick-info" aria-labelledby="quick-info-heading" className={`scroll-mt-16 ${sectionBand}`}>
+        <section
+          id="quick-info"
+          aria-labelledby="quick-info-heading"
+          data-range-section=""
+          className={`${sectionAnchor} ${sectionBand}`}
+        >
           <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 sm:mb-8">
             <h2 id="quick-info-heading" className={`${sectionHeading} text-stone-900`}>
               開場時間・料金
@@ -333,7 +341,8 @@ export default function ShootingRangePage() {
       <section
         id="experience"
         aria-labelledby="experience-heading"
-        className="bg-park-700 scroll-mt-16 text-white antialiased lg:grid lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)]"
+        data-range-section=""
+        className={`${sectionAnchor} bg-park-700 text-white antialiased lg:grid lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)]`}
       >
         <div className="aspect-[16/10] sm:aspect-[2/1] lg:aspect-auto">
           <PhotoFill photo={experiencePhoto} sizes="(min-width: 1024px) 45vw, 100vw" className="object-[50%_60%]" />
@@ -386,13 +395,13 @@ export default function ShootingRangePage() {
           <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
             <Link
               href={rangePages.beamRifle.href}
-              className="text-park-800 hover:bg-park-50 focus-visible:ring-offset-park-700 inline-flex min-h-14 items-center bg-white px-8 font-bold tracking-[0.04em] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:outline-none"
+              className="text-park-800 hover:bg-park-50 focus-visible:ring-offset-park-700 inline-flex min-h-14 items-center bg-white px-8 font-bold tracking-[0.04em] transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:outline-none"
             >
               体験の流れと料金
             </Link>
             <Link
               href={`${rangePages.beamRifle.href}#dates`}
-              className="focus-visible:ring-offset-park-700 inline-flex min-h-10 items-center font-bold text-white underline decoration-white/60 underline-offset-[0.35em] hover:decoration-white focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:outline-none"
+              className="focus-visible:ring-offset-park-700 inline-flex min-h-10 items-center font-bold text-white underline decoration-white/60 underline-offset-[0.35em] transition-[text-decoration-color] duration-200 hover:decoration-white focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:outline-none"
             >
               体験できる日を見る
             </Link>
@@ -453,10 +462,8 @@ export default function ShootingRangePage() {
                   className="group focus-visible:ring-range-600 block py-5 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset md:pb-8"
                 >
                   <span className="flex items-center gap-2">
-                    <span
-                      className={`${displayFont} text-xl leading-snug text-stone-900 underline-offset-4 group-hover:underline sm:text-2xl`}
-                    >
-                      {event.name}
+                    <span className={`${displayFont} text-xl leading-snug text-stone-900 sm:text-2xl`}>
+                      <span className={growUnderline}>{event.name}</span>
                     </span>
                     <ArrowRightIcon className="text-park-700 ml-auto h-5 w-5 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
                   </span>

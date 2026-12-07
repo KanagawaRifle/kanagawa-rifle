@@ -344,8 +344,9 @@ export function UpcomingCompetitions() {
                     : '大会の案内でご確認ください'}
                 </p>
                 {contacts.length > 0 && (
-                  <details className="group mt-1">
-                    <summary className="focus-visible:ring-range-600 inline-flex min-h-8 cursor-pointer list-none items-center gap-1 font-bold text-stone-900 hover:underline focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+                  // 申込先は、開閉に合わせて高さを滑らかに伸び縮みさせる（data-range-details。app/globals.css）
+                  <details className="group mt-1" data-range-details="">
+                    <summary className="focus-visible:ring-range-600 inline-flex min-h-8 cursor-pointer list-none items-center gap-1 font-bold text-stone-900 underline decoration-transparent hover:decoration-current focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
                       <span aria-hidden="true" className="text-park-700 w-3 text-center group-open:hidden">
                         ＋
                       </span>

@@ -24,7 +24,7 @@ export function RangeLockup({ className }: { className?: string }) {
       href={rangePages.overview.href}
       className={cn(
         displayFont,
-        'flex min-h-6 shrink-0 items-baseline text-[0.9375rem] text-stone-900 hover:underline sm:text-lg',
+        'flex min-h-6 shrink-0 items-baseline text-[0.9375rem] text-stone-900 underline decoration-transparent hover:decoration-current sm:text-lg',
         focusRing,
         className,
       )}
