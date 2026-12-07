@@ -6,7 +6,11 @@ import { cn } from '@/lib/utils';
  * 表の上端に細い罫線を引く（節の見出しには罫線を引かない。range-section.tsx）。項目名は灰色の細い文字にする。
  * 項目名の列はどの表でも同じ幅にする（table-fixed と col の幅。縦や横に並べた表で、答えの列の始まりがそろう）。
  * 幅は col で決める（Chrome は、表題 caption のある表で1行目の項目名の幅を使わず、列を等分した）。
- * 狭い画面でも「ビームライフル」（7字）が、幅 640px 以上では「ビームライフル体験」（9字）が1行に入る幅を取る（語の途中で折り返さない）。
+ * 幅 640px 以上では「ビームライフル体験」（9字）が1行に入る幅を取る（語の途中で折り返さない）。
+ *
+ * 幅 640px 未満では列に分けず、項目名を上に小さく、内容をその下に置く（体験のページの「体験の概要」と同じ組み方。
+ * 項目名の列を取ると、項目名も内容も細い列で何行にも折り返し、役所の施設案内の表のように見えた。2026-12-07）。
+ * 表・行・見出しのセルの要素はそのまま使い、表示（display）だけを変える。
  */
 export function FactTable({
   caption,
@@ -22,16 +26,16 @@ export function FactTable({
     <div className="overflow-x-auto">
       <table
         className={cn(
-          'w-full min-w-[300px] table-fixed border-collapse border-t border-stone-300 text-sm sm:text-[0.9375rem]',
+          'w-full table-fixed border-collapse border-t border-stone-300 text-sm max-sm:block sm:min-w-[300px] sm:text-[0.9375rem]',
           className,
         )}
       >
         <caption className="sr-only">{caption}</caption>
-        <colgroup>
-          <col className="w-[7rem] sm:w-[10rem]" />
+        <colgroup className="max-sm:hidden">
+          <col className="w-[10rem]" />
           <col />
         </colgroup>
-        <tbody>{children}</tbody>
+        <tbody className="max-sm:block">{children}</tbody>
       </table>
     </div>
   );
@@ -39,14 +43,14 @@ export function FactTable({
 
 export function FactRow({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
   return (
-    <tr className="border-b border-stone-200">
+    <tr className="border-b border-stone-200 max-sm:block max-sm:py-3.5">
       <th
         scope="row"
-        className="py-3.5 pr-3 text-left align-top font-normal [word-break:auto-phrase] text-stone-600 sm:pr-4"
+        className="text-left align-top font-normal [word-break:auto-phrase] text-stone-600 max-sm:block max-sm:pb-1 sm:py-3.5 sm:pr-4"
       >
         {label}
       </th>
-      <td className="py-3.5 leading-relaxed [word-break:auto-phrase] text-stone-900">{children}</td>
+      <td className="leading-relaxed [word-break:auto-phrase] text-stone-900 max-sm:block sm:py-3.5">{children}</td>
     </tr>
   );
 }
