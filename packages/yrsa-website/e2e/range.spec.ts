@@ -43,6 +43,21 @@ async function stubNetwork(page: Page, mode: CalendarMode = 'ok') {
   );
 }
 
+/**
+ * 時間で進む動き（本日の利用案内の答えの入れ替え・写真が出てくる動きなど）を終わりの状態まで進める。
+ * 答えの入れ替えは透明から濃くなるので、途中で axe が調べると color-contrast の違反になる（並んで動くテストの負荷で、
+ * 予定表を読んだ後の描画が遅れたときに出た）。終わるのを待つと、順に出てくる写真・地点の動きで1ページ数秒かかる。
+ * スクロールに連動する動き（電話・経路のボタン列）は終わりが無いので触らない
+ */
+async function settleMotion(page: Page) {
+  await page.evaluate(() => {
+    for (const animation of document.getAnimations()) {
+      const { endTime } = animation.effect?.getComputedTiming() ?? {};
+      if (animation.timeline === document.timeline && Number.isFinite(endTime)) animation.finish();
+    }
+  });
+}
+
 /** ページで出た JavaScript のエラーと console のエラーを集める */
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -68,6 +83,7 @@ test.describe('accessibility', () => {
         await page.goto(path);
         // 予定表を読んで本日の利用案内などが替わった後の画面を調べる
         await page.waitForLoadState('networkidle');
+        await settleMotion(page);
         const results = await new AxeBuilder({ page })
           .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
           .analyze();
@@ -95,6 +111,7 @@ test.describe('accessibility', () => {
     for (const path of [...rangePages, ...englishRangePages]) {
       await page.goto(path);
       await page.waitForLoadState('networkidle');
+      await settleMotion(page);
       await expect(bar, path).toBeHidden();
       const results = await new AxeBuilder({ page }).withRules(['target-size']).analyze();
       expect(
@@ -116,8 +133,14 @@ test.describe('accessibility', () => {
       for (const path of rangePages) {
         await page.goto(path);
         await page.waitForLoadState('networkidle');
+        await settleMotion(page);
         const results = await new AxeBuilder({ page }).withTags(['wcag2aa']).withRules(['color-contrast']).analyze();
-        expect(results.violations.map((violation) => `${colorScheme} ${path} ${violation.id}`)).toEqual([]);
+        expect(
+          results.violations.map(
+            (violation) =>
+              `${colorScheme} ${path} ${violation.id}: ${violation.nodes.map((node) => node.target).join(' ')}`,
+          ),
+        ).toEqual([]);
       }
     }
     // Windows のハイコントラスト（強制色）でも、本日の利用案内の答えは文字で読める（色だけで伝えない）
