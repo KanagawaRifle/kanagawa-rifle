@@ -20,6 +20,7 @@ import {
 } from '@/lib/range-schedule';
 import { shootingRange } from '@/lib/shooting-range';
 
+import { CalendarPlaceholder } from './calendar-placeholder';
 import { DayDialog, useDayDialog } from './day-dialog';
 import { NoticesFallback } from './notices-link';
 import { ServiceTexts } from './service-texts';
@@ -83,7 +84,7 @@ function dayDetails(day: DayStatus): string {
   return `、${parts.join('、')}`;
 }
 
-interface RangeCalendarProps {
+export interface RangeCalendarProps {
   /** マスに出す項目。体験のページではビーム体験だけの状況を出す */
   focus?: ServiceKey;
   /**
@@ -378,14 +379,7 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
           </p>
         </>
       ) : (
-        <div className="flex min-h-[26rem] items-center justify-center border border-stone-200 text-sm text-stone-600">
-          予定表を読み込んでいます…
-          <noscript>
-            JavaScript が無効のため、予定表を表示できません。
-            <NoticesFallback />
-            大会・臨時休場の有無は射撃場（{shootingRange.telephone}）へお問い合わせください。
-          </noscript>
-        </div>
+        <CalendarPlaceholder />
       )}
 
       <DayDialog date={dialog.date} onClose={dialog.close} getDay={getDay} schedule={schedule} today={today} />

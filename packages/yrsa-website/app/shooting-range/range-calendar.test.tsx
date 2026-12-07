@@ -15,6 +15,10 @@ vi.hoisted(() => {
   });
 });
 vi.mock('next/image', () => ({ default: ({ alt }: { alt: string }) => <span role="img" aria-label={alt} /> }));
+// 施設トップ・利用案内の月の表は画面に近づいてから読み込む（lazy-range-calendar.tsx）。jsdom では画面に近づかないので、すぐ描く
+vi.mock('./_components/lazy-range-calendar', async () => ({
+  LazyRangeCalendar: (await import('./_components/range-calendar')).RangeCalendar,
+}));
 
 beforeAll(() => polyfillDialog());
 

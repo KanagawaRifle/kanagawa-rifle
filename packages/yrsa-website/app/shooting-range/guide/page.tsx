@@ -32,7 +32,7 @@ import { FaqList } from '../_components/faq-list';
 import { HourlyFeeTable } from '../_components/fee-tables';
 import { InfoList, type InfoItem } from '../_components/info-list';
 import { JsonLd } from '../_components/json-ld';
-import { RangeCalendar } from '../_components/range-calendar';
+import { LazyRangeCalendar } from '../_components/lazy-range-calendar';
 import { headPhotos, RangeHeader } from '../_components/range-header';
 import { PhotoCredits } from '../_components/range-photo';
 import { RangeSection } from '../_components/range-section';
@@ -393,7 +393,7 @@ export default function ShootingRangeGuidePage() {
         </RangeSection>
 
         <RangeSection id="schedule" title="利用カレンダー">
-          <RangeCalendar />
+          <LazyRangeCalendar />
         </RangeSection>
 
         <RangeSection id="faq" title="よくある質問" band>
