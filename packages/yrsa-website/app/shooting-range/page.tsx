@@ -23,15 +23,15 @@ import {
 
 import { JsonLd } from './_components/json-ld';
 import { KeepParens } from './_components/keep-parens';
+import { LazyRangeCalendar } from './_components/lazy-range-calendar';
 import { MoreLink } from './_components/more-link';
 import { ParkSection, parkSectionPhotos } from './_components/park-section';
-import { RangeCalendar } from './_components/range-calendar';
 import { RangeNav, RangeOverviewTitle, TitleBand } from './_components/range-header';
 import { RangeNotices } from './_components/range-notices';
 import { PhotoCredits, PhotoFigure, PhotoFill } from './_components/range-photo';
 import { RangeSection } from './_components/range-section';
 import { RangeShare } from './_components/range-share';
-import { RangeTodayStrip } from './_components/range-status';
+import { RangeTodayStrip } from './_components/range-today-strip';
 import { createRangeMetadata } from './_lib/metadata';
 import { rangeEntries, rangePages } from './_lib/pages';
 import {
@@ -422,7 +422,7 @@ export default async function ShootingRangePage() {
       <div className={`${pageContainer} ${sectionStack} pt-16 pb-20 sm:pt-20 sm:pb-24`}>
         {/* 月の表の下の予定の一覧は、上の「お知らせ」と同じ予定が並ぶので、施設トップでは出さない */}
         <RangeSection id="days" title="利用カレンダー">
-          <RangeCalendar showList={false} />
+          <LazyRangeCalendar showList={false} />
         </RangeSection>
 
         {/*

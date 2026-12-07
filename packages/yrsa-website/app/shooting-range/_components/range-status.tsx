@@ -2,118 +2,39 @@
 
 // tailwind-merge（cn）はクラスの衝突がないこの部品では不要。ブラウザに送るコードを減らすため clsx だけを使う
 import { clsx } from 'clsx';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
-import { ArrowRightIcon } from '@/components/icons';
 import { addDays, type DateKey } from '@/lib/japanese-holidays';
 import { formatMonthDay, weekdayLabel } from '@/lib/range-days';
 import {
-  changedNote,
   dayHeadline,
   type DayStatus,
   dayShortLabel,
-  describeServiceNow,
   formatUpdated,
   getDayStatus,
   monthsBetween,
-  pastHoursText,
   type ServiceKey,
   serviceLabels,
   serviceTone,
-  type StatusTone,
 } from '@/lib/range-schedule';
-import { beamRifleHoursLabel, openingHoursLabel, shootingRange } from '@/lib/shooting-range';
+import { shootingRange } from '@/lib/shooting-range';
 
 import { DayDialog, useDayDialog } from './day-dialog';
 import { NoticesFallback } from './notices-link';
-import { useRangeSchedule, useWarmUpThisWeek } from '../_lib/schedule-client';
-import {
-  dayLabelClass,
-  displayFont,
-  figures,
-  growUnderline,
-  inlineLink,
-  pageContainer,
-  todayMark,
-  toneText,
-} from '../_lib/styles';
+import { useRangeSchedule } from '../_lib/schedule-client';
+import { dayLabelClass, displayFont, figures, inlineLink, todayMark, toneText } from '../_lib/styles';
+import { DAY_COUNT, detailOf, headlineOf, loadingDetail, useTodaySettledMark } from '../_lib/today-status';
 import { useJapanNow } from '../_lib/use-japan-now';
 import { useSwapMotion } from '../_lib/use-swap-motion';
 
-const DAY_COUNT = 7;
-
 /** 1週間の帯。日付が分かる前の空の枠と同じ高さにして、表示が切り替わってもずれないようにする */
 const stripClass = 'grid h-[4.5rem] grid-cols-7';
-
-/** 予定表を読み込む前（サーバーで描くとき・JavaScript が動くまで）に出す、通常の時間 */
-const regularLines: Record<ServiceKey, string> = {
-  general: `通常は ${openingHoursLabel}`,
-  beam: `通常は受付 ${beamRifleHoursLabel}`,
-};
-
-/**
- * 予定表を読み込むまでの一行。通常の時間を上に出していても、大会・臨時休場で使えない日がありうるので、可否が決まっていないと書く
- *
- * 幅 360px の画面でも1行に収める（2行になると、読み込み後に欄の高さが変わって下の内容がずれる）。
- */
-const loadingDetail = '予定表の読み込み中は、利用の可否が未確定です';
-
-/**
- * 本日の利用案内が確定した（予定表を読めた・読めなかった）時を、ページの性能の記録（User Timing）に残す
- *
- * 「ページを開いてから本日の利用案内が確定するまでの時間」を、Lighthouse・ブラウザの開発ツール・実際の利用者の計測で
- * 同じ名前（range-today-settled）で読めるようにする。1ページで最初の1回だけ記録する。
- */
-export const TODAY_SETTLED_MARK = 'range-today-settled';
-
-function useTodaySettledMark(state: 'loading' | 'ready' | 'error') {
-  useEffect(() => {
-    if (state === 'loading' || typeof performance === 'undefined' || typeof performance.mark !== 'function') return;
-    if (performance.getEntriesByName(TODAY_SETTLED_MARK, 'mark').length > 0) return;
-    performance.mark(TODAY_SETTLED_MARK, { detail: { state } });
-  }, [state]);
-}
 
 /** 曜日の文字の色。カレンダーと同じく、土曜日は青、日曜日・祝日は赤 */
 function weekdayColor(day: DayStatus): string {
   if (day.holiday || weekdayLabel(day.date) === '日') return 'text-red-700';
   if (weekdayLabel(day.date) === '土') return 'text-blue-700';
   return 'text-stone-700';
-}
-
-/**
- * 「本日」の欄の大きな文字の一文
- *
- * 予定表を読む前・読めないときは短い文にし、通常の時間は下の行に回す（欄の高さが変わって下の内容がずれないようにする）。
- */
-function headlineOf(service: ServiceKey, today: DayStatus | undefined, minutes: number | undefined): string {
-  if (!today || minutes === undefined) return regularLines[service];
-  const text = describeServiceNow(service, today[service], today.facility, minutes);
-  return today.facility.open && today[service].basis === 'failed' && text !== pastHoursText
-    ? '予定を確認できません'
-    : text;
-}
-
-/** 「本日」の欄の、文の下に添える一行 */
-function detailOf(service: ServiceKey, today: DayStatus, nextOpen?: DateKey): string {
-  const status = today[service];
-  if (!today.facility.open) {
-    return `${today.facility.reason}${nextOpen ? `。次の開場日は${formatMonthDay(nextOpen)}` : ''}`;
-  }
-  const reasons = status.reasons.join('・');
-  switch (status.basis) {
-    case 'pending':
-      return `${reasons}のため確認中。射撃場へお問い合わせください`;
-    case 'failed':
-      return `${regularLines[service]}。大会・臨時休場は電話で確認を`;
-    case 'loading':
-      // 一般練習・ビーム体験で同じ文にし、下の共通の一行を読み込みの前後で同じ要素のまま使う
-      return loadingDetail;
-    case 'changed':
-      return changedNote(service, today);
-    default:
-      return status.note ?? '';
-  }
 }
 
 interface RangeStatusPanelProps {
@@ -366,159 +287,5 @@ export function RangeStatusPanel({
         <DayDialog date={dialog.date} onClose={dialog.close} getDay={getDay} schedule={schedule} today={today} />
       </section>
     </div>
-  );
-}
-
-/**
- * 本日の利用案内を一行の帯に縮めたもの（施設トップの最初の画面。写真と施設名の帯のすぐ下）
- *
- * 最初の画面の主役を施設と体験にし、本日の可否は一行で読めるようにする（大きな欄に「終日利用不可」の赤い文字が並ぶと、
- * 閉まっている施設の案内のように見えた。2026-12-06）。判定と文は RangeStatusPanel と同じ（lib/range-schedule.ts）。
- * 一行の帯のまま、見出しと答えは本文より大きく組む（本文と同じ大きさでは、ピンクの帯の下で目に留まらなかった。2026-12-07）。
- * 狭い画面では、答えが項目名の後ろに収まらなければ次の行に大きく置く。
- * 1週間の帯は置かず、月の予定（利用カレンダー）へのリンクを添える。
- * 予定表を読む前後で高さが変わらないよう、理由の一行は空でも高さを取っておく。
- */
-/**
- * 本日の帯の答え。状況の語（「利用できます」「受付中」「休場日のため利用不可」）を大きく、続く括弧の中の時刻
- * （「（21:00まで・最終受付 20:00）」）を本文に近い大きさで組む
- *
- * 答え全体を大きくすると、開場日の長い答えが2〜3行に折り返し、帯が最初の画面からはみ出した（2026-12-07）。
- * 状況の語だけを施設の色（利用可は緑・利用不可は赤など）にし、時刻は墨色にする。文字の並びと読み上げは元の答えのまま。
- */
-function TodayAnswer({ text, tone }: { text: string; tone: StatusTone }) {
-  const match = /^(.+?)(（[^（）]*）)$/.exec(text);
-  const [main, detail] = match ? [match[1]!, match[2]!] : [text, ''];
-  return (
-    <dd className="leading-snug">
-      {/* 幅 390px 未満は一段小さくし、「本日の受付は終了しました」も答えの列の1行に収める */}
-      <span
-        className={clsx('text-xl font-bold [word-break:auto-phrase] max-[389px]:text-lg sm:text-2xl', toneText[tone])}
-      >
-        {main}
-      </span>
-      {detail && (
-        <span className="inline-block text-[0.9375rem] font-bold text-stone-800 tabular-nums sm:text-base">
-          {detail}
-        </span>
-      )}
-    </dd>
-  );
-}
-
-const todayLabel = 'text-sm whitespace-nowrap text-stone-600 sm:text-[0.9375rem]';
-
-export function RangeTodayStrip({ calendarHref }: { calendarHref: string }) {
-  const now = useJapanNow();
-  const today = now?.date;
-  const lastDay = today ? addDays(today, DAY_COUNT - 1) : undefined;
-  const months = useMemo(() => (today && lastDay ? monthsBetween(today, lastDay) : []), [today, lastDay]);
-  // 施設トップの帯だけ、日付が届く前に今週の予定表を読み始める（schedule-client.ts）
-  useWarmUpThisWeek();
-  const schedule = useRangeSchedule(months);
-  const days = useMemo(
-    () =>
-      today ? Array.from({ length: DAY_COUNT }, (_, index) => getDayStatus(addDays(today, index), schedule)) : null,
-    [today, schedule],
-  );
-  useTodaySettledMark(schedule.state);
-  const todayStatus = days?.[0];
-  const nextOpen = days?.slice(1).find((day) => day.facility.open && schedule.state === 'ready')?.date;
-  const services = ['general', 'beam'] as const;
-  const answers = services.map((service) => ({
-    service,
-    text: headlineOf(service, todayStatus, now?.minutes),
-    tone: todayStatus ? serviceTone(service, todayStatus[service], todayStatus.facility) : ('unknown' as const),
-  }));
-  const details = services.map((service) => (todayStatus ? detailOf(service, todayStatus, nextOpen) : loadingDetail));
-  const note = details[0] === details[1] ? details[0] : details.filter(Boolean).join('／');
-  // 一般練習とビーム体験が同じ答え（休場日・同じ大会で終日利用不可など）なら1行にまとめ、赤い同じ文を2回並べない
-  const same =
-    todayStatus !== undefined && answers[0]?.text === answers[1]?.text && answers[0]?.tone === answers[1]?.tone;
-  // 予定表を読んで答えが替わったら（2行が1行にまとまるときも）、答えの欄を少し下から入れ直す（use-swap-motion.ts）
-  const answersRef = useSwapMotion<HTMLDListElement>([same, ...answers.map(({ text }) => text)].join('|'));
-
-  return (
-    <section aria-labelledby="range-today-heading" className="border-b border-stone-300 bg-white">
-      {/*
-        幅 768px 以上は2段にする: 上の段に見出し・日付と月の予定へのリンク、下の段に一般練習・ビーム体験の答えと理由。
-        狭い画面は、見出し・日付 → 答え → 理由 → リンクの順に縦に並べる
-      */}
-      <div
-        className={clsx(
-          pageContainer,
-          'grid gap-x-10 gap-y-1 pt-3 pb-1.5 sm:pt-4 sm:pb-2.5 md:grid-cols-[minmax(0,1fr)_auto] md:items-baseline',
-        )}
-      >
-        <div className="flex items-baseline justify-between gap-x-4 md:justify-start md:gap-x-6">
-          <h2
-            id="range-today-heading"
-            className={clsx(displayFont, 'text-xl whitespace-nowrap text-stone-900 max-[359px]:text-lg sm:text-2xl')}
-          >
-            本日の利用案内
-          </h2>
-          <p className="text-sm whitespace-nowrap text-stone-700 tabular-nums sm:text-base">
-            {todayStatus ? (
-              <>
-                {formatMonthDay(todayStatus.date)}
-                <span className="ml-2 font-bold text-stone-900">{dayHeadline(todayStatus)}</span>
-              </>
-            ) : (
-              ' '
-            )}
-          </p>
-        </div>
-        <a
-          href={calendarHref}
-          className="group focus-visible:ring-range-600 inline-flex min-h-9 items-center gap-1.5 text-sm font-bold whitespace-nowrap text-stone-900 focus-visible:ring-2 focus-visible:outline-none max-md:order-last max-md:justify-self-start"
-        >
-          <span className={growUnderline}>月の予定を見る</span>
-          <ArrowRightIcon className="text-park-700 h-[1em] w-[1em] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" />
-        </a>
-        <dl ref={answersRef} className="flex flex-wrap gap-x-10 gap-y-1 md:col-span-2">
-          {same ? (
-            <div className="flex flex-wrap items-baseline gap-x-3">
-              <dt className={todayLabel}>
-                <span className="sr-only">本日の</span>
-                {serviceLabels.general}・{serviceLabels.beam}とも
-              </dt>
-              <TodayAnswer text={answers[0]!.text} tone={answers[0]!.tone} />
-            </div>
-          ) : (
-            answers.map(({ service, text, tone }) => (
-              // 狭い画面では項目名の列を取り、答えの時刻が折り返しても項目名の下に回り込まない（項目名だけの行を作らない）
-              <div
-                key={service}
-                className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-baseline gap-x-3 md:flex md:flex-wrap"
-              >
-                <dt className={todayLabel}>
-                  <span className="sr-only">本日の</span>
-                  {serviceLabels[service]}
-                </dt>
-                <TodayAnswer text={text} tone={tone} />
-              </div>
-            ))
-          )}
-        </dl>
-        <p className="min-h-[1.25rem] text-xs leading-relaxed text-stone-600 sm:text-[0.8125rem] md:col-span-2">
-          {schedule.state === 'error' ? (
-            <>
-              予定表を読み込めませんでした。
-              <NoticesFallback />
-            </>
-          ) : (
-            note
-          )}
-        </p>
-        {/* JavaScript が動かないと答えが「読み込み中」のまま残るので、確かめる先を示す */}
-        <noscript>
-          <p className="text-xs leading-relaxed text-stone-700 sm:text-[0.8125rem] md:col-span-2">
-            JavaScript が無効のため、本日の利用案内を表示できません。
-            <NoticesFallback />
-            当日の状況は射撃場（{shootingRange.telephone}）へお問い合わせください。
-          </p>
-        </noscript>
-      </div>
-    </section>
   );
 }

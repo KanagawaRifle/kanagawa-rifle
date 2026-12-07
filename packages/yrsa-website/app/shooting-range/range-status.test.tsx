@@ -3,7 +3,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { RangeStatusPanel, RangeTodayStrip } from './_components/range-status';
+import { RangeStatusPanel } from './_components/range-status';
+import { RangeTodayStrip } from './_components/range-today-strip';
 import { allDayItem, fixtureEnv, mockCalendar, polyfillDialog } from './_lib/calendar-fixture';
 
 vi.hoisted(() => {
