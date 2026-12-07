@@ -102,8 +102,10 @@ http2
     { key: readFileSync(join(work, 'key.pem')), cert: readFileSync(join(work, 'cert.pem')), allowHTTP1: true },
     (request, response) => {
       respond(request, response).catch((error) => {
-        response.writeHead(502);
-        response.end(String(error));
+        // 失敗の内容はこの端末にだけ出す。応答には例外の文字を載せず、HTML として読まれないよう文字だけの型にする
+        console.error(error);
+        response.writeHead(502, { 'content-type': 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff' });
+        response.end('upstream request failed');
       });
     },
   )
