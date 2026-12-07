@@ -181,8 +181,9 @@ function EventItem({ item, date, today }: { item: DayEvent; date: DateKey; today
       )}
       {event.descriptionHtml && (
         // 開閉の印は、よくある質問（faq-list.tsx）と同じ CSS の細い線の「＋」「−」にする（ブラウザの三角の印は出さない）
-        <details className="group mt-1.5 text-sm">
-          <summary className="focus-visible:ring-range-600 inline-flex min-h-6 cursor-pointer list-none items-center gap-2 font-bold text-stone-900 hover:underline hover:underline-offset-4 focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+        // 開閉に合わせて高さを滑らかに伸び縮みさせる（data-range-details。app/globals.css）
+        <details className="group mt-1.5 text-sm" data-range-details="">
+          <summary className="focus-visible:ring-range-600 inline-flex min-h-6 cursor-pointer list-none items-center gap-2 font-bold text-stone-900 underline decoration-transparent underline-offset-4 hover:decoration-current focus-visible:ring-2 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
             予定表のメモ
             <span
               aria-hidden="true"
@@ -318,6 +319,8 @@ export function DayDialog({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
+      // 開くときは、暗くなる背景の上に少し下から現れる（app/globals.css の「射撃場のページの動き」。閉じるときは動かさない）
+      data-range-dialog=""
       // 見出しと「閉じる」を上下に固定し、間の案内だけを動かす（狭い画面でも、下まで動かさずに閉じられる）。
       // 開いていないダイアログを隠す既定の表示を消さないよう、並べ方（flex）は開いているときだけにする。
       // 暗くした背景で白い欄が十分に浮くので、黒い枠線は付けない
@@ -346,7 +349,7 @@ export function DayDialog({
             <button
               type="button"
               onClick={close}
-              className="bg-park-700 hover:bg-park-800 focus-visible:ring-range-600 min-h-11 px-5 text-sm font-bold text-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+              className="bg-park-700 hover:bg-park-800 focus-visible:ring-range-600 min-h-11 px-5 text-sm font-bold text-white transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
             >
               閉じる
             </button>

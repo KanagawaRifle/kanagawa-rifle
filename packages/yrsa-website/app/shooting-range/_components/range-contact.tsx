@@ -21,7 +21,7 @@ import { inlineLink, pageContainer, phoneLink, sectionHeading } from '../_lib/st
  */
 export function RangeContact() {
   return (
-    <section aria-labelledby="range-contact-heading" className="mt-auto bg-white">
+    <section aria-labelledby="range-contact-heading" data-range-section="" className="mt-auto bg-white">
       <div className={`${pageContainer} pb-16 sm:pb-20`}>
         <div>
           <h2 id="range-contact-heading" className={`${sectionHeading} mb-5 text-stone-900 sm:mb-7`}>

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ViewTransition } from 'react';
 
 import { Breadcrumb } from '@/components';
 import { type NarrowImage, narrowImages, type ProvisionalPhoto, provisionalPhotos } from '@/lib/provisional-photos';
@@ -7,6 +8,7 @@ import { cn } from '@/lib/utils';
 
 import { PageToc } from './page-toc';
 import { PhotoFill } from './range-photo';
+import { RangeSectionBar } from './range-section-bar';
 import { RangeLockup } from './range-site-header';
 import { rangePages, type RangePageKey } from '../_lib/pages';
 import { displayFont, pageContainer, prose } from '../_lib/styles';
@@ -15,7 +17,7 @@ import { displayFont, pageContainer, prose } from '../_lib/styles';
  * 射撃場ページのページ切り替え
  *
  * 白地に文字だけで並べ、表示中のページは太字と施設の色の下線で示す。どのページでも同じ位置に置き、
- * スクロールしても上端に残す。
+ * スクロールしても上端に残す。すぐ下に、いま読んでいる節の名前の細い帯（RangeSectionBar）を重ねる。
  */
 export function RangeNav({ current }: { current: RangePageKey }) {
   return (
@@ -24,7 +26,8 @@ export function RangeNav({ current }: { current: RangePageKey }) {
     <div className="sticky top-0 z-30 border-b border-stone-200 bg-white tracking-normal">
       <div className={cn(pageContainer, 'flex items-center max-sm:px-0')}>
         <RangeLockup className="mr-6 hidden lg:flex xl:mr-8" />
-        <nav aria-label="射撃場のページ" className="min-w-0 grow lg:ml-auto lg:grow-0">
+        {/* 表示中のページの印は、ページを開いたときに中央から伸びる（data-range-nav。app/globals.css） */}
+        <nav aria-label="射撃場のページ" className="min-w-0 grow lg:ml-auto lg:grow-0" data-range-nav="">
           <ul className="flex sm:-ml-3 md:-ml-4 lg:-mr-3 lg:ml-0 xl:-mr-4" role="list">
             {Object.entries(rangePages).map(([key, page]) => {
               const isActive = key === current;
@@ -41,8 +44,8 @@ export function RangeNav({ current }: { current: RangePageKey }) {
                       'focus-visible:ring-range-600 relative flex min-h-12 items-center justify-center px-1.5 text-sm whitespace-nowrap focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset max-[359px]:px-1 sm:px-3 md:min-h-14 md:px-4 md:text-[0.9375rem] lg:px-3 lg:text-sm xl:px-4 xl:text-[0.9375rem]',
                       // 表示中のページは、文字を太くして下に線を引く（色だけに頼らない）
                       isActive
-                        ? 'after:bg-park-600 font-bold text-stone-900 after:absolute after:inset-x-1.5 after:-bottom-px after:h-[3px] max-[359px]:after:inset-x-1 sm:after:inset-x-3 md:after:inset-x-4 lg:after:inset-x-3 xl:after:inset-x-4'
-                        : 'font-medium text-stone-700 hover:text-stone-900 hover:underline hover:underline-offset-4',
+                        ? 'font-bold text-stone-900'
+                        : 'font-medium text-stone-700 underline decoration-transparent underline-offset-4 hover:text-stone-900 hover:decoration-current',
                     )}
                   >
                     {/* 狭い画面では短い名前を見せ、読み上げはどの幅でも正式な名前にする */}
@@ -50,6 +53,19 @@ export function RangeNav({ current }: { current: RangePageKey }) {
                       {page.shortLabel}
                     </span>
                     <span className="max-md:sr-only">{page.label}</span>
+                    {/*
+                      表示中のページの下線。射撃場の中でページを移ると、前のページの位置から新しいページの位置へ滑る
+                      （React の ViewTransition。同じ名前の線を前後のページで対にする）。射撃場の外へ出入りするときは動かさない
+                    */}
+                    {isActive && (
+                      <ViewTransition name="range-nav-current" share="auto" default="none">
+                        <span
+                          aria-hidden="true"
+                          data-range-nav-current=""
+                          className="bg-park-600 absolute inset-x-1.5 -bottom-px h-[3px] max-[359px]:inset-x-1 sm:inset-x-3 md:inset-x-4 lg:inset-x-3 xl:inset-x-4"
+                        />
+                      </ViewTransition>
+                    )}
                   </Link>
                 </li>
               );
@@ -57,6 +73,7 @@ export function RangeNav({ current }: { current: RangePageKey }) {
           </ul>
         </nav>
       </div>
+      <RangeSectionBar />
     </div>
   );
 }
@@ -124,6 +141,24 @@ export function TitleBand({
 const titleText = `${displayFont} [word-break:auto-phrase]`;
 
 /**
+ * ページを開いたときに、ピンクの帯の中から立ち上がる文字（data-range-rise。動きは app/globals.css）
+ *
+ * 外側の枠の下端で切り取り、内側の文字を下から持ち上げる。文字の並びと読み上げは変わらない。
+ * delay は立ち上がりを遅らせる秒数（施設トップの2行の名前を、上の行から順に出す）。
+ */
+function RiseText({ children, className, delay }: { children: React.ReactNode; className?: string; delay?: number }) {
+  return (
+    <span
+      data-range-rise=""
+      className={className}
+      style={delay === undefined ? undefined : ({ '--range-rise-delay': `${delay}s` } as React.CSSProperties)}
+    >
+      <span>{children}</span>
+    </span>
+  );
+}
+
+/**
  * 施設トップの見出し（h1）。「くりはま花の国」を小さく、「エアライフル射撃場」を特大（幅 870px 以上で 88px）にする
  *
  * 施設名（16字）を2行に組み、「エアライフル射撃場」の9字は幅 360px でも1行に収める（文字の大きさを画面の幅で決める）。
@@ -135,17 +170,19 @@ export function RangeOverviewTitle() {
   return (
     <h1 className={cn(titleText, 'leading-[1.05]')}>
       {rest === null ? (
-        <span className="block text-[clamp(1.75rem,6vw,5rem)]">{heading}</span>
+        <RiseText className="block text-[clamp(1.75rem,6vw,5rem)]">{heading}</RiseText>
       ) : (
         <>
-          <span className="text-park-100 block text-[1.0625rem] leading-snug sm:text-xl md:text-2xl lg:text-[1.75rem]">
+          <RiseText className="text-park-100 block text-[1.0625rem] leading-snug sm:text-xl md:text-2xl lg:text-[1.75rem]">
             {shootingRange.park}
-          </span>
+          </RiseText>
           {/*
             見出しの書体の仮名を詰めた（palt）ので、9字は約 8.5 字分の幅になる。幅 360〜390px の端末でも本文の幅の 9 割ほどまで大きくし
             （32px では幅の 4 分の 3 ほどで、特大の名前に見えなかった。2026-12-07）、幅 320px でも1行に収める
           */}
-          <span className="mt-1 block text-[clamp(2rem,10.2vw,5.5rem)] whitespace-nowrap">{rest}</span>
+          <RiseText className="mt-1 block text-[clamp(2rem,10.2vw,5.5rem)] whitespace-nowrap" delay={0.22}>
+            {rest}
+          </RiseText>
         </>
       )}
     </h1>
@@ -208,7 +245,7 @@ export function RangeHeader({ current, lead, toc }: RangeHeaderProps) {
         >
           {/* 幅 768〜1023px でも施設トップの施設名との差が開きすぎないよう、画面の幅に合わせて大きくする（幅 900px 以上で 72px） */}
           <h1 className={cn(titleText, 'text-[clamp(2rem,8vw,4.5rem)] leading-[1.15]')}>
-            {rangePages[current].heading}
+            <RiseText>{rangePages[current].heading}</RiseText>
           </h1>
         </TitleBand>
         {(lead || toc) && (

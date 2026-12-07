@@ -12,6 +12,9 @@ const narrowMedia = '(max-width: 767px)';
  * 最初の画面に入る写真は eager にし、いちばん大きな1枚だけ priority（fetchPriority="high"）にする。
  * 幅 800px に縮めた WebP がある写真は、sizes に合わせてブラウザが大きさを選ぶ。
  * narrow を渡すと、幅 768px 未満ではその切り抜きを読む（最初の画面の写真を小さくし、モバイルの LCP を速くする）。
+ * 最初の画面の写真（eager・priority）は、ページを開いたときにわずかに寄った所から引き（data-range-hero）、
+ * ほかの写真は、画面に入ったときに現れる（data-range-motion="photo"。動きは app/globals.css の「射撃場のページの動き」）。
+ * 写真を少し拡大して動かすので、枠の外へはみ出した部分は切り取る。
  */
 export function PhotoFill({
   photo,
@@ -38,8 +41,13 @@ export function PhotoFill({
   narrow?: NarrowImage;
   className?: string;
 }) {
+  const firstScreen = eager || priority;
   return (
-    <picture className="block h-full min-h-0 w-full bg-stone-200">
+    <picture
+      className="block h-full min-h-0 w-full overflow-hidden bg-stone-200"
+      data-range-hero={firstScreen ? '' : undefined}
+      data-range-motion={firstScreen ? undefined : 'photo'}
+    >
       {narrow && <source media={narrowMedia} type="image/avif" srcSet={narrow.avif} sizes={narrow.sizes} />}
       {narrow && <source media={narrowMedia} type="image/webp" srcSet={narrow.webp} sizes={narrow.sizes} />}
       <source

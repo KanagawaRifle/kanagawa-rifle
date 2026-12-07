@@ -46,6 +46,7 @@ import {
   noteList,
   pageContainer,
   prose,
+  sectionAnchor,
   sectionStack,
   subHeading,
   tableHead,
@@ -252,7 +253,7 @@ export default function BeamRiflePage() {
               services={['beam', 'general']}
               focus="beam"
             />
-            <div id="dates-calendar" className="scroll-mt-16">
+            <div id="dates-calendar" className={sectionAnchor}>
               <RangeCalendar focus="beam" />
             </div>
           </div>

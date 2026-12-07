@@ -371,6 +371,8 @@ export default function ShootingRangeAccessPage() {
  * 線と丸は CSS で描き、読み上げは地点名・説明・写真・所要時間の順になる。
  * photoBeside を付けると、幅 1024px 以上で写真（と説明）を各地点の文の右に並べる（写真がある地点だけ。
  * 写真が届いたら、文と写真を見比べながら進める）。
+ * 地点が画面に入ったら、丸を出してから次の地点への線を上から下へ順に引き、線が届くころに次の丸を出す
+ * （data-range-motion="line"・data-range-stop。app/globals.css）。
  */
 function RouteSteps({ label, steps, photoBeside = false }: { label: string; steps: Step[]; photoBeside?: boolean }) {
   return (
@@ -380,10 +382,12 @@ function RouteSteps({ label, steps, photoBeside = false }: { label: string; step
         return (
           <li
             key={step.title}
+            data-range-motion="line"
             className="not-last:before:bg-park-200 relative grid grid-cols-[1.25rem_1fr] gap-x-4 pb-8 not-last:before:absolute not-last:before:top-4 not-last:before:-bottom-1 not-last:before:left-2.5 not-last:before:w-0.5 not-last:before:-translate-x-1/2 last:pb-0"
           >
             <span
               aria-hidden="true"
+              data-range-stop=""
               className={cn(
                 'border-park-700 relative z-10 mt-[0.4375rem] h-4 w-4 justify-self-center rounded-full border-2',
                 isLast ? 'bg-park-700' : 'bg-white',

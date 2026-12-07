@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 
-import { sectionBand, sectionBandPark, sectionHeading } from '../_lib/styles';
+import { sectionAnchor, sectionBand, sectionBandPark, sectionHeading } from '../_lib/styles';
 
 interface RangeSectionProps {
   /** 見出しの id。ページ内リンクの移動先にもなる */
@@ -22,13 +22,15 @@ interface RangeSectionProps {
  * 見出しを上に置き、余白を空けて内容を続ける。見出しに縦線・部分的な下線・下の罫線は付けない。
  * 中の表や一覧は、それぞれ上端に細い罫線を引く。band を付けると、画面の幅いっぱいの薄い灰色の面に置く。
  * 上端に残るページ切り替えに見出しが隠れないよう、移動先に余白を取る。
+ * 見出しがページ切り替えの下へ隠れると、節の名前をページ切り替えの下の細い帯に出す（data-range-section。range-section-bar.tsx）。
  */
 export function RangeSection({ id, title, band = false, className, children }: RangeSectionProps) {
   return (
     <section
       id={id}
       aria-labelledby={`${id}-heading`}
-      className={cn('scroll-mt-16', band === 'park' ? sectionBandPark : band && sectionBand, className)}
+      data-range-section=""
+      className={cn(sectionAnchor, band === 'park' ? sectionBandPark : band && sectionBand, className)}
     >
       <h2 id={`${id}-heading`} className={cn(sectionHeading, 'mb-6 sm:mb-10', band !== 'park' && 'text-stone-900')}>
         {title}

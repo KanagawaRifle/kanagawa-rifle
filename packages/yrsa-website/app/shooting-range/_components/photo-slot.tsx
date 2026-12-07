@@ -19,7 +19,8 @@ export function PhotoSlot({ photo, className }: { photo: RangePhoto; className?:
   if (!photo.src) return null;
   return (
     <figure className={cn('max-w-sm', className)}>
-      <picture className="block aspect-[4/3] bg-stone-200">
+      {/* 画面に入ったときに現れる（range-photo.tsx の PhotoFill と同じ動き） */}
+      <picture className="block aspect-[4/3] overflow-hidden bg-stone-200" data-range-motion="photo">
         {photo.avif && <source type="image/avif" srcSet={photo.avif} />}
         {photo.webp && <source type="image/webp" srcSet={photo.webp} />}
         <Image

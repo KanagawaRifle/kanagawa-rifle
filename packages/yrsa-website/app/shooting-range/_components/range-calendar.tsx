@@ -47,7 +47,7 @@ const focusRing =
  * 前後の月へのボタン。枠で囲まず、ほかの「詳しく見る」のリンク（MoreLink）と同じく墨色の太字に公園のピンクの矢印を添える
  * （灰色の枠のボタンが2つ並ぶと、ブラウザの既定の部品のように見えた。2026-12-07）。押せない月は灰色にする
  */
-const navButton = `group inline-flex min-h-11 items-center gap-1.5 px-2 text-sm font-bold text-stone-900 underline-offset-4 enabled:hover:underline disabled:cursor-not-allowed disabled:text-stone-400 ${focusRing}`;
+const navButton = `group inline-flex min-h-11 items-center gap-1.5 px-2 text-sm font-bold text-stone-900 underline decoration-transparent underline-offset-4 enabled:hover:decoration-current disabled:cursor-not-allowed disabled:text-stone-400 ${focusRing}`;
 const navArrow = 'text-park-700 h-[1em] w-[1em] shrink-0 group-disabled:text-stone-300';
 /**
  * 日付の入力欄と、その日を調べるボタン。月の表を見ればたいてい足りる補助の操作なので、塗りつぶしのボタンにせず、
@@ -113,6 +113,8 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
   // 表示する月と、Tab で入る日付。利用者が動かすまでは今日（日付が分かるまでは null）
   const [chosenMonth, setMonth] = useState<MonthKey | null>(null);
   const [chosenCursor, setCursor] = useState<DateKey | null>(null);
+  // 月を移った向き。表の日付を、移った向き（次の月なら右）から滑らせて入れ替える（app/globals.css の data-range-month-shift）
+  const [shift, setShift] = useState<'next' | 'prev' | null>(null);
   const month = chosenMonth ?? (today ? monthOf(today) : null);
   const cursor = chosenCursor ?? today ?? null;
   const moveFocus = useRef(false);
@@ -131,6 +133,7 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
 
   const goTo = (date: DateKey, focusAfter = true) => {
     if (!inRange(monthOf(date))) return;
+    if (month && monthOf(date) !== month) setShift(monthOf(date) > month ? 'next' : 'prev');
     setMonth(monthOf(date));
     setCursor(date);
     moveFocus.current = focusAfter;
@@ -222,7 +225,8 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
                 ))}
               </tr>
             </thead>
-            <tbody>
+            {/* 月が替わると日付の行を作り直し、移った向きから滑らせて入れる。選んでいた日付へは作り直した後にフォーカスを移す */}
+            <tbody key={month} data-range-month-shift={shift ?? undefined}>
               {weeks.map((week) => (
                 <tr key={week.find(Boolean)!.date}>
                   {week.map((day, index) =>
