@@ -61,12 +61,19 @@ export const shootingRange = {
 /**
  * 射撃場がある公園「くりはま花の国」の外部ページ
  *
- * 構造化データで公園を同定するために使う（2026年12月に表示を確認）。どれも公園全体のページで、射撃場だけのページではない。
+ * 構造化データで公園を同定するためと、射撃場のページから公園の案内へつなぐために使う（2026年12月に表示を確認）。
+ * どれも公園のページで、射撃場だけのページではない。
  */
 export const parkLinks = {
   /** 指定管理者が運営する公園の公式サイト */
   official: 'https://www.kanagawaparks.com/kurihama/',
   wikipedia: 'https://ja.wikipedia.org/wiki/%E3%81%8F%E3%82%8A%E3%81%AF%E3%81%BE%E8%8A%B1%E3%81%AE%E5%9B%BD',
+  /**
+   * 公園の「スポーツ施設」。指定管理者によるエアライフル場の案内（開場時間・料金・駐車場）がある（2026-12-07 に表示を確認）
+   *
+   * アーチェリー場・トランポリン施設と同じページで、エアライフル場の節へ直接飛べるアンカーは無いので、ページ全体を指す。
+   */
+  sports: 'https://www.kanagawaparks.com/kurihama/facility/sports.html',
   /** 公園の交通アクセス。第1・第2駐車場の台数・料金・入庫時間がある（2026-12-05 に表示を確認） */
   access: 'https://www.kanagawaparks.com/kurihama/access.html',
   /**
