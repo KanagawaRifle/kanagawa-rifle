@@ -19,21 +19,25 @@ describe('NearViewFrame', () => {
         return { observe, disconnect };
       }),
     );
-    render(<NearViewFrame src="https://www.google.com/maps/embed?pb=x" title="射撃場の地図" />);
-    const frame = screen.getByTitle('射撃場の地図');
-    // 開いたときは読み込まない（内容の短いページで、地図の 600KiB ほどを最初に読まない）
-    expect(frame).not.toHaveAttribute('src');
-    expect(observe).toHaveBeenCalledWith(frame);
+    const { container } = render(
+      <NearViewFrame src="https://www.google.com/maps/embed?pb=x" title="射撃場の地図" className="aspect-[2/1]" />,
+    );
+    const box = container.firstElementChild;
+    // 開いたときは読み込まない（内容の短いページで、地図の 600KiB ほどを最初に読まない）。
+    // 中身の無い iframe（about:blank）も置かず、同じ大きさの枠だけを置く
+    expect(box).toHaveClass('aspect-[2/1]');
+    expect(screen.queryByTitle('射撃場の地図')).toBeNull();
+    expect(observe).toHaveBeenCalledWith(box);
     act(() => notify([{ isIntersecting: false }]));
-    expect(frame).not.toHaveAttribute('src');
+    expect(screen.queryByTitle('射撃場の地図')).toBeNull();
     act(() => notify([{ isIntersecting: true }]));
-    expect(frame).toHaveAttribute('src', 'https://www.google.com/maps/embed?pb=x');
+    expect(screen.getByTitle('射撃場の地図')).toHaveAttribute('src', 'https://www.google.com/maps/embed?pb=x');
     expect(disconnect).toHaveBeenCalled();
   });
 
-  it('loads at once where IntersectionObserver is missing', () => {
+  it('loads at once where IntersectionObserver is missing', async () => {
     vi.stubGlobal('IntersectionObserver', undefined);
     render(<NearViewFrame src="https://example.test/map" title="地図" />);
-    expect(screen.getByTitle('地図')).toHaveAttribute('src', 'https://example.test/map');
+    expect(await screen.findByTitle('地図')).toHaveAttribute('src', 'https://example.test/map');
   });
 });

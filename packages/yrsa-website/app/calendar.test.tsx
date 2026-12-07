@@ -123,6 +123,55 @@ describe('home calendar accessibility', () => {
     >[0]);
     expect(cell).not.toHaveAttribute('aria-labelledby');
   });
+
+  it('reads the month as a plain table named by its title, with weekday headers and full dates', async () => {
+    const { container } = render(<GoogleCalendar />);
+    // FullCalendar の月の表の作り（入れ子の枠の表を省いたもの）
+    container.firstElementChild!.insertAdjacentHTML(
+      'beforeend',
+      `<h2 id="fc-dom-1">2026年12月</h2>
+      <div class="fc-view-harness" aria-labelledby="fc-dom-1">
+        <table role="grid" class="fc-scrollgrid"><tbody role="rowgroup">
+          <tr role="row"><th role="columnheader"><a class="fc-col-header-cell-cushion" aria-label="日曜日">日</a></th></tr>
+          <tr role="row"><td role="gridcell"><a class="fc-daygrid-day-number" aria-label="2026年11月29日">29日</a></td></tr>
+        </tbody></table>
+      </div>`,
+    );
+    // 矢印キーで日付を移る操作は無いので grid ではなく table として、見出しの月を名前にする
+    const table = await screen.findByRole('table', { name: '2026年12月' });
+    expect(container.querySelector('.fc-view-harness')).not.toHaveAttribute('aria-labelledby');
+    // 名前を持てない a（href なし）の曜日は、列の見出しへ移す
+    expect(screen.getByRole('columnheader', { name: '日曜日' })).toBeInTheDocument();
+    expect(table.querySelector('a[aria-label]')).toBeNull();
+    expect(screen.getByRole('cell')).toBeInTheDocument();
+    expect(screen.queryByRole('gridcell')).toBeNull();
+    // 日付の数字は見た目のまま、読み上げには年月日を添える
+    const content = state.options.dayCellContent as (arg: { date: Date; dayNumberText: string }) => { html: string };
+    const day = document.createElement('div');
+    day.innerHTML = content({ date: new Date(2026, 10, 29), dayNumberText: '29日' }).html;
+    expect(day.querySelector('[aria-hidden="true"]')).toHaveTextContent('29日');
+    expect(day.querySelector('.sr-only')).toHaveTextContent('2026年11月29日');
+  });
+});
+
+describe('annual plan calendar accessibility', () => {
+  it('names the list by the fiscal year and makes each date head the rows under it', async () => {
+    const { container } = render(<TerminalCalendar />);
+    container.firstElementChild!.insertAdjacentHTML(
+      'beforeend',
+      `<h2 id="fc-dom-1">2026年度</h2>
+      <div class="fc-view-harness" aria-labelledby="fc-dom-1">
+        <table class="fc-list-table"><tbody>
+          <tr class="fc-list-day"><th scope="colgroup" colspan="3" id="day"><a class="fc-list-day-text" aria-label="2026年4月25日">2026年4月25日</a></th></tr>
+          <tr><td headers="day">終日</td></tr>
+        </tbody></table>
+      </div>`,
+    );
+    await screen.findByRole('table', { name: '2026年度' });
+    // 日付の見出しは列のまとまり（colgroup）ではなく、下に続く行のまとまりの見出し
+    expect(container.querySelector('.fc-list-day > th')).toHaveAttribute('scope', 'rowgroup');
+    expect(container.querySelector('a[aria-label]')).toBeNull();
+  });
 });
 
 describe('annual plan calendar loading', () => {

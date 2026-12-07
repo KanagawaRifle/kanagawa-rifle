@@ -53,6 +53,7 @@
     "kbps",
     "workstate",
     "keyout",
-    "connectionfailed"
+    "connectionfailed",
+    "jitless"
   ]
 }

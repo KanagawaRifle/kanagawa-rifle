@@ -11,6 +11,7 @@ import { env } from '@/lib/env';
 import { sanitizeHtml } from '@/lib/sanitize';
 
 import styles from './terminal-calendar.module.css';
+import { useFullCalendarA11y } from '../../_components/use-full-calendar-a11y';
 
 interface EventDetail {
   title: string;
@@ -76,6 +77,8 @@ export function TerminalCalendar() {
   const [fiscalYear, setFiscalYear] = useState(getCurrentFiscalYear());
   // 最初の予定を読み込み終えるまで、後ろのコマンドの行を隠す（terminal.module.css の .afterCalendar）
   const wrapperRef = useRef<HTMLDivElement>(null);
+  // 一覧の表に年度の名前を付け、日付の見出しを行の見出しとして読ませる（use-full-calendar-a11y.ts）
+  useFullCalendarA11y(wrapperRef);
 
   const fiscalYearRange = getFiscalYearRange(fiscalYear);
 

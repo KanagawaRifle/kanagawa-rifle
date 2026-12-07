@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+// ブラウザの予定表（トップ・/projects）もこのファイルを読む。Zod は最初の検証で Function('') を試して eval が使えるかを調べ、
+// 本番の CSP（unsafe-eval なし）がそれを止めて違反として記録する（Lighthouse のベストプラクティスの inspector-issues）。
+// jitless にすると試さずに検証する
+z.config({ jitless: true });
+
 const createEnv = () => {
   const EnvSchema = z.object({
     GOOGLE_CALENDAR_API_KEY: z.string().min(1, 'Google Calendar API Key is required'),
