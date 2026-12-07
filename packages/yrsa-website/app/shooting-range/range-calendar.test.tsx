@@ -151,8 +151,9 @@ describe('RangeCalendar', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
     // 過ぎた日の大会も、成績を予定表に書けば開ける。成績を書いた月例会では、成績の一覧へのリンクを重ねない
-    fireEvent.change(screen.getByLabelText('日付を指定して調べる'), { target: { value: '2026-11-28' } });
-    fireEvent.click(screen.getByRole('button', { name: 'この日の案内を見る' }));
+    fireEvent.click(screen.getByRole('button', { name: '前の月' }));
+    await screen.findByText('2026年11月');
+    fireEvent.click(cellButton(/^11月28日（土）/));
     const past = await screen.findByRole('dialog', { name: '11月28日（土）の利用案内' });
     await waitFor(() =>
       expect(within(past).getByRole('link', { name: /成績を開く/ })).toHaveAttribute(
@@ -171,12 +172,15 @@ describe('RangeCalendar', () => {
     expect(screen.queryByRole('region', { name: '2026年12月の予定' })).toBeNull();
   });
 
-  it('looks up a date typed into the date field', async () => {
+  it('looks up a day of another month with the month buttons, and has no separate date field', async () => {
     mockCalendar({});
     setJapanTime('2026-12-05T10:00');
     await renderCalendar();
-    fireEvent.change(screen.getByLabelText('日付を指定して調べる'), { target: { value: '2027-01-12' } });
-    fireEvent.click(screen.getByRole('button', { name: 'この日の案内を見る' }));
+    // 月の表と同じことしかできない日付の入力欄は置かない（2026-12-07）
+    expect(screen.queryByLabelText('日付を指定して調べる')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '次の月' }));
+    await screen.findByText('2027年1月');
+    fireEvent.click(cellButton(/^1月12日（火）/));
     const dialog = await screen.findByRole('dialog', { name: '1月12日（火）の利用案内' });
     await waitFor(() => expect(dialog).toHaveTextContent('休場日（祝日明けの休場）'));
     expect(screen.getByText('2027年1月')).toBeVisible();
