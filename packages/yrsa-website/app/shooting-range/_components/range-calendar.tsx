@@ -50,14 +50,6 @@ const focusRing =
  */
 const navButton = `group inline-flex min-h-11 items-center gap-1.5 px-2 text-sm font-bold text-stone-900 underline decoration-transparent underline-offset-4 enabled:hover:decoration-current disabled:cursor-not-allowed disabled:text-stone-400 ${focusRing}`;
 const navArrow = 'text-park-700 h-[1em] w-[1em] shrink-0 group-disabled:text-stone-300';
-/**
- * 日付の入力欄と、その日を調べるボタン。月の表を見ればたいてい足りる補助の操作なので、塗りつぶしのボタンにせず、
- * 入力欄とボタンを1本の枠につなげて検索欄のように組む（ピンクの塗りつぶしのボタンが表の下で目立ち、申込書の欄のように見えた。
- * 入力欄とボタンを離して置くと、枠の箱が2つ並んで見えた。2026-12-07）
- */
-// 入力欄の枠は白地で 3:1 以上の灰色（stone-500）にして、入力できる場所だと分かるようにする（WCAG 1.4.11）
-const dateInput = `min-h-11 border border-stone-500 bg-white px-3 text-base text-stone-900 hover:border-stone-900 ${focusRing}`;
-const submitButton = `relative -ml-px inline-flex min-h-11 items-center border border-stone-500 bg-white px-4 text-sm font-bold text-stone-900 hover:border-stone-900 hover:bg-stone-50 ${focusRing}`;
 
 function daysInMonth(month: MonthKey): DateKey[] {
   const { year, month: value } = parseDateKey(`${month}-01`);
@@ -105,6 +97,9 @@ interface RangeCalendarProps {
 /**
  * 月の予定表。日付を選ぶと、その日の一般練習・ビーム体験と予定の詳しい案内を開く
  *
+ * 別の日は、前後の月へのボタン（今月の前後12か月まで）と日付のボタンで調べる。表の下に日付の入力欄は置かない
+ * （表の日付のボタンと同じことしかできず、予定を調べる部品がページに重なっていた。2026-12-07）。
+ *
  * 施設トップの「本日」の欄と同じ予定・同じ判定（lib/range-schedule.ts）を使う。
  * 日付のボタンは矢印キーで移動でき（Tab で入るのは選んだ日付だけ）、Enter で詳しい案内を開き、閉じるとその日付に戻る。
  */
@@ -120,8 +115,7 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
   const cursor = chosenCursor ?? today ?? null;
   const moveFocus = useRef(false);
   const tableRef = useRef<HTMLTableElement>(null);
-  const inputId = useId();
-  const [inputDate, setInputDate] = useState('');
+  const listId = useId();
 
   const months = useMemo(() => (month ? [month] : []), [month]);
   const schedule = useRangeSchedule(months);
@@ -309,8 +303,8 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
           </div>
 
           {showList && (
-            <section aria-labelledby={`${inputId}-list`} className="mt-5">
-              <h3 id={`${inputId}-list`} className="text-base font-bold text-stone-900">
+            <section aria-labelledby={listId} className="mt-5">
+              <h3 id={listId} className="text-base font-bold text-stone-900">
                 {formatMonth(month)}の予定
               </h3>
               {schedule.state === 'ready' ? (
@@ -360,34 +354,6 @@ export function RangeCalendar({ focus, showList = true }: RangeCalendarProps) {
               )}
             </section>
           )}
-
-          <form
-            className="mt-6 flex flex-wrap items-end gap-y-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (!inputDate || !inRange(monthOf(inputDate))) return;
-              goTo(inputDate, false);
-              dialog.open(inputDate);
-            }}
-          >
-            <div>
-              <label htmlFor={inputId} className="block text-sm text-stone-700">
-                日付を指定して調べる
-              </label>
-              <input
-                id={inputId}
-                type="date"
-                value={inputDate}
-                min={firstMonth ? `${firstMonth}-01` : undefined}
-                max={lastMonth ? daysInMonth(lastMonth).at(-1) : undefined}
-                onChange={(event) => setInputDate(event.target.value)}
-                className={clsx(dateInput, 'mt-1')}
-              />
-            </div>
-            <button type="submit" className={submitButton}>
-              この日の案内を見る
-            </button>
-          </form>
 
           <p className="mt-4 text-xs leading-relaxed text-stone-700">
             {schedule.state === 'error' ? (

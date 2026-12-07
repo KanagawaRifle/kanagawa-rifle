@@ -119,7 +119,7 @@ function detailOf(service: ServiceKey, today: DayStatus, nextOpen?: DateKey): st
 interface RangeStatusPanelProps {
   /** 見出しのレベル。ページの見出し構造に合わせる */
   headingLevel?: 2 | 3;
-  /** 月の予定表（日付を指定して調べる場所）へのリンク先 */
+  /** 月の予定表（ほかの日を調べる場所）へのリンク先 */
   calendarHref: string;
   /** 「本日」の欄に出す項目。体験のページではビーム体験を先にする */
   services?: readonly ServiceKey[];
