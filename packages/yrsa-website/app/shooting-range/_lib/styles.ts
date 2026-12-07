@@ -137,8 +137,14 @@ export const growUnderline =
 export const subHeading =
   "text-base leading-snug font-bold text-balance text-stone-900 [font-feature-settings:'palt'] [word-break:auto-phrase] sm:text-lg";
 
-/** 項目名と内容を左右に並べる行（表の形の一覧）。項目名の列は表（FactTable）と同じ幅にする */
-export const infoRow = 'grid grid-cols-[6.5rem_1fr] gap-x-4 border-b border-stone-200 py-3.5 sm:grid-cols-[9rem_1fr]';
+/**
+ * 項目名と内容を左右に並べる行（表の形の一覧）。項目名の列は表（FactTable）と同じ幅にする
+ *
+ * 幅 640px 未満では左右に並べず、項目名を上に小さく、内容をその下に置く（体験のページの「体験の概要」と同じ組み方）。
+ * 狭い画面で項目名の列を取ると、「ペレット・標的紙」などの項目名が折り返し、内容も細い列で何行にも折り返して、
+ * 役所の施設案内の表のように見えた（2026-12-07）。
+ */
+export const infoRow = 'grid gap-x-4 gap-y-1 border-b border-stone-200 py-3.5 sm:grid-cols-[9rem_1fr]';
 export const infoLabel = 'pt-0.5 text-sm leading-6 text-stone-600 [word-break:auto-phrase]';
 export const infoBody = 'min-w-0';
 

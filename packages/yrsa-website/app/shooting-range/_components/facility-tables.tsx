@@ -44,7 +44,11 @@ export function FacilityTables() {
           <br />
           <span className="text-stone-700">BB弾を使うトイガン（玩具）は使えません</span>
         </FactRow>
-        <FactRow label="形式">{facility.structure}</FactRow>
+        <FactRow label="形式">
+          {facility.structure}
+          <br />
+          <span className="text-stone-700">{facility.structureNote}</span>
+        </FactRow>
         <FactRow label="空調">{facility.airConditioning}</FactRow>
         <FactRow label="ペレット・標的紙">射撃場で頒布しています</FactRow>
       </FactTable>
