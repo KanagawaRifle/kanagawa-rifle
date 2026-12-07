@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { ImageResponse } from 'next/og';
 
 import { siteConfig } from '@/lib/config';
@@ -27,8 +30,18 @@ export interface CreateOpengraphImageOptions {
 /**
  * OGP 画像を生成する
  */
-export function createOpengraphImage(options: CreateOpengraphImageOptions): ImageResponse {
+export async function createOpengraphImage(options: CreateOpengraphImageOptions): Promise<ImageResponse> {
   const { title, subtitle, theme = 'default', width = 1200, height = 630 } = options;
+
+  if (theme === 'modern') {
+    const lockup = rangeLockup(title);
+    const font = await loadRangeDisplayFont([lockup, title, subtitle ?? ''].join(''));
+    return new ImageResponse(renderRangeTheme(title, subtitle, lockup, font !== null), {
+      width,
+      height,
+      ...(font && { fonts: [{ name: RANGE_FONT, data: font, weight: 700, style: 'normal' }] }),
+    });
+  }
 
   const titleFontSize = title.length > 20 ? 52 : title.length > 12 ? 64 : 72;
 
@@ -52,8 +65,6 @@ function renderTheme(
       return renderCernTheme(title, subtitle, titleFontSize);
     case 'win95':
       return renderWin95Theme(title, subtitle, titleFontSize);
-    case 'modern':
-      return renderModernTheme(title, subtitle, titleFontSize);
     case 'terminal':
       return renderTerminalTheme(title, subtitle, titleFontSize);
     case 'glass':
@@ -626,15 +637,74 @@ function renderWin95Theme(title: string, subtitle: string | undefined, titleFont
   );
 }
 
+/** 射撃場のテーマの見出しの書体の名前（ImageResponse に渡す名前） */
+const RANGE_FONT = 'RangeDisplay';
+
+/** 射撃場のページの頭と同じ色（app/globals.css の --color-park-*） */
+const park = { 100: '#fde4ec', 200: '#f8b6cd', 700: '#c8004a', 900: '#6e0032' };
+
+/**
+ * ページの名前の上に添える施設名。施設トップ（名前がエアライフル射撃場）では公園の名前だけにし、施設名を2度書かない
+ */
+function rangeLockup(title: string): string {
+  return shootingRange.name.endsWith(title) ? shootingRange.park : shootingRange.name;
+}
+
+/**
+ * 射撃場のページの見出しの書体（Zen Kaku Gothic New Bold）を、画像に描く文字だけ Google Fonts から読む
+ *
+ * ページで使う書体のファイル（public/fonts/range-display.woff2）は見出しの文字だけの WOFF2 で、画像を描く satori は
+ * WOFF2 を読めず、副題の漢字も入っていない。next/og が日本語の文字を Google Fonts から読むのと同じ方法で、
+ * 太字を文字を絞って読む。読めなければ null を返し、next/og の既定の書体で描く（画像が出ないよりよい）。
+ */
+async function loadRangeDisplayFont(text: string): Promise<ArrayBuffer | null> {
+  try {
+    const query = new URLSearchParams({ family: 'Zen Kaku Gothic New:wght@700', text: [...new Set(text)].join('') });
+    const css = await (
+      await fetch(`https://fonts.googleapis.com/css2?${query.toString()}`, {
+        // TrueType を返させる（新しいブラウザの User-Agent では、satori の読めない WOFF2 が返る）
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10_6_8) AppleWebKit/533.21.1 (KHTML, like Gecko) Version/5.0.5 Safari/533.21.1',
+        },
+        signal: AbortSignal.timeout(5000),
+      })
+    ).text();
+    const url = /src: url\((.+?)\) format\('(?:opentype|truetype)'\)/.exec(css)?.[1];
+    if (!url) return null;
+    const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    return response.ok ? await response.arrayBuffer() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 射場の写真（協会の写真。ページの頭の写真と同じもの）。読めなければ写真の帯を置かない */
+function rangePhoto(): string | null {
+  try {
+    const data = readFileSync(join(process.cwd(), 'public/images/shooting-range/hero-2x.jpg'));
+    return `data:image/jpeg;base64,${data.toString('base64')}`;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * 射撃場ページのテーマ（テーマ名は共有済みの URL を変えないため modern のまま）
  *
- * ページの頭と同じ組み方にする: 白い帯に協会名・施設名・電話番号、その下の濃い緑の帯にページの名前。
- * 射撃場のページの決まり（README）に合わせ、グラデーション・影・角丸のカード・飾りの図形は使わない。
- * 色は app/globals.css の --color-range-*。
+ * ページの頭と同じ組み方にする: 上に射場の写真の帯、その下の公園のピンクの帯に、施設名と大きなページの名前。
+ * 以前の白い帯と濃い緑の帯（協会名・電話番号入り）は、ピンクに作り直したページと合わなくなった（2026-12-07）。
+ * 射撃場のページの決まりに合わせ、グラデーション・影・角丸のカード・飾りの図形は使わない。
  */
-function renderModernTheme(title: string, subtitle: string | undefined, titleFontSize: number): React.ReactElement {
-  const range = { 100: '#d4ebe2', 200: '#a9d6c4', 700: '#006a4b', 800: '#005a40', 900: '#00422f' };
+function renderRangeTheme(
+  title: string,
+  subtitle: string | undefined,
+  lockup: string,
+  hasDisplayFont: boolean,
+): React.ReactElement {
+  const photo = rangePhoto();
+  const titleFontSize = title.length > 9 ? 88 : 104;
+  const fontFamily = hasDisplayFont ? RANGE_FONT : 'sans-serif';
   return (
     <div
       style={{
@@ -642,36 +712,22 @@ function renderModernTheme(title: string, subtitle: string | undefined, titleFon
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        background: range[900],
-        fontFamily: 'sans-serif',
+        background: park[700],
+        fontFamily,
       }}
     >
-      {/* 白い帯（サイトのヘッダーと同じ並び） */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '28px 72px',
-          background: '#ffffff',
-          borderBottom: `6px solid ${range[800]}`,
-        }}
-      >
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <div style={{ display: 'flex', fontSize: '24px', color: '#44403c' }}>{siteConfig.name}</div>
-          <div style={{ display: 'flex', marginTop: '4px', fontSize: '38px', fontWeight: 'bold', color: range[900] }}>
-            {shootingRange.name}
-          </div>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-          <div style={{ display: 'flex', fontSize: '34px', fontWeight: 'bold', color: range[800] }}>
-            {shootingRange.telephone}
-          </div>
-          <div style={{ display: 'flex', fontSize: '20px', color: '#44403c' }}>射撃場直通</div>
-        </div>
-      </div>
+      {photo && (
+        // eslint-disable-next-line @next/next/no-img-element -- OGP 画像の中の写真（satori は img だけを描く）
+        <img
+          src={photo}
+          alt=""
+          width={1200}
+          height={250}
+          style={{ width: '100%', height: '250px', objectFit: 'cover', objectPosition: '50% 72%' }}
+        />
+      )}
 
-      {/* 濃い緑の帯（ページの見出し） */}
+      {/* ピンクの帯（ページの頭の TitleBand と同じく、施設名を小さく、ページの名前を大きく） */}
       <div
         style={{
           display: 'flex',
@@ -681,19 +737,27 @@ function renderModernTheme(title: string, subtitle: string | undefined, titleFon
           padding: '0 72px',
         }}
       >
+        <div style={{ display: 'flex', fontSize: '34px', fontWeight: 700, color: '#ffffff', letterSpacing: '-0.02em' }}>
+          {lockup}
+        </div>
         <div
           style={{
             display: 'flex',
+            marginTop: '6px',
             fontSize: `${titleFontSize}px`,
-            fontWeight: 'bold',
+            fontWeight: 700,
             color: '#ffffff',
-            lineHeight: 1.2,
+            lineHeight: 1.15,
+            // ページの見出しは仮名を詰めて組む（palt）。satori は palt を使わないので、字間を少し詰めて近づける
+            letterSpacing: '-0.05em',
           }}
         >
           {title}
         </div>
         {subtitle && (
-          <div style={{ display: 'flex', marginTop: '20px', fontSize: '32px', color: range[100] }}>{subtitle}</div>
+          <div style={{ display: 'flex', marginTop: '18px', fontSize: '32px', fontWeight: 700, color: park[100] }}>
+            {subtitle}
+          </div>
         )}
       </div>
 
@@ -701,10 +765,11 @@ function renderModernTheme(title: string, subtitle: string | undefined, titleFon
         style={{
           display: 'flex',
           margin: '0 72px',
-          padding: '20px 0 28px',
-          borderTop: '1px solid rgba(255, 255, 255, 0.2)',
+          padding: '18px 0 26px',
+          borderTop: `1px solid ${park[200]}`,
           fontSize: '22px',
-          color: range[200],
+          color: park[100],
+          fontFamily: 'sans-serif',
         }}
       >
         {siteConfig.baseUrl.replace('https://', '')}/shooting-range

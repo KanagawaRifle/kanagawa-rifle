@@ -42,6 +42,10 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+  // 射撃場の共有画像（app/api/ogp）は射場の写真を public からファイルとして読む。public のファイルは関数に含まれないので、明示して含める
+  outputFileTracingIncludes: {
+    '/api/ogp': ['./public/images/shooting-range/hero-2x.jpg'],
+  },
   async headers() {
     return [
       {
