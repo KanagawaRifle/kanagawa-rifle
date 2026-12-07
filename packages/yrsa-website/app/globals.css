@@ -16,7 +16,7 @@
 }
 
 /*
- * 射撃場ページ（app/shooting-range 以下）の色。bg-park-700・text-range-800 などで使う
+ * 射撃場ページ（/shooting-range 以下。実装は app/_shooting-range）の色。bg-park-700・text-range-800 などで使う
  *
  * 主役の色は、射撃場がある公園「くりはま花の国」のピンク（--color-park-*）。公園の公式サイトの主色 #e5004f（park-600）を基にした。
  * 体験の帯・体験のページの主役の節・主な操作のボタン・道順の線と丸・表示中のページの印に使い、フッターは同じ色相の深い色にする。
@@ -78,7 +78,18 @@
 }
 
 /*
- * 射撃場ページの見出しの書体。射撃場のページでだけ先読みする（app/shooting-range/layout.tsx）。
+ * 英語の射撃場のページ（/en/shooting-range。app/(en)/layout.tsx が html に lang="en" を付ける）の本文の書体。
+ * 欧文は端末の欧文の書体を先にし（日本語の書体の欧文は字幅が広く、英文が間延びして見える）、予定表の予定名・お知らせのような
+ * 日本語の文字は続く日本語の書体で出す（日本語の部分には lang="ja" を付けてあるので、中国語の字形にはならない）。
+ */
+html:lang(en) {
+  --font-range:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', roboto, 'Helvetica Neue', arial, 'Hiragino Sans',
+    'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Noto Sans CJK JP', 'Yu Gothic Medium', yugothic, meiryo, sans-serif;
+}
+
+/*
+ * 射撃場ページの見出しの書体。射撃場のページでだけ先読みする（app/_shooting-range/_components/range-layout.tsx）。
  * 読み込むまでは本文の書体で出し、届いたら差し替える（見出しは行の高さを決めてあるので、差し替えで下の内容は動かない）
  */
 @font-face {
@@ -107,7 +118,7 @@ html {
  * 射撃場のページでは、画面の上端にページ切り替え（高さ 49px、幅 768px 以上は 57px）と、その下に読んでいる節の名前の帯
  * （41px。range-section-bar.tsx）が残る。Tab キーで移動した先やページ内リンクの移動先がそれらに隠れないよう、
  * スクロールの上側に余白を取る（WCAG 2.4.11）。節へのリンクの移動先は、この余白を差し引いて元の位置
- * （画面の上端から 64px）に置く（app/shooting-range/_lib/styles.ts の sectionAnchor）。
+ * （画面の上端から 64px）に置く（app/_shooting-range/_lib/styles.ts の sectionAnchor）。
  */
 html:has([data-range-nav]) {
   --range-scroll-padding: 5.625rem;
@@ -167,7 +178,7 @@ html:has([data-range-nav]) {
 }
 
 /*
- * 花ごよみの「いま」（app/shooting-range/_components/park-season-now.tsx）
+ * 花ごよみの「いま」（app/_shooting-range/_components/park-season-now.tsx）
  *
  * 今日の季節の列（data-season-now）の、季節の中の位置（--season-now-at）に、公園の濃いピンクの縦の線を引き、
  * 季節の見出しを太字にして上に「いま」と書く。線は見ごろの帯の色（ピンクのコスモスなど）と重なっても見えるよう、両側を白く縁取る。
@@ -220,7 +231,7 @@ html:has([data-range-nav]) {
 @media screen and (prefers-reduced-motion: no-preference) {
   /*
    * ページ内のリンク（目次・「月の予定を見る」など）で、移動先まで滑らかに動かす。
-   * ページを移るときは Next.js が滑らかな動きを止める（app/layout.tsx の data-scroll-behavior）
+   * ページを移るときは Next.js が滑らかな動きを止める（app/(ja)/layout.tsx・app/(en)/layout.tsx の data-scroll-behavior）
    */
   html:has([data-range-action-bar]) {
     scroll-behavior: smooth;

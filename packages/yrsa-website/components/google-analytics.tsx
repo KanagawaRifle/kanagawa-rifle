@@ -10,7 +10,7 @@ const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
  * 環境変数 NEXT_PUBLIC_GA_MEASUREMENT_ID が設定されている場合のみ有効になります。
  *
  * @example
- * // app/layout.tsx
+ * // app/(ja)/layout.tsx
  * <GoogleAnalytics />
  */
 export function GoogleAnalytics() {

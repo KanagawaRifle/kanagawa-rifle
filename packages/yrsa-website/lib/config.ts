@@ -39,3 +39,11 @@ export const siteConfig = {
   /** 住所 */
   address: process.env.NEXT_PUBLIC_SITE_ADDRESS || defaults.address,
 } as const;
+
+/**
+ * サイト名（言語ごと）。英語は射撃場の英語のページのタイトル・共有の表示・フッターに使う
+ */
+export const siteNames = {
+  ja: siteConfig.name,
+  en: 'Yokosuka Rifle Shooting Association',
+} as const;

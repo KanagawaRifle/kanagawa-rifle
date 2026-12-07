@@ -16,6 +16,10 @@ interface BreadcrumbProps {
   current: string;
   /** サイトのトップの呼び名（既定は「ホーム」） */
   homeLabel?: string;
+  /** 読み上げで伝えるパンくずの名前（既定は「パンくずリスト」） */
+  label?: string;
+  /** サイトのトップの言語（ページの言語と違うとき。英語のページから日本語の協会トップへ案内するときなど） */
+  homeLang?: string;
   /**
    * 色。quiet は灰色の文字と下線のリンクで控えめに置くとき。inverse は濃い色の面の上に白い文字で置くとき
    * （射撃場のページの見出しの帯。app/globals.css の公園のピンク park-700 の上で 4.5:1 を超える色）
@@ -62,6 +66,8 @@ export function Breadcrumb({
   items,
   current,
   homeLabel = 'ホーム',
+  label = 'パンくずリスト',
+  homeLang,
   tone = 'default',
   className,
   prefetch,
@@ -94,11 +100,16 @@ export function Breadcrumb({
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
 
       {/* 視覚的なパンくずリスト */}
-      <nav aria-label="パンくずリスト" className={cn('text-sm', className)}>
+      <nav aria-label={label} className={cn('text-sm', className)}>
         <ol className="flex flex-wrap items-center gap-1">
-          {allItems.map((item) => (
+          {allItems.map((item, index) => (
             <li key={item.href} className="flex items-center">
-              <Link href={item.href} className={colors.link} prefetch={prefetch}>
+              <Link
+                href={item.href}
+                className={colors.link}
+                prefetch={prefetch}
+                hrefLang={index === 0 ? homeLang : undefined}
+              >
                 {item.name}
               </Link>
               <ChevronRightIcon className={cn('mx-1 h-4 w-4', colors.separator)} />

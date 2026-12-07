@@ -337,7 +337,7 @@ export interface RangePhoto {
  * 掲載したい現地の写真（2026-12-06 時点では未撮影。実在の場所や設備を生成画像で代用しない）
  *
  * src を書いた写真だけが、その地点の説明の横に出る。撮影したら public/images/shooting-range/ に置き、src・alt・width・height を書く。
- * 人が写る写真は掲載の同意を取る。リポジトリにある入口の旧写真（app/_assets/rifle-shooting.jpg、about の range-entrance.gif）は
+ * 人が写る写真は掲載の同意を取る。リポジトリにある入口の旧写真（app/(ja)/_assets/rifle-shooting.jpg、about の range-entrance.gif）は
  * 葉の飾りを重ねた 320×240 の加工画像で撮影時期も分からないので、道順の写真には使わない。
  * 撮影する地点・向き・構図は README の「現地の写真」にある。
  */
@@ -472,7 +472,7 @@ export const facility = {
 /**
  * 行き方の要約。概要ページ・よくある質問・説明文で共有する
  *
- * 道順の詳細はアクセスページ（app/shooting-range/access/page.tsx）にある。
+ * 道順の詳細はアクセスページ（app/_shooting-range/_views/access.tsx）にある。
  */
 export const accessSummary = {
   transit: '京急久里浜駅からバス約5分',
@@ -659,15 +659,17 @@ export function shootingRangePlaceSchema(today = toJapanTime(new Date()).date) {
   };
 }
 
-/** 射撃場の各ページを表す WebPage ノード */
+/** 射撃場の各ページを表す WebPage ノード（inLanguage はページの言語。既定は日本語） */
 export function shootingRangeWebPageSchema({
   path,
   name,
   description,
+  inLanguage = 'ja',
 }: {
   path: string;
   name: string;
   description: string;
+  inLanguage?: string;
 }) {
   const url = `${siteConfig.baseUrl}${path}`;
   return {
@@ -676,7 +678,7 @@ export function shootingRangeWebPageSchema({
     url,
     name,
     description,
-    inLanguage: 'ja',
+    inLanguage,
     dateModified: infoUpdatedAt,
     isPartOf: { '@id': `${siteConfig.baseUrl}/#website` },
     about: { '@id': shootingRangePlaceId },

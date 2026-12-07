@@ -37,6 +37,11 @@ const nextConfig: NextConfig = {
   // Vercel の immutable assets を使わない。scripts/add-compile-hints.ts がビルド後に JavaScript の先頭へ1行足すが、
   // immutable assets では Turbopack が書き換え前の内容から付けたハッシュで配布物を扱い、内容と合わなくなるため
   supportsImmutableAssets: false,
+  experimental: {
+    // ルートのレイアウトが日本語（app/(ja)）と英語（app/(en)）の2つあるので、どちらにも当たらない URL の 404 を
+    // app/global-not-found.tsx で返す
+    globalNotFound: true,
+  },
   // API ルートを動的に動作させるため output: "export" は使用しない
   // ページは generateStaticParams で静的生成される
   images: {
@@ -45,6 +50,10 @@ const nextConfig: NextConfig = {
   // 射撃場の共有画像（app/api/ogp）は射場の写真を public からファイルとして読む。public のファイルは関数に含まれないので、明示して含める
   outputFileTracingIncludes: {
     '/api/ogp': ['./public/images/shooting-range/hero-2x.jpg'],
+  },
+  // 英語の案内は射撃場のページだけなので、/en は英語の施設トップへ送る（恒久的にはしない。英語のページが増えたら /en を作る）
+  async redirects() {
+    return [{ source: '/en', destination: '/en/shooting-range', permanent: false }];
   },
   async headers() {
     return [

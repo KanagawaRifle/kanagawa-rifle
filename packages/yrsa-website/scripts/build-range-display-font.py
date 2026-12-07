@@ -1,7 +1,7 @@
 """
 射撃場ページの見出しの書体（public/fonts/range-display.woff2）を作る
 
-Zen Kaku Gothic New Bold（SIL Open Font License 1.1）を、見出しに使う文字（app/shooting-range/_lib/display-font-chars.txt）だけに
+Zen Kaku Gothic New Bold（SIL Open Font License 1.1）を、見出しに使う文字（app/_shooting-range/_lib/display-font-chars.txt）だけに
 絞り、仮名と約物を詰める palt（プロポーショナルの字幅）の機能を足す。元の書体には palt が無く、仮名も約物も全角の幅のまま
 並ぶので、大きな見出しでは「ア ク セ ス ・ 駐車場」のように字の間が空いて見えた（2026-12-07）。
 
@@ -32,7 +32,7 @@ from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables import otTables
 
 PACKAGE_DIR = Path(__file__).resolve().parent.parent
-CHARS_FILE = PACKAGE_DIR / 'app/shooting-range/_lib/display-font-chars.txt'
+CHARS_FILE = PACKAGE_DIR / 'app/_shooting-range/_lib/display-font-chars.txt'
 OUTPUT_FILE = PACKAGE_DIR / 'public/fonts/range-display.woff2'
 
 KANA_SIDE_BEARING = 70

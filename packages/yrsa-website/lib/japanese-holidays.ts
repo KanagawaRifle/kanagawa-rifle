@@ -1,3 +1,5 @@
+import type { Locale } from './i18n';
+
 /**
  * 日本の祝日・休日の計算（「国民の祝日に関する法律」の現行の規定）
  *
@@ -106,4 +108,35 @@ export function getJapaneseHolidays(year: number): ReadonlyMap<DateKey, string> 
 /** 祝日・休日の名前。祝日でなければ undefined */
 export function getHolidayName(key: DateKey): string | undefined {
   return getJapaneseHolidays(parseDateKey(key).year).get(key);
+}
+
+/**
+ * 祝日・休日の英語の名前（内閣府の「国民の祝日」の英語の案内の呼び方に合わせた）
+ *
+ * 日付の判定は日本語の名前で行い、英語のページで出すときだけ置き換える。
+ */
+const holidayNamesEn: Record<string, string> = {
+  元日: "New Year's Day",
+  成人の日: 'Coming of Age Day',
+  建国記念の日: 'National Foundation Day',
+  天皇誕生日: "Emperor's Birthday",
+  春分の日: 'Vernal Equinox Day',
+  昭和の日: 'Showa Day',
+  憲法記念日: 'Constitution Memorial Day',
+  みどりの日: 'Greenery Day',
+  こどもの日: "Children's Day",
+  海の日: 'Marine Day',
+  山の日: 'Mountain Day',
+  敬老の日: 'Respect for the Aged Day',
+  秋分の日: 'Autumnal Equinox Day',
+  スポーツの日: 'Sports Day',
+  文化の日: 'Culture Day',
+  勤労感謝の日: 'Labor Thanksgiving Day',
+  振替休日: 'Substitute holiday',
+  国民の休日: 'National holiday',
+};
+
+/** 祝日・休日の名前を、その言語で（英語の名前が無ければ日本語のまま） */
+export function holidayNameIn(name: string, locale: Locale): string {
+  return locale === 'en' ? (holidayNamesEn[name] ?? name) : name;
 }

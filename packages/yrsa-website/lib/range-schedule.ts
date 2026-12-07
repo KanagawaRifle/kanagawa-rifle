@@ -1,5 +1,6 @@
+import type { Locale } from './i18n';
 import { addDays, type DateKey, getHolidayName, parseDateKey } from './japanese-holidays';
-import { closureLabels, getClosure, toJapanTime } from './range-days';
+import { closureLabels, formatMonthDayShort, getClosure, localizeClosureReason, toJapanTime } from './range-days';
 import { formatTime, openingHours, scheduleRules } from './shooting-range';
 
 /**
@@ -22,9 +23,10 @@ import { formatTime, openingHours, scheduleRules } from './shooting-range';
 
 export type ServiceKey = 'general' | 'beam';
 
-export const serviceLabels: Record<ServiceKey, string> = {
-  general: '一般練習',
-  beam: 'ビーム体験',
+/** 一般練習・ビーム体験の呼び名（言語ごと） */
+export const serviceLabels: Record<Locale, Record<ServiceKey, string>> = {
+  ja: { general: '一般練習', beam: 'ビーム体験' },
+  en: { general: 'Practice', beam: 'Beam rifle' },
 };
 
 /** 0時からの分で表す時間帯（to は含まない） */
@@ -649,50 +651,250 @@ function isRegular(service: ServiceKey, windows: readonly TimeWindow[]): boolean
   return windows.length === 1 && windows[0]!.from === regular.from && windows[0]!.to === regular.to;
 }
 
-/** 時間帯を「13:00から」「12:00まで」「午前のみ（12:00まで）」「10:00〜12:00」などで表す */
-function describeWindows(service: ServiceKey, windows: readonly TimeWindow[]): string {
-  const regular = regularWindows[service];
-  return windows
-    .map(({ from, to }) => {
-      if (from === regular.from && to === NOON) return '午前のみ（12:00まで）';
-      if (from === NOON && to === regular.to) return '午後のみ（12:00から）';
-      if (from === regular.from) return `${formatMinutes(to)}まで`;
-      if (to === regular.to) return `${formatMinutes(from)}から`;
-      return `${formatMinutes(from)}〜${formatMinutes(to)}`;
-    })
-    .join('、');
+/** 状況の分類。色や記号に頼らず、文字の見出しにも使う */
+export type StatusTone = 'available' | 'limited' | 'unavailable' | 'pending' | 'unknown';
+
+/** マスに出す一語の種類。休場日は closed、施設が開いていて一般練習・ビーム体験とも通常どおりなら open、ほかは状況の分類 */
+export type DayShortKey = 'open' | 'closed' | StatusTone;
+
+/** その日の見出しの一語の種類（dayHeadline） */
+export type DayHeadline = 'closed' | 'unavailable' | 'limited' | 'pending' | 'open' | 'loading' | 'unknown';
+
+/**
+ * 予定表の判定を文にするときの言葉（言語ごと）
+ *
+ * 日本語の文は、以前から画面に出している文と同じ（テストが文を確かめている）。
+ * 予定のタイトル（大会名など）は担当者が日本語で書くので、どの言語でもそのまま埋め込む。
+ */
+interface SchedulePhrases {
+  /** 両方の項目が同じ答えのときの項目名（「一般練習・ビーム体験とも」） */
+  bothServices: string;
+  /** 一般練習・ビーム体験を一文に続けるときの項目名（「一般練習は」「、ビーム体験は」） */
+  serviceParts: Record<ServiceKey, string>;
+  /** 通常の時間（「8:30〜21:00（最終受付 20:00）」「受付 9:00〜15:00」） */
+  regularText: Record<ServiceKey, string>;
+  closedDay: string;
+  loading: string;
+  failed: (regular: string) => string;
+  pending: string;
+  afterEventUnknown: string;
+  afterEvent: (time: string) => string;
+  closedAllDay: string;
+  regular: (hours: string) => string;
+  regularChanged: (hours: string) => string;
+  windows: (windows: string) => string;
+  morningOnly: string;
+  afternoonOnly: string;
+  until: (time: string) => string;
+  from: (time: string) => string;
+  between: (from: string, to: string) => string;
+  windowSeparator: string;
+  shortLabels: Record<DayShortKey, string>;
+  headlines: Record<DayHeadline, string>;
+  basis: Record<Basis, string>;
+  reasonSeparator: string;
+  /** 予定があっても通常どおりの種目に添える一言（「講習会あり」） */
+  withEvent: (reasons: string) => string;
+  /** 利用を止めた・限った種目に添える一言（「冬季ランクリスト競技会のため」） */
+  dueTo: (reasons: string) => string;
+  receptionClosed: string;
+  pastHours: string;
+  receptionClosedOpenUntil: (to: string) => string;
+  openUntilLastEntry: (to: string, lastEntry: string) => string;
+  acceptingUntil: (to: string) => string;
+  openUntil: (to: string) => string;
+  /** 「本日は13:00から利用可（17:00まで）」。until は「（17:00まで）」の部分（無ければ空） */
+  todayFrom: (service: ServiceKey, from: string, until: string) => string;
+  resumeFrom: (from: string, until: string) => string;
+  untilSuffix: (to: string) => string;
+  updated: (date: string, time: string) => string;
+  allDay: string;
+  /** 射撃教室のある日の一般練習に添える混雑の注意（scheduleRules.classNote） */
+  classNote: string;
 }
 
-const regularText: Record<ServiceKey, string> = {
-  general: `${formatTime(openingHours.opens)}〜${formatTime(openingHours.closes)}（最終受付 ${formatTime(openingHours.lastEntry)}）`,
-  beam: `受付 ${formatTime(openingHours.beamRifle.opens)}〜${formatTime(openingHours.beamRifle.closes)}`,
+const lastEntryLabel = formatTime(openingHours.lastEntry);
+const generalHours = `${formatTime(openingHours.opens)}〜${formatTime(openingHours.closes)}`;
+const beamHours = `${formatTime(openingHours.beamRifle.opens)}〜${formatTime(openingHours.beamRifle.closes)}`;
+/** 英語の時間の範囲は en dash でつなぐ（8:30–21:00） */
+const enRange = (text: string) => text.replace('〜', '–');
+
+const schedulePhrases: Record<Locale, SchedulePhrases> = {
+  ja: {
+    bothServices: `${serviceLabels.ja.general}・${serviceLabels.ja.beam}とも`,
+    serviceParts: { general: `${serviceLabels.ja.general}は`, beam: `、${serviceLabels.ja.beam}は` },
+    regularText: { general: `${generalHours}（最終受付 ${lastEntryLabel}）`, beam: `受付 ${beamHours}` },
+    closedDay: '休場日のため利用不可',
+    loading: '予定を確認しています',
+    failed: (regular) => `予定を確認できません（通常は ${regular}）`,
+    pending: '確認中',
+    afterEventUnknown: '大会終了後から利用可（終了時刻は未定）',
+    afterEvent: (time) => `大会終了後から利用可（${time}ごろの見込み）`,
+    closedAllDay: '終日利用不可',
+    regular: (hours) => `利用可 ${hours}`,
+    regularChanged: (hours) => `通常どおり利用可 ${hours}`,
+    windows: (windows) => `${windows}利用可`,
+    morningOnly: '午前のみ（12:00まで）',
+    afternoonOnly: '午後のみ（12:00から）',
+    until: (time) => `${time}まで`,
+    from: (time) => `${time}から`,
+    between: (from, to) => `${from}〜${to}`,
+    windowSeparator: '、',
+    shortLabels: {
+      open: '開場',
+      closed: '休場',
+      available: '利用可',
+      limited: '制限あり',
+      unavailable: '利用不可',
+      pending: '確認中',
+      unknown: '未確認',
+    },
+    headlines: {
+      closed: '休場日',
+      unavailable: '利用不可',
+      limited: '制限あり',
+      pending: '確認中',
+      open: '開場日',
+      loading: '読み込み中',
+      unknown: '未確認',
+    },
+    basis: {
+      regular: '通常どおり',
+      changed: '通常と異なる予定あり',
+      pending: '利用できる時間を確認中',
+      failed: '予定表を読み込めませんでした',
+      loading: '予定表を読み込んでいます',
+    },
+    reasonSeparator: '・',
+    withEvent: (reasons) => `${reasons}あり`,
+    dueTo: (reasons) => `${reasons}のため`,
+    receptionClosed: '本日の受付は終了しました',
+    pastHours: '本日の受付時間を過ぎました',
+    receptionClosedOpenUntil: (to) => `本日の受付は終了しました（${to}まで開場）`,
+    openUntilLastEntry: (to, lastEntry) => `利用できます（${to}まで・最終受付 ${lastEntry}）`,
+    acceptingUntil: (to) => `受付中（${to}まで）`,
+    openUntil: (to) => `利用できます（${to}まで）`,
+    todayFrom: (service, from, until) => `本日は${from}から${service === 'beam' ? '受付' : '利用可'}${until}`,
+    resumeFrom: (from, until) => `${from}から再開${until}`,
+    untilSuffix: (to) => `（${to}まで）`,
+    updated: (date, time) => `${date} ${time}`,
+    allDay: '終日',
+    classNote: scheduleRules.classNote,
+  },
+  en: {
+    bothServices: `${serviceLabels.en.general} & ${serviceLabels.en.beam.toLowerCase()}`,
+    serviceParts: {
+      general: `${serviceLabels.en.general}: `,
+      beam: `; ${serviceLabels.en.beam.toLowerCase()}: `,
+    },
+    regularText: {
+      general: `${enRange(generalHours)} (last entry ${lastEntryLabel})`,
+      beam: `check-in ${enRange(beamHours)}`,
+    },
+    closedDay: 'Not available (closed day)',
+    loading: 'Checking the schedule',
+    failed: (regular) => `Could not check the schedule (usually ${regular})`,
+    pending: 'To be confirmed',
+    afterEventUnknown: 'Available after the event (end time not set)',
+    afterEvent: (time) => `Available after the event (expected around ${time})`,
+    closedAllDay: 'Not available all day',
+    regular: (hours) => `Available, ${hours}`,
+    regularChanged: (hours) => `Available as usual, ${hours}`,
+    windows: (windows) => `Available ${windows}`,
+    morningOnly: 'in the morning only (until 12:00)',
+    afternoonOnly: 'in the afternoon only (from 12:00)',
+    until: (time) => `until ${time}`,
+    from: (time) => `from ${time}`,
+    between: (from, to) => `${from}–${to}`,
+    windowSeparator: ', ',
+    shortLabels: {
+      open: 'Open',
+      closed: 'Closed',
+      available: 'Open',
+      limited: 'Limited',
+      unavailable: 'N/A',
+      pending: 'TBC',
+      unknown: 'Unknown',
+    },
+    headlines: {
+      closed: 'Closed',
+      unavailable: 'Not available',
+      limited: 'Limited',
+      pending: 'To be confirmed',
+      open: 'Open',
+      loading: 'Loading',
+      unknown: 'Unknown',
+    },
+    basis: {
+      regular: 'As usual',
+      changed: 'Schedule differs from usual',
+      pending: 'Available hours being confirmed',
+      failed: 'Could not load the schedule',
+      loading: 'Loading the schedule',
+    },
+    reasonSeparator: ' / ',
+    withEvent: (reasons) => `Event: ${reasons}`,
+    dueTo: (reasons) => `Due to ${reasons}`,
+    receptionClosed: 'Entry has closed for today',
+    pastHours: "Today's entry hours have passed",
+    receptionClosedOpenUntil: (to) => `Entry has closed for today (open until ${to})`,
+    openUntilLastEntry: (to, lastEntry) => `Open now (until ${to}, last entry ${lastEntry})`,
+    acceptingUntil: (to) => `Check-in open (until ${to})`,
+    openUntil: (to) => `Open now (until ${to})`,
+    todayFrom: (service, from, until) => `${service === 'beam' ? 'Check-in' : 'Available'} from ${from} today${until}`,
+    resumeFrom: (from, until) => `Resumes at ${from}${until}`,
+    untilSuffix: (to) => ` (until ${to})`,
+    updated: (date, time) => `${date}, ${time}`,
+    allDay: 'All day',
+    classNote: `${scheduleRules.classNote.match(/^[\d:]+〜[\d:]+/)![0].replace('〜', '–')} may be busy because of the rifle shooting class`,
+  },
 };
 
+/** 時間帯を「13:00から」「12:00まで」「午前のみ（12:00まで）」「10:00〜12:00」などで表す */
+function describeWindows(service: ServiceKey, windows: readonly TimeWindow[], locale: Locale): string {
+  const regular = regularWindows[service];
+  const text = schedulePhrases[locale];
+  return windows
+    .map(({ from, to }) => {
+      if (from === regular.from && to === NOON) return text.morningOnly;
+      if (from === NOON && to === regular.to) return text.afternoonOnly;
+      if (from === regular.from) return text.until(formatMinutes(to));
+      if (to === regular.to) return text.from(formatMinutes(from));
+      return text.between(formatMinutes(from), formatMinutes(to));
+    })
+    .join(text.windowSeparator);
+}
+
 /** その日の一般練習・ビーム体験の状況を一文で表す（時刻によらない） */
-export function describeService(service: ServiceKey, status: ServiceStatus, facility: FacilityStatus): string {
-  if (!facility.open) return '休場日のため利用不可';
+export function describeService(
+  service: ServiceKey,
+  status: ServiceStatus,
+  facility: FacilityStatus,
+  locale: Locale,
+): string {
+  const text = schedulePhrases[locale];
+  if (!facility.open) return text.closedDay;
   switch (status.basis) {
     case 'loading':
-      return '予定を確認しています';
+      return text.loading;
     case 'failed':
-      return `予定を確認できません（通常は ${regularText[service]}）`;
+      return text.failed(text.regularText[service]);
     case 'pending':
-      return '確認中';
+      return text.pending;
   }
   if (status.afterEvent) {
     return status.afterEvent.expected === undefined
-      ? '大会終了後から利用可（終了時刻は未定）'
-      : `大会終了後から利用可（${formatMinutes(status.afterEvent.expected)}ごろの見込み）`;
+      ? text.afterEventUnknown
+      : text.afterEvent(formatMinutes(status.afterEvent.expected));
   }
-  if (status.windows.length === 0) return '終日利用不可';
+  if (status.windows.length === 0) return text.closedAllDay;
   if (isRegular(service, status.windows)) {
-    return status.basis === 'regular' ? `利用可 ${regularText[service]}` : `通常どおり利用可 ${regularText[service]}`;
+    return status.basis === 'regular'
+      ? text.regular(text.regularText[service])
+      : text.regularChanged(text.regularText[service]);
   }
-  return `${describeWindows(service, status.windows)}利用可`;
+  return text.windows(describeWindows(service, status.windows, locale));
 }
-
-/** 状況の分類。色や記号に頼らず、文字の見出しにも使う */
-export type StatusTone = 'available' | 'limited' | 'unavailable' | 'pending' | 'unknown';
 
 export function serviceTone(service: ServiceKey, status: ServiceStatus, facility: FacilityStatus): StatusTone {
   if (!facility.open) return 'unavailable';
@@ -703,75 +905,81 @@ export function serviceTone(service: ServiceKey, status: ServiceStatus, facility
   return isRegular(service, status.windows) ? 'available' : 'limited';
 }
 
-/** 状況の分類の短い文字（週間の帯・月の予定表のマスに出す） */
-export const toneLabels: Record<StatusTone, string> = {
-  available: '利用可',
-  limited: '制限あり',
-  unavailable: '利用不可',
-  pending: '確認中',
-  unknown: '未確認',
-};
-
-/** マスに出す短い文字。休場日は「休場」、施設が開いていれば一般練習とビーム体験を合わせた状況 */
-export function dayShortLabel(day: DayStatus, focus?: ServiceKey): string {
-  if (!day.facility.open) return '休場';
+/** マスに出す一語の種類。休場日は closed、施設が開いていれば一般練習とビーム体験を合わせた状況 */
+export function dayShortKey(day: DayStatus, focus?: ServiceKey): DayShortKey {
+  if (!day.facility.open) return 'closed';
   const tones = (focus ? [focus] : (['general', 'beam'] as const)).map((key) =>
     serviceTone(key, day[key], day.facility),
   );
-  if (tones.includes('unknown')) return toneLabels.unknown;
-  if (tones.includes('pending')) return toneLabels.pending;
-  if (tones.every((tone) => tone === 'available')) return focus ? toneLabels.available : '開場';
-  if (tones.every((tone) => tone === 'unavailable')) return toneLabels.unavailable;
-  return toneLabels.limited;
+  if (tones.includes('unknown')) return 'unknown';
+  if (tones.includes('pending')) return 'pending';
+  if (tones.every((tone) => tone === 'available')) return focus ? 'available' : 'open';
+  if (tones.every((tone) => tone === 'unavailable')) return 'unavailable';
+  return 'limited';
 }
 
-/** その日の見出しの一語 */
-export type DayHeadline = '休場日' | '利用不可' | '制限あり' | '確認中' | '開場日' | '読み込み中' | '未確認';
+/** マスに出す一語の文字（週間の帯・月の予定表。「開場」「休場」「制限あり」など） */
+export function shortLabel(key: DayShortKey, locale: Locale): string {
+  return schedulePhrases[locale].shortLabels[key];
+}
+
+/** マスに出す短い文字。休場日は「休場」、施設が開いていれば一般練習とビーム体験を合わせた状況 */
+export function dayShortLabel(day: DayStatus, focus: ServiceKey | undefined, locale: Locale): string {
+  return shortLabel(dayShortKey(day, focus), locale);
+}
 
 /**
- * その日の見出しの一語（「本日の利用案内」の日付の横・日付の詳しい案内の冒頭）
+ * その日の見出しの一語の種類（「本日の利用案内」の日付の横・日付の詳しい案内の冒頭）
  *
- * 月の表のマス（dayShortLabel）と同じ語にそろえ、「開場」だけを「開場日」と書く。
+ * 月の表のマス（dayShortKey）と同じ語にそろえ、「開場」だけを「開場日」と書く。
  * 大会などで一般練習・ビーム体験とも終日使えない日は、開場していても「利用不可」とする（「開場日」だけを読んで来場しないように）。
  * 予定表を読み込む前は「読み込み中」、読み込めなかったときは「未確認」として、利用できるかが決まっていないことを示す
  * （通常の休場日だけは、予定表がなくても休場日と書く）。
  */
 export function dayHeadline(day: DayStatus): DayHeadline {
-  if (!day.facility.open) return '休場日';
-  if (day.facility.basis === 'loading') return '読み込み中';
-  if (day.facility.basis === 'failed') return '未確認';
-  return shortToHeadline[dayShortLabel(day)] ?? '未確認';
+  if (!day.facility.open) return 'closed';
+  if (day.facility.basis === 'loading') return 'loading';
+  if (day.facility.basis === 'failed') return 'unknown';
+  const key = dayShortKey(day);
+  return key === 'available' ? 'open' : key === 'closed' ? 'unknown' : key;
 }
 
-/** マスの語から見出しの語へ（「開場」だけ「開場日」にする） */
-const shortToHeadline: Record<string, DayHeadline> = {
-  開場: '開場日',
-  [toneLabels.limited]: '制限あり',
-  [toneLabels.unavailable]: '利用不可',
-  [toneLabels.pending]: '確認中',
-  [toneLabels.unknown]: '未確認',
-};
+/** 見出しの一語の文字（「開場日」「休場日」「利用不可」など） */
+export function headlineLabel(headline: DayHeadline, locale: Locale): string {
+  return schedulePhrases[locale].headlines[headline];
+}
 
 /**
  * joinServiceTexts の文を、種目の名前の部分（「一般練習は」など）と答え（「終日利用不可」など）に分けたもの
  *
  * 画面では答えを1つのまとまりとして組み、「終日利用」「不可」のように答えの途中で折り返さないために使う。
  */
-export function serviceTextParts(texts: Record<ServiceKey, string>): { label: string; text: string }[] {
+export function serviceTextParts(texts: Record<ServiceKey, string>, locale: Locale): { label: string; text: string }[] {
+  const text = schedulePhrases[locale];
   if (texts.general === texts.beam) {
-    return [{ label: `${serviceLabels.general}・${serviceLabels.beam}とも`, text: texts.general }];
+    return [{ label: locale === 'ja' ? text.bothServices : `${text.bothServices}: `, text: texts.general }];
   }
   return [
-    { label: `${serviceLabels.general}は`, text: texts.general },
-    { label: `、${serviceLabels.beam}は`, text: texts.beam },
+    { label: text.serviceParts.general, text: texts.general },
+    { label: text.serviceParts.beam, text: texts.beam },
   ];
 }
 
 /** 一般練習・ビーム体験の文を一文にまとめる。同じなら「一般練習・ビーム体験とも終日利用不可」 */
-export function joinServiceTexts(texts: Record<ServiceKey, string>): string {
-  return serviceTextParts(texts)
+export function joinServiceTexts(texts: Record<ServiceKey, string>, locale: Locale): string {
+  return serviceTextParts(texts, locale)
     .map((part) => part.label + part.text)
     .join('');
+}
+
+/** 両方の項目が同じ答えのときの項目名（「一般練習・ビーム体験とも」） */
+export function bothServicesLabel(locale: Locale): string {
+  return schedulePhrases[locale].bothServices;
+}
+
+/** 休場・制限の理由をつなぐ（予定のタイトルはそのまま、通常の休場日の語だけをその言語にする） */
+export function joinReasons(reasons: readonly string[], locale: Locale): string {
+  return reasons.map((reason) => localizeClosureReason(reason, locale)).join(schedulePhrases[locale].reasonSeparator);
 }
 
 /**
@@ -780,31 +988,44 @@ export function joinServiceTexts(texts: Record<ServiceKey, string>): string {
  * 利用を止めた・限った種目は「冬季ランクリスト競技会のため」、予定があっても通常どおりの種目は「講習会あり」とする。
  * 一方だけ休止する日に両方へ「講習会のため」と添えると、通常どおりの種目まで止まったように読めるため。
  */
-export function changedNote(service: ServiceKey, day: DayStatus): string {
-  const reasons = day[service].reasons.join('・');
-  if (!reasons) return basisLabels.changed;
-  return serviceTone(service, day[service], day.facility) === 'available' ? `${reasons}あり` : `${reasons}のため`;
+export function changedNote(service: ServiceKey, day: DayStatus, locale: Locale): string {
+  const text = schedulePhrases[locale];
+  const reasons = joinReasons(day[service].reasons, locale);
+  if (!reasons) return text.basis.changed;
+  return serviceTone(service, day[service], day.facility) === 'available'
+    ? text.withEvent(reasons)
+    : text.dueTo(reasons);
 }
 
 /** 根拠の短い説明（「通常どおり」「通常と異なる予定あり」など） */
-export const basisLabels: Record<Basis, string> = {
-  regular: '通常どおり',
-  changed: '通常と異なる予定あり',
-  pending: '利用できる時間を確認中',
-  failed: '予定表を読み込めませんでした',
-  loading: '予定表を読み込んでいます',
-};
+export function basisLabel(basis: Basis, locale: Locale): string {
+  return schedulePhrases[locale].basis[basis];
+}
+
+/** 混雑などの注意（ServiceStatus の note）の文。注意は射撃教室の混雑だけなので、言語ごとの決まった文にする */
+export function serviceNoteText(status: ServiceStatus, locale: Locale): string {
+  return status.note ? classNoteText(locale) : '';
+}
+
+/** 射撃教室のある日の混雑の注意（「17:00〜20:00は、ライフル射撃教室のため混み合うことがあります」） */
+export function classNoteText(locale: Locale): string {
+  return schedulePhrases[locale].classNote;
+}
 
 /** 大会・臨時休場などで、その日は終日利用できないと予定表で確かめた（休場日を除く） */
 function isClosedAllDay(status: ServiceStatus): boolean {
   return status.basis === 'changed' && !status.afterEvent && status.windows.length === 0;
 }
 
-/** 利用できる時間があった日の、受付の時間を過ぎた後の文 */
-export const receptionClosedText = '本日の受付は終了しました';
+/** 利用できる時間があった日の、受付の時間を過ぎた後の文（「本日の受付は終了しました」） */
+export function receptionClosedText(locale: Locale): string {
+  return schedulePhrases[locale].receptionClosed;
+}
 
-/** 利用できたかが確かめられていない日（確認中・予定表を読めない）の、通常の受付の時間を過ぎた後の文 */
-export const pastHoursText = '本日の受付時間を過ぎました';
+/** 利用できたかが確かめられていない日（確認中・予定表を読めない）の、通常の受付の時間を過ぎた後の文（「本日の受付時間を過ぎました」） */
+export function pastHoursText(locale: Locale): string {
+  return schedulePhrases[locale].pastHours;
+}
 
 /**
  * 今この時刻の状況を一文で表す（「本日の一般練習」の欄）
@@ -819,13 +1040,15 @@ export function describeServiceNow(
   status: ServiceStatus,
   facility: FacilityStatus,
   minutes: number,
+  locale: Locale,
 ): string {
+  const text = schedulePhrases[locale];
   if (!facility.open || status.basis === 'loading' || isClosedAllDay(status)) {
-    return describeService(service, status, facility);
+    return describeService(service, status, facility, locale);
   }
   const unconfirmed = status.basis === 'failed' || status.basis === 'pending';
-  if (minutes >= regularWindows[service].to) return unconfirmed ? pastHoursText : receptionClosedText;
-  if (unconfirmed || status.afterEvent) return describeService(service, status, facility);
+  if (minutes >= regularWindows[service].to) return unconfirmed ? text.pastHours : text.receptionClosed;
+  if (unconfirmed || status.afterEvent) return describeService(service, status, facility, locale);
 
   const windows = status.windows;
   const last = windows.at(-1)!;
@@ -833,22 +1056,21 @@ export function describeServiceNow(
   const current = windows.find((window) => window.from <= minutes && minutes < window.to);
   if (current) {
     if (service === 'general' && current.to === regular.to) {
-      if (minutes >= lastEntry) return `${receptionClosedText}（${formatMinutes(current.to)}まで開場）`;
-      return `利用できます（${formatMinutes(current.to)}まで・最終受付 ${formatTime(openingHours.lastEntry)}）`;
+      if (minutes >= lastEntry) return text.receptionClosedOpenUntil(formatMinutes(current.to));
+      return text.openUntilLastEntry(formatMinutes(current.to), lastEntryLabel);
     }
     return service === 'beam'
-      ? `受付中（${formatMinutes(current.to)}まで）`
-      : `利用できます（${formatMinutes(current.to)}まで）`;
+      ? text.acceptingUntil(formatMinutes(current.to))
+      : text.openUntil(formatMinutes(current.to));
   }
   const next = windows.find((window) => minutes < window.from);
   if (next) {
-    const verb = service === 'beam' ? '受付' : '利用可';
-    const until = next.to === regular.to && service === 'general' ? '' : `（${formatMinutes(next.to)}まで）`;
+    const until = next.to === regular.to && service === 'general' ? '' : text.untilSuffix(formatMinutes(next.to));
     return next === windows[0]
-      ? `本日は${formatMinutes(next.from)}から${verb}${until}`
-      : `${formatMinutes(next.from)}から再開${until}`;
+      ? text.todayFrom(service, formatMinutes(next.from), until)
+      : text.resumeFrom(formatMinutes(next.from), until);
   }
-  return minutes >= last.to ? receptionClosedText : describeService(service, status, facility);
+  return minutes >= last.to ? text.receptionClosed : describeService(service, status, facility, locale);
 }
 
 // ─── 日付・月 ───────────────────────────────────────────
@@ -874,16 +1096,16 @@ export function monthsBetween(from: DateKey, to: DateKey): MonthKey[] {
   return months;
 }
 
-/** 2026-12-05T00:12:00Z → 12月5日 9:12（日本時間） */
-export function formatUpdated(iso: string): string {
+/** 2026-12-05T00:12:00Z → 12月5日 9:12 / Dec 5, 9:12（日本時間） */
+export function formatUpdated(iso: string, locale: Locale): string {
   const { date, minutes } = toJapanTime(new Date(iso));
-  const { month, day } = parseDateKey(date);
-  return `${month}月${day}日 ${formatMinutes(minutes)}`;
+  return schedulePhrases[locale].updated(formatMonthDayShort(date, locale), formatMinutes(minutes));
 }
 
 /** 予定の時刻の表示（終日 / 9:00〜16:15） */
-export function formatEventTime(event: ScheduleEvent, date: DateKey): string {
+export function formatEventTime(event: ScheduleEvent, date: DateKey, locale: Locale): string {
   const window = eventWindowOn(event, date);
-  if (!window) return '終日';
-  return `${formatMinutes(window.from)}〜${window.to === DAY_MINUTES ? '24:00' : formatMinutes(window.to)}`;
+  if (!window) return schedulePhrases[locale].allDay;
+  const to = window.to === DAY_MINUTES ? '24:00' : formatMinutes(window.to);
+  return schedulePhrases[locale].between(formatMinutes(window.from), to);
 }

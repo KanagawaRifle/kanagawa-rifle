@@ -1,3 +1,4 @@
+import type { Locale } from './i18n';
 import { addDays, type DateKey, getHolidayName, parseDateKey, toDateKey, weekdayOf } from './japanese-holidays';
 
 /**
@@ -15,24 +16,81 @@ export const yearEndClosure = { start: { month: 12, day: 29 }, end: { month: 1, 
 
 export type ClosureReason = 'monday' | 'after-holiday' | 'year-end';
 
-/** 休場の理由の表示 */
-export const closureLabels: Record<ClosureReason, string> = {
-  monday: '月曜休場',
-  'after-holiday': '祝日明けの休場',
-  'year-end': '年末年始の休場',
+/** 休場の理由の表示（言語ごと） */
+export const closureLabelTexts: Record<Locale, Record<ClosureReason, string>> = {
+  ja: {
+    monday: '月曜休場',
+    'after-holiday': '祝日明けの休場',
+    'year-end': '年末年始の休場',
+  },
+  en: {
+    monday: 'Closed on Mondays',
+    'after-holiday': 'Closed after a national holiday',
+    'year-end': 'Closed for the New Year holidays',
+  },
 };
 
-const weekdayLabels = ['日', '月', '火', '水', '木', '金', '土'] as const;
+/**
+ * 休場の理由の表示（日本語）
+ *
+ * 日ごとの状況（lib/range-schedule.ts の getDayStatus）は、休場の理由を予定のタイトルと同じく文字で持つので、日本語の語を入れる。
+ * ほかの言語で出すときは localizeClosureReason で置き換える。
+ */
+export const closureLabels = closureLabelTexts.ja;
 
-/** 曜日の1文字表示（日〜土） */
-export function weekdayLabel(key: DateKey): string {
-  return weekdayLabels[weekdayOf(key)]!;
+/**
+ * 休場の理由の文字をその言語にする（通常の休場日の語だけを訳し、予定のタイトルはそのまま返す）
+ *
+ * 予定のタイトルは担当者が日本語で書くので訳さない。
+ */
+export function localizeClosureReason(reason: string, locale: Locale): string {
+  const key = (Object.keys(closureLabels) as ClosureReason[]).find((closure) => closureLabels[closure] === reason);
+  return key ? closureLabelTexts[locale][key] : reason;
 }
 
-/** 2026-12-05 → 12月5日（土） */
-export function formatMonthDay(key: DateKey): string {
+const weekdayLabels: Record<Locale, readonly string[]> = {
+  ja: ['日', '月', '火', '水', '木', '金', '土'],
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+};
+
+const monthNames = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
+
+/** 曜日の短い表示（日本語は「日」〜「土」の1文字、英語は Sun〜Sat） */
+export function weekdayLabel(key: DateKey, locale: Locale): string {
+  return weekdayLabels[locale][weekdayOf(key)]!;
+}
+
+/** 2026-12-05 → 12月5日 / Dec 5（曜日なし） */
+export function formatMonthDayShort(key: DateKey, locale: Locale): string {
   const { month, day } = parseDateKey(key);
-  return `${month}月${day}日（${weekdayLabel(key)}）`;
+  return locale === 'ja' ? `${month}月${day}日` : `${monthNames[month - 1]!.slice(0, 3)} ${day}`;
+}
+
+/** 2026-12-05 → 2026年12月5日 / December 5, 2026 */
+export function formatFullDate(key: DateKey, locale: Locale): string {
+  const { year, month, day } = parseDateKey(key);
+  return locale === 'ja' ? `${year}年${month}月${day}日` : `${monthNames[month - 1]} ${day}, ${year}`;
+}
+
+/** 2026-12-05 → 12月5日（土） / Sat, Dec 5 */
+export function formatMonthDay(key: DateKey, locale: Locale): string {
+  const weekday = weekdayLabel(key, locale);
+  return locale === 'ja'
+    ? `${formatMonthDayShort(key, locale)}（${weekday}）`
+    : `${weekday}, ${formatMonthDayShort(key, locale)}`;
 }
 
 function isYearEnd(key: DateKey): boolean {

@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { allDayItem, mockCalendar } from '@/app/shooting-range/_lib/calendar-fixture';
+import { allDayItem, mockCalendar } from '@/app/_shooting-range/_lib/calendar-fixture';
 
 import { loadNoticeSnapshot, NOTICE_SNAPSHOT_REVALIDATE } from './range-notice-snapshot';
+import { noticeCategoryLabels } from './range-notices';
 
 vi.hoisted(() => {
   Object.assign(process.env, {
@@ -26,12 +27,14 @@ describe('loadNoticeSnapshot', () => {
       annual: [allDayItem('月例会', '2026-12-26', '2026-12-26', '一般練習：終日不可<br>ビーム体験：終日不可')],
       updated: '2026-12-04T23:00:00Z',
     });
-    const snapshot = await loadNoticeSnapshot(now);
+    const snapshot = await loadNoticeSnapshot('ja', now);
     expect(snapshot.state).toBe('ready');
     if (snapshot.state !== 'ready') return;
     expect(snapshot.today).toBe('2026-12-05');
     // 3月1日は2か月（62日）より先なので載せない
-    expect(snapshot.notices.map((notice) => [notice.category, notice.title, notice.startDate])).toEqual([
+    expect(
+      snapshot.notices.map((notice) => [noticeCategoryLabels.ja[notice.category], notice.title, notice.startDate]),
+    ).toEqual([
       ['休場', '臨時休場', '2026-12-16'],
       ['利用制限', '月例会', '2026-12-26'],
     ]);
@@ -55,29 +58,29 @@ describe('loadNoticeSnapshot', () => {
           },
         }),
     );
-    const snapshot = await loadNoticeSnapshot(now);
+    const snapshot = await loadNoticeSnapshot('ja', now);
     expect(snapshot).toMatchObject({ state: 'ready', checkedAt: '2026-12-05T00:50:00.000Z' });
   });
 
   it('says it could not read the calendars during the build, in development and in tests', async () => {
     mockCalendar({ fail: true });
-    await expect(loadNoticeSnapshot(now)).resolves.toEqual({ state: 'error', checkedAt: now.toISOString() });
+    await expect(loadNoticeSnapshot('ja', now)).resolves.toEqual({ state: 'error', checkedAt: now.toISOString() });
     vi.stubEnv('NODE_ENV', 'production');
     vi.stubEnv('NEXT_PHASE', 'phase-production-build');
-    await expect(loadNoticeSnapshot(now)).resolves.toMatchObject({ state: 'error' });
+    await expect(loadNoticeSnapshot('ja', now)).resolves.toMatchObject({ state: 'error' });
   });
 
   it('fails when the deployed page is rebuilt, so the previous list (with its time) stays', async () => {
     mockCalendar({ fail: true });
     vi.stubEnv('NODE_ENV', 'production');
     vi.stubEnv('NEXT_PHASE', '');
-    await expect(loadNoticeSnapshot(now)).rejects.toThrow('Google Calendar API 503');
+    await expect(loadNoticeSnapshot('ja', now)).rejects.toThrow('Google Calendar API 503');
   });
 
   it('is rebuilt on the same interval as the pages that show it', async () => {
     const [overview, news] = await Promise.all([
-      import('@/app/shooting-range/page'),
-      import('@/app/shooting-range/news/page'),
+      import('@/app/(ja)/shooting-range/page'),
+      import('@/app/(ja)/shooting-range/news/page'),
     ]);
     expect(overview.revalidate).toBe(NOTICE_SNAPSHOT_REVALIDATE);
     expect(news.revalidate).toBe(NOTICE_SNAPSHOT_REVALIDATE);

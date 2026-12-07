@@ -1,3 +1,4 @@
+import type { Locale } from './i18n';
 import { addDays, type DateKey } from './japanese-holidays';
 import {
   type DayStatus,
@@ -25,7 +26,29 @@ import {
  *
  * 射撃教室と射撃場の外の予定は載せない。予定の最後の日を過ぎたお知らせは載せない。
  */
-export type NoticeCategory = 'お知らせ' | '休場' | '臨時開場' | '利用制限';
+export type NoticeCategory = 'notice' | 'closure' | 'opening' | 'restriction';
+
+/** お知らせの種類の表示（言語ごと） */
+export const noticeCategoryLabels: Record<Locale, Record<NoticeCategory, string>> = {
+  ja: { notice: 'お知らせ', closure: '休場', opening: '臨時開場', restriction: '利用制限' },
+  en: { notice: 'Notice', closure: 'Closed', opening: 'Special opening', restriction: 'Restricted' },
+};
+
+/** お知らせの一言（言語ごと）。予定のタイトルと担当者が書いた説明は日本語のまま */
+const noticeTexts = {
+  ja: {
+    closedBetween: (from: string, to: string) => `${from}〜${to}は休場します`,
+    closedAllDay: '射撃場は休場します（一般練習・ビーム体験とも利用できません）',
+    opening: '通常の休場日ですが、開場します',
+    variesByDay: (summary: string) => `${summary}（日によって異なります）`,
+  },
+  en: {
+    closedBetween: (from: string, to: string) => `The range is closed ${from}–${to}`,
+    closedAllDay: 'The range is closed (no practice or beam rifle)',
+    opening: 'Usually a closed day, but the range is open',
+    variesByDay: (summary: string) => `${summary} (varies by day)`,
+  },
+} satisfies Record<Locale, unknown>;
 
 export interface RangeNotice {
   key: string;
@@ -43,11 +66,14 @@ export interface RangeNotice {
 }
 
 /** 一般練習・ビーム体験の文（「一般練習・ビーム体験とも終日利用不可」） */
-function serviceSummary(day: DayStatus): string {
-  return joinServiceTexts({
-    general: describeService('general', day.general, day.facility),
-    beam: describeService('beam', day.beam, day.facility),
-  });
+function serviceSummary(day: DayStatus, locale: Locale): string {
+  return joinServiceTexts(
+    {
+      general: describeService('general', day.general, day.facility, locale),
+      beam: describeService('beam', day.beam, day.facility, locale),
+    },
+    locale,
+  );
 }
 
 /** 範囲の日付（両端を含む） */
@@ -60,15 +86,23 @@ function datesBetween(from: DateKey, to: DateKey): DateKey[] {
 /** お知らせを載せる期間（今日から何日先まで）。ブラウザの一覧とサーバーで作る一覧で同じにする */
 export const NOTICE_DAYS = 62;
 
-const categoryOrder: Record<NoticeCategory, number> = { 休場: 0, 臨時開場: 1, 利用制限: 2, お知らせ: 3 };
+const categoryOrder: Record<NoticeCategory, number> = { closure: 0, opening: 1, restriction: 2, notice: 3 };
 
 /**
  * today から until までにかかる予定から、お知らせの一覧を作る（始まりの早い順）
  *
  * @param schedule 読み込んだ予定。読み込めていなければ空の一覧
+ * @param locale 一般利用への影響の一文（summary）の言語
  */
-export function buildNotices(schedule: ScheduleSnapshot, today: DateKey, until: DateKey): RangeNotice[] {
+export function buildNotices(
+  schedule: ScheduleSnapshot,
+  today: DateKey,
+  until: DateKey,
+  locale: Locale,
+): RangeNotice[] {
   if (schedule.state !== 'ready') return [];
+  const text = noticeTexts[locale];
+  const summaryOf = (day: DayStatus) => serviceSummary(day, locale);
   const notices: RangeNotice[] = [];
 
   for (const event of schedule.events) {
@@ -92,9 +126,9 @@ export function buildNotices(schedule: ScheduleSnapshot, today: DateKey, until: 
     if (isNotice(event)) {
       notices.push({
         ...base,
-        category: 'お知らせ',
+        category: 'notice',
         title: noticeTitle(event),
-        ...(kind === 'event' && days[0] && { summary: serviceSummary(days[0]) }),
+        ...(kind === 'event' && days[0] && { summary: summaryOf(days[0]) }),
         ...(event.descriptionHtml && { descriptionHtml: event.descriptionHtml }),
       });
       continue;
@@ -108,16 +142,16 @@ export function buildNotices(schedule: ScheduleSnapshot, today: DateKey, until: 
         const window = eventWindowOn(event, event.startDate);
         notices.push({
           ...base,
-          category: '休場',
+          category: 'closure',
           title: event.title,
           summary: window
-            ? `${formatMinutes(window.from)}〜${formatMinutes(window.to)}は休場します`
-            : '射撃場は休場します（一般練習・ビーム体験とも利用できません）',
+            ? text.closedBetween(formatMinutes(window.from), formatMinutes(window.to))
+            : text.closedAllDay,
         });
         break;
       }
       case 'opening':
-        notices.push({ ...base, category: '臨時開場', title: event.title, summary: '通常の休場日ですが、開場します' });
+        notices.push({ ...base, category: 'opening', title: event.title, summary: text.opening });
         break;
       case 'event': {
         const first = days[0];
@@ -129,12 +163,12 @@ export function buildNotices(schedule: ScheduleSnapshot, today: DateKey, until: 
           ),
         );
         if (unaffected) break;
-        const summaries = [...new Set(days.filter((day) => day.facility.open).map(serviceSummary))];
+        const summaries = [...new Set(days.filter((day) => day.facility.open).map(summaryOf))];
         notices.push({
           ...base,
-          category: '利用制限',
+          category: 'restriction',
           title: event.title,
-          summary: summaries.length > 1 ? `${summaries[0]}（日によって異なります）` : summaries[0],
+          summary: summaries.length > 1 ? text.variesByDay(summaries[0]!) : summaries[0],
         });
         break;
       }

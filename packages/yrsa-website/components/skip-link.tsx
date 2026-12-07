@@ -5,7 +5,16 @@
  * main ではなくページの見出し（h1。id="range-content"、tabIndex={-1}）へ移り、次の Tab キーで本文の最初のリンクへ進む
  * （main へ移ると、ページ切り替えの6つのリンクとパンくずをもう一度 Tab キーで通ることになった）。
  */
-export function SkipLink({ target, tone = 'site' }: { target: string; tone?: 'site' | 'range' }) {
+export function SkipLink({
+  target,
+  tone = 'site',
+  label = tone === 'range' ? '本文へ移動' : 'メインコンテンツへスキップ',
+}: {
+  target: string;
+  tone?: 'site' | 'range';
+  /** リンクの文字（英語のページでは英語にする） */
+  label?: string;
+}) {
   return (
     <a
       href={`#${target}`}
@@ -15,7 +24,7 @@ export function SkipLink({ target, tone = 'site' }: { target: string; tone?: 'si
           : 'sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded focus:bg-purple-600 focus:px-4 focus:py-2 focus:text-white focus:outline-none'
       }
     >
-      {tone === 'range' ? '本文へ移動' : 'メインコンテンツへスキップ'}
+      {label}
     </a>
   );
 }
