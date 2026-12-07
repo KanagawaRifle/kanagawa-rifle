@@ -17,7 +17,7 @@ const querySchema = z.object({
  *
  * @example
  * GET /api/ogp?title=月例会&theme=win95
- * GET /api/ogp?title=射撃場案内&subtitle=くりはま花の国&theme=modern
+ * GET /api/ogp?title=ビームライフル射撃体験&subtitle=予約不要・小学5年生以上&theme=modern
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
 
   if (!result.success) {
     // バリデーションエラー時はデフォルト値で画像を生成
-    return createOpengraphImage({
+    return await createOpengraphImage({
       title: '横須賀市ライフル射撃協会',
       theme: 'default',
     });
@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
 
   const { title, subtitle, theme } = result.data;
 
-  const response = createOpengraphImage({
+  const response = await createOpengraphImage({
     title,
     subtitle,
     theme: theme as OgpTheme,

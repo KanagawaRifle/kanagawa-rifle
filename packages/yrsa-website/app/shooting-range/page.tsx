@@ -76,8 +76,8 @@ export const metadata = createRangeMetadata({
     'ビームライフル体験',
     '射撃体験',
   ],
-  // 共有画像の上の白い帯に施設名が入るので、ここには所在地を書く（lib/server/opengraph.tsx の射撃場のテーマ）
-  ogImage: { title: '射撃場案内', subtitle: '神奈川県横須賀市・くりはま花の国' },
+  // 共有画像はページの頭と同じく、公園の名前の下に施設名を大きく、その下に所在地を書く（lib/server/opengraph.tsx の射撃場のテーマ）
+  ogImage: { title: 'エアライフル射撃場', subtitle: '神奈川県横須賀市・公園「くりはま花の国」の中' },
 });
 
 const jsonLd = {
