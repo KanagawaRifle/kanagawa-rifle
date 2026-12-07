@@ -4,7 +4,9 @@ import {
   certifications,
   facility,
   parkingSummary,
+  parkLinks,
   parkManagement,
+  parkSiteLabel,
   rangeHistory,
   visitInfo,
 } from '@/lib/shooting-range';
@@ -76,6 +78,12 @@ export function FacilityTables() {
           <span className="text-stone-700">
             公園の指定管理者：<span className="inline-block">{parkManagement.manager}</span>
           </span>
+          <br />
+          {/* 指定管理者の名前の下に、指定管理者が載せているエアライフル場の案内へつなぐ（公園のサイトのページで、新しいタブで開く） */}
+          <a href={parkLinks.sports} target="_blank" rel="noopener noreferrer" className={inlineLink}>
+            公園の施設案内（エアライフル場）
+            <span className="sr-only">（{parkSiteLabel}・新しいタブで開きます）</span>
+          </a>
         </FactRow>
       </FactTable>
     </div>

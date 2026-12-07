@@ -514,9 +514,15 @@ describe('shooting range guide page', () => {
     expect(within(equipment).getByRole('row', { name: /使用可能な銃/ })).toHaveTextContent('トイガン');
     expect(within(background).getByRole('row', { name: /バリアフリー/ })).toHaveTextContent(visitInfo.wheelchair);
     expect(within(background).getByRole('row', { name: /沿革/ })).toHaveTextContent('1999年');
-    expect(within(background).getByRole('row', { name: /設置・管理/ })).toHaveTextContent(
-      `${parkManagement.owner}が設置公園の指定管理者：${parkManagement.manager}`,
-    );
+    const management = within(background).getByRole('row', { name: /設置・管理/ });
+    expect(management).toHaveTextContent(`${parkManagement.owner}が設置公園の指定管理者：${parkManagement.manager}`);
+    // 指定管理者が載せているエアライフル場の案内（公園の「スポーツ施設」のページ）を新しいタブで開く
+    const parkGuide = within(management).getByRole('link', {
+      name: '公園の施設案内（エアライフル場）（くりはま花の国のホームページ・新しいタブで開きます）',
+    });
+    expect(parkGuide).toHaveAttribute('href', parkLinks.sports);
+    expect(parkGuide).toHaveAttribute('target', '_blank');
+    expect(parkGuide).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
   it('shows the same questions and answers that the FAQ structured data declares', () => {
