@@ -4,9 +4,10 @@ import { expect, type Page, test } from '@playwright/test';
 import { calendarResponse, fixtureTitles } from './calendar-fixture.mjs';
 
 /**
- * 射撃場の6ページの E2E。予定表は e2e/calendar-fixture.mjs の予定で答え、外部のサイトには接続しない
+ * 射撃場のページ（日本語・英語の各6ページ）の E2E。予定表は e2e/calendar-fixture.mjs の予定で答え、外部のサイトには接続しない
  *
- * - アクセシビリティ: axe-core（WCAG 2.0〜2.2 の A・AA）で幅 320・390・768・1280px、横のはみ出し、スキップリンク、ダイアログのキー操作
+ * - アクセシビリティ: axe-core（WCAG 2.0〜2.2 の A・AA）で幅 320・390・768・1280px、Lighthouse のモバイルの画面（412×823）の
+ *   target-size、横のはみ出し、スキップリンク、ダイアログのキー操作
  * - 予定表を読めないとき（API の障害・接続の失敗・JavaScript が無効）でも、直近の臨時休場と確かめる先が分かる
  * - 内部リンクが切れていない、ページで JavaScript のエラーが出ない、動きを減らす設定で動かない、印刷で内容が残る
  */
@@ -81,6 +82,28 @@ test.describe('accessibility', () => {
       }
     });
   }
+
+  test('keep links clear of the call and directions bar hidden at the top of the page', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'checked once');
+    // 12ページを開き直すので、ほかのテストと並んで動くと 30 秒に近づく
+    test.slow();
+    await stubNetwork(page);
+    // Lighthouse のモバイルの画面。ページの先頭では「電話・経路」のボタン列を画面の下に隠し、見えないものとして扱わせる。
+    // 隠したボタン列が本文の下端のリンクと重なり、target-size が「リンクが覆われている」と数えた（英語の施設トップ）
+    await page.setViewportSize({ width: 412, height: 823 });
+    const bar = page.locator('[data-range-action-bar]');
+    for (const path of [...rangePages, ...englishRangePages]) {
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      await expect(bar, path).toBeHidden();
+      const results = await new AxeBuilder({ page }).withRules(['target-size']).analyze();
+      expect(
+        results.violations.map((violation) => `${path} ${violation.id}: ${violation.nodes.map((node) => node.target)}`),
+      ).toEqual([]);
+    }
+    await page.mouse.wheel(0, 400);
+    await expect(bar).toBeVisible();
+  });
 
   test('keep their colors and contrast with the dark color scheme and forced colors', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'chromium', 'checked once');

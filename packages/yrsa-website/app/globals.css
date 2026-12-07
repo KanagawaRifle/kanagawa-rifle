@@ -137,6 +137,9 @@ html:has([data-range-nav]) {
  * 高さ 640px の画面でも、施設トップの「本日の利用案内」（別の日を調べる・1週間の帯）を覆わない。
  * スクロールに連動するアニメーションに対応しないブラウザでは、これまでどおり最初から出す。
  * 動きを減らす設定では、滑らせずに切り替える。
+ * 隠している間（スクロールが 0 のとき）は visibility も hidden にする。画面の外にあっても、ボタン列の位置はページの下端に
+ * 掛かる本文のリンクと重なり、axe・Lighthouse の target-size が「リンクが覆われている」と数えた
+ * （英語の施設トップの入口のリンク、幅 412×823）。少しでもスクロールすれば visible に戻る。
  */
 @supports (animation-timeline: scroll()) {
   @media (width < 40rem) {
@@ -156,6 +159,7 @@ html:has([data-range-nav]) {
 
 @keyframes range-action-bar-in {
   from {
+    visibility: hidden;
     translate: 0 100%;
   }
 }
