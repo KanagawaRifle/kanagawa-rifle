@@ -4,13 +4,14 @@ import jaLocale from '@fullcalendar/core/locales/ja';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import googleCalendarPlugin from '@fullcalendar/google-calendar';
 import FullCalendar from '@fullcalendar/react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { env } from '@/lib/env';
 import { sanitizeHtml } from '@/lib/sanitize';
 
 import styles from './google-calendar.module.css';
+import { dayCellContentWithDate, useFullCalendarA11y } from './use-full-calendar-a11y';
 
 interface EventDetail {
   title: string;
@@ -62,21 +63,8 @@ export function GoogleCalendar() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
-  // 矢印は名前の無い画像（role="img"）として描かれるので読み上げから外し、ボタンの名前は title にする。
-  // ツールバーは描き直されることがあるので、カレンダーの中が変わるたびに付け直す
-  useEffect(() => {
-    const root = wrapperRef.current;
-    if (!root) return;
-    const hideIcons = () => {
-      for (const icon of root.querySelectorAll('.fc-icon[role="img"]:not([aria-hidden])')) {
-        icon.setAttribute('aria-hidden', 'true');
-      }
-    };
-    hideIcons();
-    const observer = new MutationObserver(hideIcons);
-    observer.observe(root, { childList: true, subtree: true });
-    return () => observer.disconnect();
-  }, []);
+  // 矢印のアイコンを読み上げから外し、月の表を操作の無い表として読ませる（use-full-calendar-a11y.ts）
+  useFullCalendarA11y(wrapperRef);
 
   return (
     <div ref={wrapperRef} className={styles.wrapper}>
@@ -102,6 +90,7 @@ export function GoogleCalendar() {
         // 日付のマスは日付だけを名前にしているが、予定の入ったマスでは中の予定の文字が名前に含まれなくなる。
         // 名前は中身（日付と予定）から決めさせる
         dayCellDidMount={({ el }) => el.removeAttribute('aria-labelledby')}
+        dayCellContent={dayCellContentWithDate}
         height="auto"
         contentHeight="auto"
         aspectRatio={1.5}

@@ -56,6 +56,8 @@ test.describe('accessibility', () => {
   for (const path of rangePages) {
     test(`has no axe violations at every width: ${path}`, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== 'chromium', 'axe runs once, on desktop Chromium, at each width');
+      // 4つの幅で開き直すので、ほかのテストと並んで動くと 30 秒に近づく
+      test.slow();
       await stubNetwork(page);
       for (const width of widths) {
         await page.setViewportSize({ width, height: 900 });
@@ -79,6 +81,8 @@ test.describe('accessibility', () => {
 
   test('keep their colors and contrast with the dark color scheme and forced colors', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'chromium', 'checked once');
+    // 6ページを2つの配色で開くので、ほかのテストと並んで動くと 30 秒を超える
+    test.slow();
     await stubNetwork(page);
     await page.setViewportSize({ width: 390, height: 900 });
     for (const colorScheme of ['dark', 'light'] as const) {

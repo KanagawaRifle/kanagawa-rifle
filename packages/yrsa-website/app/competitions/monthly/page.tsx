@@ -86,8 +86,10 @@ export default function MonthlyCompetitionPage() {
             <table className="w95-table">
               <tbody>
                 <tr>
-                  <th className="w-1/4 text-left">お申込</th>
-                  <td colSpan={2}>
+                  <th id="monthly-apply" scope="row" className="w-1/4 text-left">
+                    お申込
+                  </th>
+                  <td headers="monthly-apply" colSpan={2}>
                     <p>
                       電話、FAX、Eメール、またはお申込フォームにて開催日の3日前までに横須賀市ライフル射撃協会までお申込ください。
                     </p>
@@ -96,85 +98,113 @@ export default function MonthlyCompetitionPage() {
                   </td>
                 </tr>
                 <tr>
-                  <th className="text-left">大会名</th>
-                  <td colSpan={2}>《G4》月例会／山梨県・千葉県・神奈川県・横須賀市対抗戦</td>
+                  <th id="monthly-name" scope="row" className="text-left">
+                    大会名
+                  </th>
+                  <td headers="monthly-name" colSpan={2}>
+                    《G4》月例会／山梨県・千葉県・神奈川県・横須賀市対抗戦
+                  </td>
                 </tr>
                 <tr>
-                  <th className="text-left">会場</th>
-                  <td colSpan={2}>くりはま花の国エアライフル射撃場 (神奈川県横須賀市)</td>
+                  <th id="monthly-venue" scope="row" className="text-left">
+                    会場
+                  </th>
+                  <td headers="monthly-venue" colSpan={2}>
+                    くりはま花の国エアライフル射撃場 (神奈川県横須賀市)
+                  </td>
                 </tr>
                 <tr>
-                  <th className="text-left">期日</th>
-                  <td colSpan={2}>
+                  <th id="monthly-date" scope="row" className="text-left">
+                    期日
+                  </th>
+                  <td headers="monthly-date" colSpan={2}>
                     毎月第4土曜日
                     <br />
                     <span className="text-xs">※第4ではない場合もありますので詳細は予定表をご確認ください。</span>
                   </td>
                 </tr>
                 <tr>
-                  <th className="text-left">使用標的</th>
-                  <td colSpan={2}>
+                  <th id="monthly-targets" scope="row" className="text-left">
+                    使用標的
+                  </th>
+                  <td headers="monthly-targets" colSpan={2}>
                     BR・BP公認標的装置（興東電子社製）
                     <br />
                     公認電子標的（Meyton社製）
                   </td>
                 </tr>
                 <tr>
-                  <th className="text-left">参加資格</th>
-                  <td colSpan={2}>特になし</td>
+                  <th id="monthly-eligibility" scope="row" className="text-left">
+                    参加資格
+                  </th>
+                  <td headers="monthly-eligibility" colSpan={2}>
+                    特になし
+                  </td>
                 </tr>
                 <tr>
-                  <th className="text-left" rowSpan={5}>
+                  <th id="monthly-events" scope="row" className="text-left" rowSpan={5}>
                     種目
                     <br />
                     10m競技
                   </th>
-                  <td colSpan={2}>AR 60S M/W/MJ/WJ</td>
+                  <td headers="monthly-events" colSpan={2}>
+                    AR 60S M/W/MJ/WJ
+                  </td>
                 </tr>
                 <tr>
-                  <td colSpan={2}>AP 60 M/W/MJ/WJ</td>
+                  <td headers="monthly-events" colSpan={2}>
+                    AP 60 M/W/MJ/WJ
+                  </td>
                 </tr>
                 <tr>
-                  <td colSpan={2}>BR 60S M/W/MJ/WJ</td>
+                  <td headers="monthly-events" colSpan={2}>
+                    BR 60S M/W/MJ/WJ
+                  </td>
                 </tr>
                 <tr>
-                  <td colSpan={2}>BP 60 M/W/MJ/WJ</td>
+                  <td headers="monthly-events" colSpan={2}>
+                    BP 60 M/W/MJ/WJ
+                  </td>
                 </tr>
                 <tr>
-                  <td colSpan={2}>HR 40</td>
+                  <td headers="monthly-events" colSpan={2}>
+                    HR 40
+                  </td>
                 </tr>
                 <tr>
-                  <th className="text-left" rowSpan={5}>
+                  <th id="monthly-squads" scope="row" className="text-left" rowSpan={5}>
                     射群
                   </th>
-                  <td>第1射群</td>
-                  <td>9:00～ (8:35射座入り)</td>
+                  <td headers="monthly-squads">第1射群</td>
+                  <td headers="monthly-squads">9:00～ (8:35射座入り)</td>
                 </tr>
                 <tr>
-                  <td>第2射群</td>
-                  <td>11:00～ (10:35射座入り)</td>
+                  <td headers="monthly-squads">第2射群</td>
+                  <td headers="monthly-squads">11:00～ (10:35射座入り)</td>
                 </tr>
                 <tr>
-                  <td>第3射群</td>
-                  <td>13:00～ (12:35射座入り)</td>
+                  <td headers="monthly-squads">第3射群</td>
+                  <td headers="monthly-squads">13:00～ (12:35射座入り)</td>
                 </tr>
                 <tr>
-                  <td>第4射群</td>
-                  <td>15:00～ (14:35射座入り)</td>
+                  <td headers="monthly-squads">第4射群</td>
+                  <td headers="monthly-squads">15:00～ (14:35射座入り)</td>
                 </tr>
                 <tr>
-                  <td>第5射群</td>
-                  <td>17:00～ (16:35射座入り)</td>
+                  <td headers="monthly-squads">第5射群</td>
+                  <td headers="monthly-squads">17:00～ (16:35射座入り)</td>
                 </tr>
                 <tr>
-                  <th className="text-left" rowSpan={4}>
+                  <th id="monthly-fees" scope="row" className="text-left" rowSpan={4}>
                     参加料
                   </th>
-                  <td rowSpan={2}>AR/AP/HR 種目</td>
-                  <td>一般　3,500円</td>
+                  <td headers="monthly-fees" rowSpan={2}>
+                    AR/AP/HR 種目
+                  </td>
+                  <td headers="monthly-fees">一般　3,500円</td>
                 </tr>
                 <tr>
-                  <td>
+                  <td headers="monthly-fees">
                     <span className="text-xs">
                       山梨県・千葉県・横須賀市
                       <br />
@@ -184,15 +214,19 @@ export default function MonthlyCompetitionPage() {
                   </td>
                 </tr>
                 <tr>
-                  <td rowSpan={2}>BR/BP 種目</td>
-                  <td>一般　AR/AP種目と同様</td>
+                  <td headers="monthly-fees" rowSpan={2}>
+                    BR/BP 種目
+                  </td>
+                  <td headers="monthly-fees">一般　AR/AP種目と同様</td>
                 </tr>
                 <tr>
-                  <td>高校生以下　2,000円 (会員: 1,500円)</td>
+                  <td headers="monthly-fees">高校生以下　2,000円 (会員: 1,500円)</td>
                 </tr>
                 <tr>
-                  <th className="text-left">その他</th>
-                  <td colSpan={2}>
+                  <th id="monthly-other" scope="row" className="text-left">
+                    その他
+                  </th>
+                  <td headers="monthly-other" colSpan={2}>
                     <ul className="list-inside list-disc">
                       <li>出場者多数の場合は随時射群を増やします。</li>
                       <li>段級受験者は受験料・登録料が必要です。競技が始まるまでに受付にてお申込ください。</li>

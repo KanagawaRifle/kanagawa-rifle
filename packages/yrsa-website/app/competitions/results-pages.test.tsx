@@ -53,4 +53,27 @@ describe('published competition results', () => {
     await expect(Year({ params: Promise.resolve({ year: 'invalid' }) })).rejects.toThrow('not found');
     await expect(Year({ params: Promise.resolve({ year: '1900' }) })).rejects.toThrow('not found');
   });
+
+  it.each([
+    { label: 'monthly', Year: MonthlyYear, params: monthlyParams },
+    { label: 'rank list', Year: RankListYear, params: rankListParams },
+  ])('ties every $label score to both levels of the series headers', async ({ Year, params }) => {
+    const { container } = render(await Year({ params: Promise.resolve((await params())[0]!) }));
+    const ids = [...container.querySelectorAll('[id]')].map((element) => element.id);
+    // 同じページの表どうしで id が重ならない
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const table of container.querySelectorAll('table')) {
+      // 「シリーズ」の下の 1, 2, … の列のセルは、「シリーズ」と番号の両方の見出しを指す
+      const series = table.querySelector('th[colspan]')!;
+      expect(series).toHaveTextContent('シリーズ');
+      for (const cell of table.querySelectorAll('tbody td')) {
+        const headers = cell.getAttribute('headers')?.split(' ') ?? [];
+        expect(headers.length).toBeGreaterThan(0);
+        for (const id of headers) expect(table.querySelector(`th[id="${id}"]`)).not.toBeNull();
+      }
+      const scoreCell = table.querySelector(`tbody td[headers^="${series.id} "]`)!;
+      const number = table.querySelector(`th[id="${scoreCell.getAttribute('headers')!.split(' ')[1]}"]`);
+      expect(number).toHaveTextContent(/^\d+$/);
+    }
+  });
 });
