@@ -65,15 +65,22 @@ interface Label {
   anchor?: 'start' | 'middle' | 'end';
   /** 地名など、地点ではない補足の文字（細く灰色） */
   minor?: boolean;
+  /** 地点の名前のとき、その地点（文字は本文の道順と同じ名前を行で分けたもの。テストで確かめる） */
+  stop?: keyof typeof arrivalStops;
 }
 
+/**
+ * 図の上の文字。地点の名前は、本文の道順・図の下の印の一覧・代替テキストと同じ名前（arrivalStops）にする
+ * （図では「専用駐車場」「事務所（券売機）」、本文では「射撃場専用駐車場」「事務所の券売機」と、名前が少しずつ違っていた）
+ */
 const labels: Label[] = [
-  { x: 8, y: 160, lines: ['専用駐車場'] },
-  { x: 172, y: 124, lines: ['事務所', '（券売機）'] },
+  { x: 8, y: 160, lines: ['射撃場', '専用駐車場'], stop: 'parking' },
+  { x: 172, y: 124, lines: ['事務所の', '券売機'], stop: 'office' },
   { x: 199, y: 172, lines: ['アーチェリー場'], minor: true },
-  { x: 199, y: 219, lines: ['射撃場の受付', '（エアライフル場）'] },
-  { x: 214, y: 823, lines: [facility.parking.overflow] },
-  { x: 262, y: 66, lines: ['ここを左へ'] },
+  { x: 199, y: 219, lines: ['射撃場の受付'], stop: 'reception' },
+  { x: 199, y: 237, lines: ['（エアライフル場）'], minor: true },
+  { x: 214, y: 823, lines: [facility.parking.overflow], stop: 'overflow' },
+  { x: 262, y: 66, lines: ['曲がり角', 'ここを左へ'], stop: 'turn' },
   { x: 160, y: 62, lines: ['約120m'], anchor: 'middle', minor: true },
   { x: 334, y: 440, lines: ['公園の外の道を', '北へ約350m'], anchor: 'end', minor: true },
   { x: 40, y: 300, lines: ['くりはま花の国'], minor: true },
@@ -105,8 +112,16 @@ export function AccessMap({ className }: { className?: string }) {
   const { parking, office, reception, overflow, turn } = arrivalStops;
   const alt =
     `駐車場から射撃場の受付までの地図。${overflow.mark}${overflow.name}を出て公園の外の道を北へ約350m、` +
-    `${turn.mark}${turn.name}を左へ約120mで${parking.mark}${parking.name}。その先の${office.mark}事務所（券売機）、` +
+    `${turn.mark}${turn.name}を左へ約120mで${parking.mark}${parking.name}。その先の${office.mark}${office.name}、` +
     `アーチェリー場を抜けた${reception.mark}${reception.name}の順に並ぶ。`;
+  /** 図の下の印の一覧。誰もが通る①〜③を先に、満車のときだけ通るⒶ・Ⓑを後に並べる */
+  const legend = [
+    { stop: parking, note: '' },
+    { stop: office, note: '利用券を買う' },
+    { stop: reception, note: '利用券を渡す' },
+    { stop: overflow, note: '満車のとき' },
+    { stop: turn, note: '満車のとき' },
+  ];
   return (
     <figure className={cn('max-w-[25.625rem]', className)}>
       {/* 画像と重ねた SVG は同じ縦横比の枠に置き、読み込む前から高さを取る */}
@@ -227,8 +242,20 @@ export function AccessMap({ className }: { className?: string }) {
           </g>
         </svg>
       </div>
-      {/* 図の下には出典だけを書く（地点の印の意味は本文の道順と代替テキストで伝える） */}
+      {/*
+        図の下に、印と地点の名前の一覧を置く（本文の道順と同じ名前。狭い画面では図が道順の後に来るので、図だけを見ても印が読める）。
+        図の幅（410px まで）では2列にすると「利用券を／買う」のように句の途中で折り返したので、1列に並べる。
+        続けて地図の出典を書く
+      */}
       <figcaption className="mt-2 text-xs leading-relaxed text-stone-700">
+        <ul aria-label="図の印" className="mb-2 grid gap-y-0.5 text-sm text-stone-800" role="list">
+          {legend.map(({ stop, note }) => (
+            <li key={stop.mark}>
+              <span className="font-bold">{stop.mark}</span> {stop.name}
+              {note && <span className="text-stone-600">（{note}）</span>}
+            </li>
+          ))}
+        </ul>
         出典：
         <a
           href="https://maps.gsi.go.jp/development/ichiran.html"

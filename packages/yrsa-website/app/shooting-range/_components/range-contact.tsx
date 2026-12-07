@@ -9,6 +9,7 @@ import {
 } from '@/lib/shooting-range';
 
 import { MoreLink } from './more-link';
+import { NearViewFrame } from './near-view-frame';
 import { inlineLink, pageContainer, phoneLink, sectionHeading } from '../_lib/styles';
 
 /**
@@ -17,7 +18,7 @@ import { inlineLink, pageContainer, phoneLink, sectionHeading } from '../_lib/st
  * 施設のサイトの終わりに所在地の地図を置き、どのページからでも場所と連絡先が分かるようにする。
  * 左に施設名・住所・電話番号（大きく）・メール・公園の問い合わせ先、右に地図を置く。
  * 地図は幅 640px 以上でだけ出し（狭い画面では地図の下端のボタンが詰まり、押しやすい大きさに届かない。access/page.tsx）、
- * 遅延読み込みにする。アクセス・駐車場のページは本文の先頭に地図があるので、ここでは出さない（data-range-map）。
+ * 画面に近づいたときに読み込む。アクセス・駐車場のページは本文の先頭に地図があるので、ここでは出さない（data-range-map）。
  */
 export function RangeContact() {
   return (
@@ -79,12 +80,11 @@ export function RangeContact() {
                 </dl>
               </div>
 
-              <iframe
-                className="hidden aspect-[2/1] w-full border border-stone-200 sm:block lg:aspect-auto lg:h-full lg:min-h-[20rem] [body:has(iframe[data-range-map])_&]:hidden"
+              {/* 画面に近づいたときに読み込む（内容の短いページで、開いたときに地図まで読み込まない。near-view-frame.tsx） */}
+              <NearViewFrame
+                className="hidden aspect-[2/1] w-full border border-stone-200 bg-stone-100 sm:block lg:aspect-auto lg:h-full lg:min-h-[20rem] print:hidden [body:has(iframe[data-range-map])_&]:hidden"
                 src={shootingRangeMapEmbedUrl}
                 title={`${shootingRange.name}の地図`}
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
               />
             </div>
 

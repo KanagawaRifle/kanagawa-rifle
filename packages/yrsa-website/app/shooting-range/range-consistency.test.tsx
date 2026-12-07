@@ -47,7 +47,7 @@ function todayAnswer(panel: HTMLElement, label: '一般練習' | 'ビーム体�
 }
 
 async function renderOverview() {
-  render(<OverviewPage />);
+  render(await OverviewPage());
   // 施設トップの本日の利用案内は一行の帯（予定表を読むと、読み込み中の一行が理由の一行に替わる）
   const panel = screen.getByRole('region', { name: '本日の利用案内' });
   await waitFor(() => expect(panel).not.toHaveTextContent('読み込み中'));

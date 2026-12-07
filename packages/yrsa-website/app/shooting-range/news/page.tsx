@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { loadNoticeSnapshot } from '@/lib/range-notice-snapshot';
 import {
   openingHours,
   parkLinks,
@@ -19,6 +20,9 @@ import { createRangeMetadata } from '../_lib/metadata';
 import { rangePages } from '../_lib/pages';
 import { inlineLink, noteList, pageContainer, sectionStack } from '../_lib/styles';
 
+/** お知らせの一覧をサーバーで作り直す間隔（秒）。施設トップと同じ（lib/range-notice-snapshot.ts） */
+export const revalidate = 600;
+
 const title = 'お知らせ（臨時休場・大会による利用の制限）【くりはま花の国エアライフル射撃場】';
 const description = `${shootingRange.name}（神奈川県横須賀市）のお知らせ。臨時休場・臨時開場、大会の日の一般練習・ビームライフル体験への影響、射撃場からのお知らせを、今日から2か月先まで掲載します。`;
 
@@ -37,7 +41,8 @@ const jsonLd = {
   ],
 };
 
-export default function ShootingRangeNewsPage() {
+export default async function ShootingRangeNewsPage() {
+  const noticeSnapshot = await loadNoticeSnapshot();
   return (
     <>
       <JsonLd data={jsonLd} />
@@ -57,7 +62,7 @@ export default function ShootingRangeNewsPage() {
 
       <div className={`${pageContainer} ${sectionStack} pb-20 sm:pb-28`}>
         <RangeSection id="notices" title="現在のお知らせ">
-          <RangeNotices reserveClass="min-h-[36rem]" />
+          <RangeNotices reserveClass="min-h-[36rem]" snapshot={noticeSnapshot} />
           <ul className={noteList}>
             <li>
               日ごとの一般練習・ビーム体験の可否は、

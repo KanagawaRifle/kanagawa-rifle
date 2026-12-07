@@ -33,14 +33,18 @@ const config: KnipConfig = {
       ],
     },
     'packages/yrsa-website': {
-      entry: ['scripts/*.{ts,mjs}'],
+      // The E2E build and server load the calendar preload through NODE_OPTIONS.
+      entry: ['scripts/*.{ts,mjs}', 'e2e/calendar-preload.mjs'],
       project: [
         'app/**/*.{ts,tsx,css}',
         'components/**/*.{ts,tsx}',
         'lib/**/*.{ts,tsx}',
         'scripts/**/*.{ts,mjs}',
+        'e2e/**/*.{ts,mjs}',
         '*.{ts,mjs}',
       ],
+      // The local HTTP/2 proxy for measurements creates its certificate with the system openssl.
+      ignoreBinaries: ['openssl'],
     },
     'packages/eslint-config': {
       project: ['**/*.js'],

@@ -1,0 +1,254 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page, test } from '@playwright/test';
+
+import { calendarResponse, fixtureTitles } from './calendar-fixture.mjs';
+
+/**
+ * 射撃場の6ページの E2E。予定表は e2e/calendar-fixture.mjs の予定で答え、外部のサイトには接続しない
+ *
+ * - アクセシビリティ: axe-core（WCAG 2.0〜2.2 の A・AA）で幅 320・390・768・1280px、横のはみ出し、スキップリンク、ダイアログのキー操作
+ * - 予定表を読めないとき（API の障害・接続の失敗・JavaScript が無効）でも、直近の臨時休場と確かめる先が分かる
+ * - 内部リンクが切れていない、ページで JavaScript のエラーが出ない、動きを減らす設定で動かない、印刷で内容が残る
+ */
+const rangePages = [
+  '/shooting-range',
+  '/shooting-range/beam-rifle',
+  '/shooting-range/guide',
+  '/shooting-range/competitions',
+  '/shooting-range/access',
+  '/shooting-range/news',
+] as const;
+
+const widths = [320, 390, 768, 1280] as const;
+
+type CalendarMode = 'ok' | 'fail' | 'abort' | 'hang';
+
+/** 予定表への要求に答え、ほかのサイト（地図の埋め込み・計測）への要求は止める */
+async function stubNetwork(page: Page, mode: CalendarMode = 'ok') {
+  await page.route(
+    (url) => url.hostname !== 'localhost' && url.hostname !== '127.0.0.1',
+    async (route) => {
+      const url = route.request().url();
+      if (!url.startsWith('https://www.googleapis.com/calendar/')) return route.abort();
+      if (mode === 'abort') return route.abort('connectionfailed');
+      // 応答しない（ブラウザ側は10秒で読み込みをあきらめる。schedule-client.ts の TIMEOUT_MS）
+      if (mode === 'hang') return new Promise<void>(() => {});
+      if (mode === 'fail') return route.fulfill({ status: 503, json: { error: { code: 503 } } });
+      return route.fulfill({ json: calendarResponse(url) });
+    },
+  );
+}
+
+/** ページで出た JavaScript のエラーと console のエラーを集める */
+function collectErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+  page.on('console', (message) => {
+    // 止めたほかのサイトへの要求の失敗は数えない
+    if (message.type() === 'error' && !/ERR_FAILED|ERR_BLOCKED|net::/.test(message.text())) {
+      errors.push(`console: ${message.text()}`);
+    }
+  });
+  return errors;
+}
+
+test.describe('accessibility', () => {
+  for (const path of rangePages) {
+    test(`has no axe violations at every width: ${path}`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'chromium', 'axe runs once, on desktop Chromium, at each width');
+      await stubNetwork(page);
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(path);
+        // 予定表を読んで本日の利用案内などが替わった後の画面を調べる
+        await page.waitForLoadState('networkidle');
+        const results = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+          .analyze();
+        expect(
+          results.violations.map(
+            (violation) => `${width}px ${violation.id}: ${violation.nodes.map((node) => node.target).join(' ')}`,
+          ),
+        ).toEqual([]);
+        // 幅 320px（400% に拡大した 1280px の画面と同じ）でも横にスクロールさせない
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(overflow, `${width}px horizontal overflow`).toBeLessThanOrEqual(0);
+      }
+    });
+  }
+
+  test('keep their colors and contrast with the dark color scheme and forced colors', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'checked once');
+    await stubNetwork(page);
+    await page.setViewportSize({ width: 390, height: 900 });
+    for (const colorScheme of ['dark', 'light'] as const) {
+      await page.emulateMedia({ colorScheme, forcedColors: 'none' });
+      for (const path of rangePages) {
+        await page.goto(path);
+        await page.waitForLoadState('networkidle');
+        const results = await new AxeBuilder({ page }).withTags(['wcag2aa']).withRules(['color-contrast']).analyze();
+        expect(results.violations.map((violation) => `${colorScheme} ${path} ${violation.id}`)).toEqual([]);
+      }
+    }
+    // Windows のハイコントラスト（強制色）でも、本日の利用案内の答えは文字で読める（色だけで伝えない）
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('/shooting-range');
+    await expect(page.getByRole('region', { name: '本日の利用案内' })).toContainText('一般練習');
+  });
+
+  test('the skip link moves past the page switcher and breadcrumb to the heading', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith('Mobile'), 'keyboard only');
+    await stubNetwork(page);
+    await page.goto('/shooting-range/access');
+    await page.keyboard.press(testInfo.project.name === 'webkit' ? 'Alt+Tab' : 'Tab');
+    const skip = page.getByRole('link', { name: '本文へ移動' });
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeVisible();
+    await page.keyboard.press('Enter');
+    const heading = page.getByRole('heading', { level: 1 });
+    await expect(heading).toBeFocused();
+    // 次の Tab キーでは、ページ切り替え・パンくずではなく本文のリンクへ進む
+    await page.keyboard.press(testInfo.project.name === 'webkit' ? 'Alt+Tab' : 'Tab');
+    const focused = page.locator(':focus');
+    await expect(focused).not.toHaveCount(0);
+    expect(
+      await focused.evaluate((element) =>
+        Boolean(element.closest('nav[aria-label="射撃場のページ"], nav[aria-label="パンくずリスト"]')),
+      ),
+    ).toBe(false);
+    expect(
+      await focused.evaluate((element) => {
+        const h1 = document.querySelector('h1')!;
+        return Boolean(h1.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING);
+      }),
+    ).toBe(true);
+  });
+
+  test('the day dialog closes with Escape and gives focus back', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name.startsWith('Mobile'), 'keyboard only');
+    await stubNetwork(page);
+    await page.goto('/shooting-range/beam-rifle');
+    const week = page.getByRole('list', { name: '今日から1週間の利用案内' });
+    const day = week.getByRole('button').nth(2);
+    await day.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(day).toBeFocused();
+  });
+});
+
+test.describe('when the calendar cannot be read', () => {
+  test('without JavaScript, the upcoming closures are in the page with the time the calendar was read', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await stubNetwork(page);
+    for (const path of ['/shooting-range/news', '/shooting-range']) {
+      await page.goto(path);
+      const notices = page.getByRole('region', { name: path.endsWith('news') ? '現在のお知らせ' : 'お知らせ' });
+      await expect(notices.getByRole('heading', { name: fixtureTitles.closure })).toBeVisible();
+      await expect(notices.getByRole('heading', { name: fixtureTitles.competition })).toBeVisible();
+      await expect(notices.getByText(/\d+月\d+日 \d+:\d{2}時点の予定表による一覧です。/)).toBeVisible();
+      // Playwright の JavaScript 無効はスクリプトの実行を止めるだけで、noscript の中身は画面に出ない（実際に JavaScript を
+      // 切ったブラウザでは出る）ので、noscript の中身を確かめる
+      expect(await notices.locator('noscript').first().textContent()).toContain(
+        'JavaScript が無効のため、最新の予定表に更新できません。',
+      );
+    }
+    // 本日の利用案内は、確かめる先（お知らせ・電話）を示す
+    const today = page.getByRole('region', { name: '本日の利用案内' });
+    const fallback = today.locator('noscript').first();
+    expect(await fallback.textContent()).toContain('JavaScript が無効のため、本日の利用案内を表示できません。');
+    expect(await fallback.innerHTML()).toContain('href="/shooting-range/news"');
+    await context.close();
+  });
+
+  for (const mode of ['fail', 'abort'] as const) {
+    test(`keeps the server list and says it may be out of date (${mode})`, async ({ page }) => {
+      await stubNetwork(page, mode);
+      await page.goto('/shooting-range/news');
+      const notices = page.getByRole('region', { name: '現在のお知らせ' });
+      await expect(notices.getByRole('status')).toContainText('最新の予定表を読み込めませんでした。下の一覧は');
+      await expect(notices.getByRole('heading', { name: fixtureTitles.closure })).toBeVisible();
+      // 未確認の日を「利用できる」とは書かない
+      await page.goto('/shooting-range');
+      const today = page.getByRole('region', { name: '本日の利用案内' });
+      await expect(today).toContainText('予定表を読み込めませんでした。');
+      await expect(today.getByRole('link', { name: 'お知らせ' })).toBeVisible();
+      await expect(today).not.toContainText('利用できます');
+    });
+  }
+});
+
+test('when the calendar API does not answer, gives up after 10 seconds and keeps the server list', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium', 'checked once');
+  test.setTimeout(60_000);
+  await stubNetwork(page, 'hang');
+  await page.goto('/shooting-range/news');
+  const notices = page.getByRole('region', { name: '現在のお知らせ' });
+  // 応答を待つ間は、サーバーで作った一覧と「いつの予定表か」を出しておく
+  await expect(notices.getByRole('heading', { name: fixtureTitles.closure })).toBeVisible();
+  await expect(notices.getByText(/時点の予定表による一覧です。/)).toBeVisible();
+  await expect(notices.getByRole('status')).toContainText('最新の予定表を読み込めませんでした。', { timeout: 20_000 });
+});
+
+test.describe('pages', () => {
+  test('have no JavaScript errors and no broken internal links', async ({ page, request }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'links are checked once');
+    const errors = collectErrors(page);
+    await stubNetwork(page);
+    const links = new Set<string>();
+    for (const path of rangePages) {
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      for (const href of await page
+        .locator('a[href^="/"]')
+        .evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute('href')!))) {
+        links.add(href);
+      }
+      // 同じページの中の移動先（#…）がある
+      for (const id of await page
+        .locator('a[href^="#"]')
+        .evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute('href')!.slice(1)))) {
+        if (id) expect(await page.locator(`[id="${id}"]`).count(), `${path}#${id}`).toBeGreaterThan(0);
+      }
+    }
+    expect(errors).toEqual([]);
+    for (const href of links) {
+      const [pathname] = href.split('#');
+      const response = await request.get(pathname!);
+      expect(response.status(), href).toBeLessThan(400);
+    }
+  });
+
+  test('stop moving with reduced motion and keep the content when printed', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'checked once');
+    await stubNetwork(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/shooting-range/access');
+    await page.waitForLoadState('networkidle');
+    await page.mouse.wheel(0, 2000);
+    await page.waitForTimeout(500);
+    const running = await page.evaluate(
+      () => document.getAnimations().filter((animation) => animation.playState === 'running').length,
+    );
+    expect(running).toBe(0);
+
+    await page.emulateMedia({ media: 'print', reducedMotion: 'reduce' });
+    for (const path of ['/shooting-range', '/shooting-range/guide']) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      // 印刷では、画面の下に固定した操作の帯・ページ切り替えの帯を紙に重ねない
+      for (const selector of ['[data-range-nav]', '[data-range-action-bar]']) {
+        const element = page.locator(selector).first();
+        if ((await element.count()) > 0) await expect(element).toBeHidden();
+      }
+    }
+  });
+});

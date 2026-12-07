@@ -43,7 +43,8 @@ export function RangeShare({ path, title }: RangeShareProps) {
     <section
       aria-labelledby="range-share-heading"
       // 見出しとボタンを1行に並べ、本文の節より目立たせない（罫線は引かず、前の節とは余白で分ける）
-      className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6"
+      // 印刷では出さない（紙の上では共有できない）
+      className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6 print:hidden"
     >
       <h2 id="range-share-heading" className="shrink-0 text-sm text-stone-600">
         このページを共有する

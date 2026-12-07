@@ -2,7 +2,7 @@
 
 // tailwind-merge（cn）はクラスの衝突がないこの部品では不要。ブラウザに送るコードを減らすため clsx だけを使う
 import { clsx } from 'clsx';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 
 import { ArrowRightIcon } from '@/components/icons';
 import { addDays, type DateKey } from '@/lib/japanese-holidays';
@@ -25,7 +25,8 @@ import {
 import { beamRifleHoursLabel, openingHoursLabel, shootingRange } from '@/lib/shooting-range';
 
 import { DayDialog, useDayDialog } from './day-dialog';
-import { useRangeSchedule } from '../_lib/schedule-client';
+import { NoticesFallback } from './notices-link';
+import { useRangeSchedule, useWarmUpThisWeek } from '../_lib/schedule-client';
 import {
   dayLabelClass,
   displayFont,
@@ -56,6 +57,22 @@ const regularLines: Record<ServiceKey, string> = {
  * 幅 360px の画面でも1行に収める（2行になると、読み込み後に欄の高さが変わって下の内容がずれる）。
  */
 const loadingDetail = '予定表の読み込み中は、利用の可否が未確定です';
+
+/**
+ * 本日の利用案内が確定した（予定表を読めた・読めなかった）時を、ページの性能の記録（User Timing）に残す
+ *
+ * 「ページを開いてから本日の利用案内が確定するまでの時間」を、Lighthouse・ブラウザの開発ツール・実際の利用者の計測で
+ * 同じ名前（range-today-settled）で読めるようにする。1ページで最初の1回だけ記録する。
+ */
+export const TODAY_SETTLED_MARK = 'range-today-settled';
+
+function useTodaySettledMark(state: 'loading' | 'ready' | 'error') {
+  useEffect(() => {
+    if (state === 'loading' || typeof performance === 'undefined' || typeof performance.mark !== 'function') return;
+    if (performance.getEntriesByName(TODAY_SETTLED_MARK, 'mark').length > 0) return;
+    performance.mark(TODAY_SETTLED_MARK, { detail: { state } });
+  }, [state]);
+}
 
 /** 曜日の文字の色。カレンダーと同じく、土曜日は青、日曜日・祝日は赤 */
 function weekdayColor(day: DayStatus): string {
@@ -134,6 +151,7 @@ export function RangeStatusPanel({
     [today, getDay],
   );
   const dialog = useDayDialog();
+  useTodaySettledMark(schedule.state);
   const Heading = `h${headingLevel}` as const;
   const SubHeading = `h${headingLevel + 1}` as 'h3' | 'h4';
 
@@ -321,7 +339,8 @@ export function RangeStatusPanel({
           {schedule.state === 'error' ? (
             <>
               <span className="font-bold text-red-700">予定表を読み込めませんでした。</span>
-              大会・臨時休場は射撃場（
+              <NoticesFallback />
+              当日の状況は射撃場（
               <a href={`tel:${shootingRange.telephone}`} className={clsx(inlineLink, 'whitespace-nowrap tabular-nums')}>
                 {shootingRange.telephone}
               </a>
@@ -338,8 +357,9 @@ export function RangeStatusPanel({
         </p>
         <noscript>
           <p className="border-t border-stone-300 py-2 text-xs text-stone-700">
-            JavaScript が無効のため、当日の予定を表示できません。大会・臨時休場の有無は射撃場（{shootingRange.telephone}
-            ）へお問い合わせください。
+            JavaScript が無効のため、当日の予定を表示できません。
+            <NoticesFallback />
+            当日の状況は射撃場（{shootingRange.telephone}）へお問い合わせください。
           </p>
         </noscript>
 
@@ -393,12 +413,15 @@ export function RangeTodayStrip({ calendarHref }: { calendarHref: string }) {
   const today = now?.date;
   const lastDay = today ? addDays(today, DAY_COUNT - 1) : undefined;
   const months = useMemo(() => (today && lastDay ? monthsBetween(today, lastDay) : []), [today, lastDay]);
+  // 施設トップの帯だけ、日付が届く前に今週の予定表を読み始める（schedule-client.ts）
+  useWarmUpThisWeek();
   const schedule = useRangeSchedule(months);
   const days = useMemo(
     () =>
       today ? Array.from({ length: DAY_COUNT }, (_, index) => getDayStatus(addDays(today, index), schedule)) : null,
     [today, schedule],
   );
+  useTodaySettledMark(schedule.state);
   const todayStatus = days?.[0];
   const nextOpen = days?.slice(1).find((day) => day.facility.open && schedule.state === 'ready')?.date;
   const services = ['general', 'beam'] as const;
@@ -478,10 +501,23 @@ export function RangeTodayStrip({ calendarHref }: { calendarHref: string }) {
           )}
         </dl>
         <p className="min-h-[1.25rem] text-xs leading-relaxed text-stone-600 sm:text-[0.8125rem] md:col-span-2">
-          {schedule.state === 'error'
-            ? '予定表を読み込めませんでした。大会・臨時休場は射撃場へお問い合わせください'
-            : note}
+          {schedule.state === 'error' ? (
+            <>
+              予定表を読み込めませんでした。
+              <NoticesFallback />
+            </>
+          ) : (
+            note
+          )}
         </p>
+        {/* JavaScript が動かないと答えが「読み込み中」のまま残るので、確かめる先を示す */}
+        <noscript>
+          <p className="text-xs leading-relaxed text-stone-700 sm:text-[0.8125rem] md:col-span-2">
+            JavaScript が無効のため、本日の利用案内を表示できません。
+            <NoticesFallback />
+            当日の状況は射撃場（{shootingRange.telephone}）へお問い合わせください。
+          </p>
+        </noscript>
       </div>
     </section>
   );

@@ -18,9 +18,12 @@ export function middleware(_request: NextRequest) {
   // Content Security Policy
   // Note: 'unsafe-inline' is needed for Tailwind CSS and inline styles
   // In production, consider using nonces for stricter CSP
+  // 'unsafe-eval' は開発サーバー（React の開発用の機能が eval を使う）だけに付ける。本番のビルドの JavaScript は eval も
+  // new Function も使わない（2026-12-07 に .next/static を検索して確認）ので、本番では外して、文字列からのコードの実行を止める
+  const evalSource = process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'";
   const cspDirectives = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://apis.google.com",
+    `script-src 'self' 'unsafe-inline'${evalSource} https://www.googletagmanager.com https://www.google-analytics.com https://apis.google.com`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "img-src 'self' data: blob: https: http:",
     "font-src 'self' data: https://fonts.gstatic.com",

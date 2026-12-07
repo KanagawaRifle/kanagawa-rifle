@@ -36,5 +36,7 @@ describe('PhotoSlot', () => {
     expect(image).toHaveAttribute('data-loading', 'lazy');
     expect(container.querySelector('picture')).toHaveClass('aspect-[4/3]');
     expect(screen.getByRole('figure')).toHaveTextContent(photo.caption);
+    // 道順の地点の写真は、本文の道順・案内図と同じ印と名前で始める
+    expect(screen.getByRole('figure').querySelector('figcaption')).toHaveTextContent(/^② 事務所の券売機/);
   });
 });
