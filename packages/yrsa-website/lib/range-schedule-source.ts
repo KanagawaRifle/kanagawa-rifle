@@ -7,7 +7,7 @@ import {
 } from './range-schedule';
 
 /**
- * 予定表（Google カレンダー）の読み方。ブラウザ（app/shooting-range/_lib/schedule-client.ts）と
+ * 予定表（Google カレンダー）の読み方。ブラウザ（app/_shooting-range/_lib/schedule-client.ts）と
  * サーバー（lib/range-notice-snapshot.ts）が同じ要求・同じ読み方・同じまとめ方を使い、表示が食い違わないようにする
  *
  * env.ts（zod）を読み込むとブラウザに送るコードが増えるので、公開用の環境変数を直接読む。

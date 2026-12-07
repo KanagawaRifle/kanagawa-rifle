@@ -35,14 +35,17 @@ npm run -w @acme/yrsa-website test:e2e
 
 射撃場ページ（`/shooting-range` 以下の6ページ）の情報は、次のファイルにまとめています。
 表示・よくある質問・構造化データ・`/llms.txt` はここから作るので、変更時はこれらのファイルだけを書き換えてください。
+同じ6ページの英語版が `/en/shooting-range` 以下にあります（下の「英語のページ」）。
 
-| 情報                                                                 | ファイル                             |
-| -------------------------------------------------------------------- | ------------------------------------ |
-| 開場時間・料金・連絡先・施設・行き方の要約・現地の写真・バリアフリー | `lib/shooting-range.ts`              |
-| 通常の休場日（月曜日・祝日明けの最初の平日・年末年始）               | `lib/range-days.ts`                  |
-| 大会の申込方法・締切・申込先・資料                                   | `lib/competition-series.ts`          |
-| ページの名前と見出し                                                 | `app/shooting-range/_lib/pages.ts`   |
-| 駅・インターからの道順の詳細                                         | `app/shooting-range/access/page.tsx` |
+| 情報                                                                 | ファイル                                |
+| -------------------------------------------------------------------- | --------------------------------------- |
+| 開場時間・料金・連絡先・施設・行き方の要約・現地の写真・バリアフリー | `lib/shooting-range.ts`                 |
+| 通常の休場日（月曜日・祝日明けの最初の平日・年末年始）               | `lib/range-days.ts`                     |
+| 大会の申込方法・締切・申込先・資料                                   | `lib/competition-series.ts`             |
+| ページの名前と見出し（日本語・英語）                                 | `app/_shooting-range/_lib/pages.ts`     |
+| 駅・インターからの道順の詳細                                         | `app/_shooting-range/_views/access.tsx` |
+| 上の情報の英語の文（施設名・ご来場の前・バリアフリーなど）           | `lib/range-info.ts`                     |
+| ページごとの文（日本語・英語）                                       | `app/_shooting-range/_views/*.tsx`      |
 
 `lib/shooting-range.ts` を書き換えたら `infoUpdatedAt` も更新してください。ページ下部の「掲載情報の更新日」、構造化データの `dateModified`、サイトマップの `lastmod` に使います。
 
@@ -53,6 +56,16 @@ npm run -w @acme/yrsa-website test:e2e
 - ビームライフル体験の質問は体験のページに、それ以外の質問は利用案内のページに載せ、同じ質問を2ページに載せません。
 - 注記を「※」で始めません。グラデーション・影・角丸のカード・飾りのアイコン・絵文字は、共有画像も含めて使いません。
 - 射撃場にページを足したら、本文の最後に「このページを共有する」（`_components/range-share.tsx`）を置きます。
+
+### 英語のページ
+
+`/en/shooting-range` 以下に、日本語と同じ6ページの英語版があります。各ページの右上（見出しの帯）に「English」「日本語」の切り替えがあり、同じページの別の言語へ移ります。`/en` は英語の施設トップへ移ります。協会のページは日本語だけです。
+
+- 開場時間・料金・台数などの数は、日本語と同じ `lib/shooting-range.ts` から英語の文に埋め込むので、改定しても言語の間で食い違いません。日本語の文を書き換えたら、英語の文（`lib/range-info.ts`・各ページの `_views/*.tsx` の文の表）も同じ意味に書き直してください。英語の文に日本語が残っていると、テストが失敗します。
+- 予定表の予定名・お知らせの本文・大会の資料（PDF）は、英語のページでも日本語のまま出します（担当者は日本語だけで書けば足ります）。休場・利用可などの状態の語、日付、時刻は英語で出します。
+- 協会のページ・公園や警察のサイトなど、日本語だけの行き先へのリンクには「(Japanese)」と書きます。
+- 英語の見出しには、半角の英数字と記号だけを使います（見出しの書体に「–」や曲がった引用符はありません）。
+- 写真に代替テキスト・説明を書くとき（下の「仮置きの写真」「現地の写真」）は、英語のページでは日本語のまま出ます。英語の代替テキストを入れる仕組みは、写真を差し替えるときに足します。
 
 ### 予定表（休場日・日ごとの利用可否・お知らせ）
 
@@ -119,7 +132,7 @@ npm run -w @acme/yrsa-website test:e2e
 
 ### 見出しの書体
 
-見出しの書体は、[Zen Kaku Gothic New](https://github.com/googlefonts/zen-kakugothic) の Bold（SIL Open Font License 1.1。`public/fonts/range-display-OFL.txt`）を、見出しに使う文字（`app/shooting-range/_lib/display-font-chars.txt`）だけに絞り、仮名と約物を詰める機能（palt）を足したものです。
+見出しの書体は、[Zen Kaku Gothic New](https://github.com/googlefonts/zen-kakugothic) の Bold（SIL Open Font License 1.1。`public/fonts/range-display-OFL.txt`）を、見出しに使う文字（`app/_shooting-range/_lib/display-font-chars.txt`）だけに絞り、仮名と約物を詰める機能（palt）を足したものです。
 見出しに新しい漢字を使うと、その字だけ別の書体になり、テスト（`range display font`）が失敗します。文字の一覧に字を足し、Python の fontTools（`pip install fonttools brotli`）で作り直してください。元の書体は [Google Fonts のリポジトリ](https://github.com/google/fonts/tree/main/ofl/zenkakugothicnew)にあります（version 1.002 で作りました）。
 
 ```sh
@@ -130,7 +143,7 @@ python3 scripts/build-range-display-font.py ZenKakuGothicNew-Bold.ttf
 
 現地の写真（下の表の10か所）は、まだありません（2026-12-06 時点）。写真が無いあいだは、その場所には何も出しません（空の枠や「写真を準備しています」、撮影の指示は公開の画面に出しません）。道順は本文と案内図だけで分かるようにしてあります。
 写真が要る場所が増えたら、`lib/shooting-range.ts` の `rangePhotos` に説明だけの項目を足してください。実在の場所や設備を生成画像で代用しないでください。
-リポジトリにある入口の旧写真（`app/_assets/rifle-shooting.jpg` と協会案内の `range-entrance.gif`）は、葉の飾りを重ねた加工画像で撮影時期も分からないので、道順の写真には使っていません。
+リポジトリにある入口の旧写真（`app/(ja)/_assets/rifle-shooting.jpg` と協会案内の `range-entrance.gif`）は、葉の飾りを重ねた加工画像で撮影時期も分からないので、道順の写真には使っていません。
 先に撮りたいのは、`overflowJunction`（第2駐車場から射撃場の方へ曲がる角）、`ticketMachine`（事務所・券売機）、`reception`（射撃場の受付）の3か所です。
 
 撮影したら、横 800px・縦 600px 以上の 4:3 に切り出して `public/images/shooting-range/` に置き、`rangePhotos` の該当する項目に `src`・`alt`・`width`・`height`（あれば `avif`・`webp`）を書きます。
@@ -154,7 +167,7 @@ python3 scripts/build-range-display-font.py ZenKakuGothicNew-Bold.ttf
 ### アクセスの案内図・駐車場
 
 アクセスのページの「駐車場から受付まで」は、専用駐車場からの道順（①事務所の手前の駐車場 → ②事務所の券売機 → アーチェリー場を抜ける → ③射撃場の受付）と、満車のときの道順（Ⓐ第2駐車場 → Ⓑ曲がり角 → ①）を、案内図と同じ印と名前（`arrivalStops`）で示します。
-案内図（`app/shooting-range/_components/access-map.tsx`）は、国土地理院の地理院タイル（淡色地図）を下図にし、経路・曲がり角・目的地だけを重ねています。①〜③の位置は運営者に確かめました（2026-12-06）。建物や駐車場が移ったら、座標を直してください。
+案内図（`app/_shooting-range/_components/access-map.tsx`）は、国土地理院の地理院タイル（淡色地図）を下図にし、経路・曲がり角・目的地だけを重ねています。①〜③の位置は運営者に確かめました（2026-12-06）。建物や駐車場が移ったら、座標を直してください。
 
 - 出典は、図の中（下端）と図の下の両方に書きます。国土地理院の決まりで、地図を見ている間いつも見える所に「出典」と「追記して掲載したこと」を書きます。OpenStreetMap の帰属表示（© OpenStreetMap contributors）も外さないでください。
 - 地図の画像を別の窓で単独に開けるようにしたり、地図をページの主な内容にしたりすると、測量法の承認が要ることがあります。挿し絵のまま使ってください。

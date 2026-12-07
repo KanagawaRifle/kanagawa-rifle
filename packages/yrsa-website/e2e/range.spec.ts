@@ -19,6 +19,9 @@ const rangePages = [
   '/shooting-range/news',
 ] as const;
 
+/** 英語の6ページ（app/(en)。html の lang は en） */
+const englishRangePages = rangePages.map((path) => `/en${path}`);
+
 const widths = [320, 390, 768, 1280] as const;
 
 type CalendarMode = 'ok' | 'fail' | 'abort' | 'hang';
@@ -53,7 +56,7 @@ function collectErrors(page: Page): string[] {
 }
 
 test.describe('accessibility', () => {
-  for (const path of rangePages) {
+  for (const path of [...rangePages, ...englishRangePages]) {
     test(`has no axe violations at every width: ${path}`, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== 'chromium', 'axe runs once, on desktop Chromium, at each width');
       // 4つの幅で開き直すので、ほかのテストと並んで動くと 30 秒に近づく
@@ -205,10 +208,12 @@ test('when the calendar API does not answer, gives up after 10 seconds and keeps
 test.describe('pages', () => {
   test('have no JavaScript errors and no broken internal links', async ({ page, request }, testInfo) => {
     test.skip(testInfo.project.name !== 'chromium', 'links are checked once');
+    // 日本語と英語の12ページを開くので、ほかのテストと並んで動くと 30 秒を超える
+    test.slow();
     const errors = collectErrors(page);
     await stubNetwork(page);
     const links = new Set<string>();
-    for (const path of rangePages) {
+    for (const path of [...rangePages, ...englishRangePages]) {
       await page.goto(path);
       await page.waitForLoadState('networkidle');
       for (const href of await page
@@ -254,5 +259,44 @@ test.describe('pages', () => {
         if ((await element.count()) > 0) await expect(element).toBeHidden();
       }
     }
+  });
+});
+
+test.describe('English pages', () => {
+  test('declare English, switch to the same Japanese page and back, and send /en to the range', async ({ page }) => {
+    await stubNetwork(page);
+    for (const path of englishRangePages) {
+      await page.goto(path);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+      const japanese = path.replace(/^\/en/, '');
+      await expect(page.locator('link[rel="alternate"][hreflang="ja"]')).toHaveAttribute(
+        'href',
+        new RegExp(`${japanese}$`),
+      );
+      await expect(page.getByRole('link', { name: '日本語' })).toHaveAttribute('href', japanese);
+    }
+    await page.goto('/en/shooting-range/guide');
+    await page.getByRole('link', { name: '日本語' }).click();
+    await expect(page).toHaveURL(/\/shooting-range\/guide$/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
+    await page.getByRole('link', { name: 'English' }).click();
+    await expect(page).toHaveURL(/\/en\/shooting-range\/guide$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Guide & Fees');
+
+    await page.goto('/en');
+    await expect(page).toHaveURL(/\/en\/shooting-range$/);
+  });
+
+  test("show today's status in English after the calendar loads", async ({ page }) => {
+    await stubNetwork(page);
+    await page.goto('/en/shooting-range');
+    const today = page.getByRole('region', { name: "Today's status" });
+    await expect(today).toContainText(/Practice|Beam rifle/);
+    await expect(today).not.toContainText('読み込み中');
+  });
+
+  test('answer an unknown address with the 404 page', async ({ page }) => {
+    const response = await page.goto('/en/shooting-range/no-such-page');
+    expect(response?.status()).toBe(404);
   });
 });

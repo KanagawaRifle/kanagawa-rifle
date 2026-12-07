@@ -1,3 +1,4 @@
+import type { Locale } from './i18n';
 import { addDays, type DateKey } from './japanese-holidays';
 import { toJapanTime } from './range-days';
 import { buildNotices, NOTICE_DAYS, type RangeNotice } from './range-notices';
@@ -71,8 +72,12 @@ function shouldKeepPreviousPage(): boolean {
   return process.env.NODE_ENV === 'production' && process.env.NEXT_PHASE !== 'phase-production-build';
 }
 
-/** 今日（日本時間）から NOTICE_DAYS 日先までのお知らせを、予定表から作る */
-export async function loadNoticeSnapshot(now: Date = new Date()): Promise<NoticeSnapshot> {
+/**
+ * 今日（日本時間）から NOTICE_DAYS 日先までのお知らせを、予定表から作る
+ *
+ * @param locale 一般利用への影響の一文の言語（予定表は言語によらず同じものを読む。Next.js の fetch のキャッシュも同じ）
+ */
+export async function loadNoticeSnapshot(locale: Locale, now: Date = new Date()): Promise<NoticeSnapshot> {
   const today = toJapanTime(now).date;
   const until = addDays(today, NOTICE_DAYS);
   try {
@@ -85,7 +90,7 @@ export async function loadNoticeSnapshot(now: Date = new Date()): Promise<Notice
     return {
       state: 'ready',
       today,
-      notices: buildNotices({ state: 'ready', events, updated }, today, until),
+      notices: buildNotices({ state: 'ready', events, updated }, today, until, locale),
       // いちばん古い応答の日時（どの予定表も、少なくともこの日時より後の内容）
       checkedAt: new Date(Math.min(...months.map((month) => month.fetchedAt))).toISOString(),
       updated,

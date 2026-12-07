@@ -2,7 +2,7 @@
 //
 // 使い方: node scripts/quality-today-settled.mjs --runs 7 --out <JSON のパス> <名前>=<URL> [<名前>=<URL> ...]
 //   例: node scripts/quality-today-settled.mjs --runs 7 before=https://localhost:4431/shooting-range after=https://localhost:4432/shooting-range
-// 値は、ページが残す User Timing の印 range-today-settled（app/shooting-range/_components/range-status.tsx）の時刻。
+// 値は、ページが残す User Timing の印 range-today-settled（app/_shooting-range/_components/range-status.tsx）の時刻。
 // 条件: Playwright の Chromium、412×823 のスマートフォンの画面、DevTools と同じ絞り込み（遅延 150ms・下り 1.6Mbps・上り 750kbps、CPU 4倍）。
 // 何も残っていない状態（cold）と、一度開いた後（warm、HTTP のキャッシュあり）を、名前の順を入れ替えながら交互に測り、中央値を書く。
 // DevTools の絞り込みは要求ごとに遅延を足すので、接続の確立（preconnect の効果など）は実際より小さく出る。

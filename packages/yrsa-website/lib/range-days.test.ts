@@ -107,7 +107,7 @@ describe('range closures', () => {
   });
 
   it('formats dates with the weekday', () => {
-    expect(formatMonthDay('2026-12-05')).toBe('12月5日（土）');
+    expect(formatMonthDay('2026-12-05', 'ja')).toBe('12月5日（土）');
     expect(weekdayOf(addDays('2026-12-31', 1))).toBe(5);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildNotices } from './range-notices';
+import { buildNotices, noticeCategoryLabels } from './range-notices';
 import type { ScheduleEvent, ScheduleSnapshot } from './range-schedule';
 
 function allDay(title: string, start: string, end = start, description = ''): ScheduleEvent {
@@ -37,15 +37,18 @@ describe('buildNotices', () => {
       ),
       today,
       until,
+      'ja',
     );
-    expect(notices.map((notice) => [notice.category, notice.title, notice.startDate])).toEqual([
-      ['お知らせ', '駐車場の工事', '2026-12-01'],
-      ['休場', '臨時休場', '2026-12-16'],
-      ['利用制限', '月例会', '2026-12-26'],
-      ['休場', '年末年始休場', '2026-12-29'],
-      ['利用制限', '冬季ランクリスト競技会', '2027-01-09'],
-      ['臨時開場', '臨時開場', '2027-01-18'],
-    ]);
+    expect(notices.map((notice) => [noticeCategoryLabels.ja[notice.category], notice.title, notice.startDate])).toEqual(
+      [
+        ['お知らせ', '駐車場の工事', '2026-12-01'],
+        ['休場', '臨時休場', '2026-12-16'],
+        ['利用制限', '月例会', '2026-12-26'],
+        ['休場', '年末年始休場', '2026-12-29'],
+        ['利用制限', '冬季ランクリスト競技会', '2027-01-09'],
+        ['臨時開場', '臨時開場', '2027-01-18'],
+      ],
+    );
     expect(notices[0]).toMatchObject({ descriptionHtml: '第1駐車場は工事中です', created: '2026-11-19T01:00:00Z' });
     expect(notices[2]!.summary).toBe('一般練習・ビーム体験とも終日利用不可');
     // 大会の予定を作った日・書き換えた日は、お知らせを載せた日ではないので出さない
@@ -60,6 +63,7 @@ describe('buildNotices', () => {
       ready(allDay('お知らせ：終わった工事', '2026-11-01', '2026-12-04'), allDay('臨時休場', '2027-03-01')),
       today,
       until,
+      'ja',
     );
     expect(notices).toEqual([]);
   });
@@ -74,6 +78,7 @@ describe('buildNotices', () => {
       ),
       today,
       until,
+      'ja',
     );
     expect(notices).toEqual([]);
   });
@@ -87,6 +92,7 @@ describe('buildNotices', () => {
       ),
       today,
       until,
+      'ja',
     );
     expect(notices.map((notice) => notice.summary)).toEqual([
       '13:00〜21:00は休場します',
@@ -106,12 +112,13 @@ describe('buildNotices', () => {
       ),
       today,
       until,
+      'ja',
     );
     expect(notices[0]!.summary).toBe('一般練習・ビーム体験とも終日利用不可（日によって異なります）');
   });
 
   it('returns nothing until the calendar has been read', () => {
-    expect(buildNotices({ state: 'loading' }, today, until)).toEqual([]);
-    expect(buildNotices({ state: 'error' }, today, until)).toEqual([]);
+    expect(buildNotices({ state: 'loading' }, today, until, 'ja')).toEqual([]);
+    expect(buildNotices({ state: 'error' }, today, until, 'ja')).toEqual([]);
   });
 });

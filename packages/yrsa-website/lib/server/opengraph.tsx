@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 
 import { siteConfig } from '@/lib/config';
-import { shootingRange } from '@/lib/shooting-range';
+import type { Locale } from '@/lib/i18n';
+import { rangeInfo } from '@/lib/range-info';
 
 /**
  * OGP 画像のテーマ
@@ -21,6 +22,8 @@ export interface CreateOpengraphImageOptions {
   subtitle?: string;
   /** テーマ（デフォルト: "default"） */
   theme?: OgpTheme;
+  /** 文字の言語（射撃場のテーマの施設名と字間に使う。既定は日本語） */
+  lang?: Locale;
   /** 画像の幅（デフォルト: 1200） */
   width?: number;
   /** 画像の高さ（デフォルト: 630） */
@@ -31,12 +34,12 @@ export interface CreateOpengraphImageOptions {
  * OGP 画像を生成する
  */
 export async function createOpengraphImage(options: CreateOpengraphImageOptions): Promise<ImageResponse> {
-  const { title, subtitle, theme = 'default', width = 1200, height = 630 } = options;
+  const { title, subtitle, theme = 'default', width = 1200, height = 630, lang = 'ja' } = options;
 
   if (theme === 'modern') {
-    const lockup = rangeLockup(title);
+    const lockup = rangeLockup(title, lang);
     const font = await loadRangeDisplayFont([lockup, title, subtitle ?? ''].join(''));
-    return new ImageResponse(renderRangeTheme(title, subtitle, lockup, font !== null), {
+    return new ImageResponse(renderRangeTheme(title, subtitle, lockup, font !== null, lang), {
       width,
       height,
       ...(font && { fonts: [{ name: RANGE_FONT, data: font, weight: 700, style: 'normal' }] }),
@@ -646,8 +649,9 @@ const park = { 100: '#fde4ec', 200: '#f8b6cd', 700: '#c8004a', 900: '#6e0032' };
 /**
  * ページの名前の上に添える施設名。施設トップ（名前がエアライフル射撃場）では公園の名前だけにし、施設名を2度書かない
  */
-function rangeLockup(title: string): string {
-  return shootingRange.name.endsWith(title) ? shootingRange.park : shootingRange.name;
+function rangeLockup(title: string, lang: Locale): string {
+  const { name, park } = rangeInfo[lang];
+  return name.endsWith(title) ? park : name;
 }
 
 /**
@@ -701,9 +705,11 @@ function renderRangeTheme(
   subtitle: string | undefined,
   lockup: string,
   hasDisplayFont: boolean,
+  lang: Locale,
 ): React.ReactElement {
   const photo = rangePhoto();
-  const titleFontSize = title.length > 9 ? 88 : 104;
+  // 英語の名前は日本語より字数が多いので、字数で大きさを決める（2行に折り返しても帯に収まる大きさ）
+  const titleFontSize = lang === 'ja' ? (title.length > 9 ? 88 : 104) : title.length > 22 ? 72 : 88;
   const fontFamily = hasDisplayFont ? RANGE_FONT : 'sans-serif';
   return (
     <div
@@ -749,7 +755,8 @@ function renderRangeTheme(
             color: '#ffffff',
             lineHeight: 1.15,
             // ページの見出しは仮名を詰めて組む（palt）。satori は palt を使わないので、字間を少し詰めて近づける
-            letterSpacing: '-0.05em',
+            // （英字は詰めすぎると読みにくいので、わずかにする）
+            letterSpacing: lang === 'ja' ? '-0.05em' : '-0.01em',
           }}
         >
           {title}
@@ -1179,6 +1186,9 @@ export function getOpengraphImageUrl(options: Omit<CreateOpengraphImageOptions, 
   }
   if (options.theme) {
     params.set('theme', options.theme);
+  }
+  if (options.lang && options.lang !== 'ja') {
+    params.set('lang', options.lang);
   }
   return `/api/ogp?${params.toString()}`;
 }

@@ -1,3 +1,4 @@
+import type { Locale } from './i18n';
 import { addDays, type DateKey } from './japanese-holidays';
 import { shootingRange } from './shooting-range';
 
@@ -33,6 +34,21 @@ export const documentStatusLabels = {
 export const documentLabels = { details: '要項', startLists: '射座割', results: '成績' } as const;
 export type DocumentKey = keyof typeof documentLabels;
 
+/** 資料の名前と状態の語（言語ごと）。資料そのもの（PDF）は日本語だけ */
+export const documentTexts: Record<
+  Locale,
+  {
+    labels: Record<DocumentKey, string>;
+    status: Record<keyof typeof documentStatusLabels, string>;
+  }
+> = {
+  ja: { labels: documentLabels, status: documentStatusLabels },
+  en: {
+    labels: { details: 'Rules', startLists: 'Start list', results: 'Results' },
+    status: { planned: 'To be published', unpublished: 'Not published', none: 'None' },
+  },
+};
+
 /** 申込先の電話・FAX・メール */
 export interface ApplicationContacts {
   telephone?: string;
@@ -47,6 +63,12 @@ const associationEmail = shootingRange.email;
 export interface CompetitionSeries {
   key: string;
   name: string;
+  /**
+   * 英語のページに出す名前・申込方法・締切の書き方・注意・申込状況の一覧の名前（日本語の項目と同じ意味に書く）
+   *
+   * 大会の資料（要項など）は日本語だけなので、名前には日本語の名前を添えなくてよい（資料のリンクに「日本語」と書く）。
+   */
+  en: { name: string; methods?: string; deadline?: string; note?: string; entryList?: string };
   /** 予定表のタイトルで見分ける */
   titlePattern: RegExp;
   /** 大会の案内（要項・申込方法・過去の資料）のページ */
@@ -80,6 +102,12 @@ export const competitionSeries: readonly CompetitionSeries[] = [
   {
     key: 'monthly',
     name: '月例会（G4）',
+    en: {
+      name: 'Monthly Match (G4)',
+      methods: 'Online form, phone, fax or email',
+      deadline: '3 days before the match',
+      entryList: 'Participant list',
+    },
     titlePattern: /月例会/,
     href: '/competitions/monthly',
     // 月例会のページ（/competitions/monthly）の「お申込」による
@@ -95,6 +123,12 @@ export const competitionSeries: readonly CompetitionSeries[] = [
   {
     key: 'rank-list',
     name: '冬季ランクリスト（G3）',
+    en: {
+      name: 'Winter Rank List (G3)',
+      methods: 'Online form, email or fax',
+      deadline: 'Must arrive 2 weeks before the date',
+      note: 'Applications by phone are not accepted',
+    },
     titlePattern: /ランクリスト/,
     href: '/competitions/rank-list',
     // 令和8年度の要項「18. 参加申込」による。要項は申込フォーム・メール・FAX だけを挙げ、電話は挙げていない
@@ -112,6 +146,7 @@ export const competitionSeries: readonly CompetitionSeries[] = [
   {
     key: 'kids',
     name: 'キッズ大会',
+    en: { name: 'Kids Competition', methods: 'Phone, fax or email' },
     titlePattern: /キッズ/,
     href: '/competitions/rifle-shooting-class',
     application: {
@@ -123,18 +158,21 @@ export const competitionSeries: readonly CompetitionSeries[] = [
   {
     key: 'young-star',
     name: 'ヤングスターファイナル',
+    en: { name: 'Young Star Final' },
     titlePattern: /ヤングスター/,
     href: '/competitions/young-star-final',
   },
   {
     key: 'big-bore',
     name: '三県大口径大会',
+    en: { name: 'Three-Prefecture Big Bore Match' },
     titlePattern: /大口径/,
     href: '/competitions/big-bore',
   },
   {
     key: 'class',
     name: 'ライフル射撃教室',
+    en: { name: 'Rifle Shooting Class', methods: 'Phone or email' },
     titlePattern: /射撃教室|アカデミー/,
     href: '/competitions/rifle-shooting-class',
     application: { methods: '電話・メール', contacts: { telephone: rangeTelephone, email: associationEmail } },
@@ -148,14 +186,47 @@ export interface ContactEntry {
   href?: string;
 }
 
+const contactLabels: Record<Locale, Record<keyof ApplicationContacts, string>> = {
+  ja: { telephone: '電話', fax: 'FAX', email: 'メール' },
+  en: { telephone: 'Phone', fax: 'Fax', email: 'Email' },
+};
+
 /** 申込先を電話・FAX・メールの順に並べる */
-export function contactEntries(contacts: ApplicationContacts | undefined): ContactEntry[] {
+export function contactEntries(contacts: ApplicationContacts | undefined, locale: Locale): ContactEntry[] {
   if (!contacts) return [];
+  const labels = contactLabels[locale];
   const entries: ContactEntry[] = [];
-  if (contacts.telephone) entries.push({ label: '電話', value: contacts.telephone, href: `tel:${contacts.telephone}` });
-  if (contacts.fax) entries.push({ label: 'FAX', value: contacts.fax });
-  if (contacts.email) entries.push({ label: 'メール', value: contacts.email, href: `mailto:${contacts.email}` });
+  if (contacts.telephone) {
+    entries.push({ label: labels.telephone, value: contacts.telephone, href: `tel:${contacts.telephone}` });
+  }
+  if (contacts.fax) entries.push({ label: labels.fax, value: contacts.fax });
+  if (contacts.email) entries.push({ label: labels.email, value: contacts.email, href: `mailto:${contacts.email}` });
   return entries;
+}
+
+/** 大会・教室の名前・申込方法などを、その言語で（日本語はデータのまま） */
+export function seriesText(series: CompetitionSeries, locale: Locale) {
+  if (locale === 'ja') {
+    return {
+      name: series.name,
+      methods: series.application?.methods,
+      deadline: series.application?.deadline?.label,
+      note: series.application?.note,
+      entryList: series.entryList?.label,
+    };
+  }
+  return series.en;
+}
+
+/** 年度の名前（「令和8年度」 / 「FY2026」） */
+export function fiscalYearLabel(year: FiscalYearDocuments, locale: Locale): string {
+  return locale === 'ja' ? year.label : `FY${year.year}`;
+}
+
+/** 年度の申込状況の一覧の名前（「受付名簿」 / 「Entry list」） */
+export function entryListLabel(entryList: { label: string }, locale: Locale): string {
+  if (locale === 'ja') return entryList.label;
+  return entryList.label === '受付名簿' ? 'Entry list' : 'Participant list';
 }
 
 /** 予定のタイトルから大会・教室を見分ける */
