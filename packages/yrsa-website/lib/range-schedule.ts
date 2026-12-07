@@ -1017,11 +1017,6 @@ function isClosedAllDay(status: ServiceStatus): boolean {
   return status.basis === 'changed' && !status.afterEvent && status.windows.length === 0;
 }
 
-/** 利用できる時間があった日の、受付の時間を過ぎた後の文（「本日の受付は終了しました」） */
-export function receptionClosedText(locale: Locale): string {
-  return schedulePhrases[locale].receptionClosed;
-}
-
 /** 利用できたかが確かめられていない日（確認中・予定表を読めない）の、通常の受付の時間を過ぎた後の文（「本日の受付時間を過ぎました」） */
 export function pastHoursText(locale: Locale): string {
   return schedulePhrases[locale].pastHours;
