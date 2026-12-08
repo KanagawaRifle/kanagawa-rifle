@@ -38,6 +38,13 @@ interface FiscalYearData {
 
 const fiscalYears: FiscalYearData[] = [
   {
+    year: '2026',
+    label: '令和8年度',
+    links: {
+      details: 'https://static.kanagawa-rifle.org/website/competitions/2026/2027-02-05-young-star-final-details.pdf',
+    },
+  },
+  {
     year: '2025',
     label: '令和7年度',
     links: {
