@@ -40,9 +40,7 @@ const fiscalYears: FiscalYearData[] = [
   {
     year: '2026',
     label: '令和8年度',
-    links: {
-      details: 'https://static.kanagawa-rifle.org/website/competitions/2026/2027-02-05-young-star-final-details.pdf',
-    },
+    links: {},
   },
   {
     year: '2025',
