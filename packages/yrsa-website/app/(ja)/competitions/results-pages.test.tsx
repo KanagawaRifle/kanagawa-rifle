@@ -22,7 +22,6 @@ vi.mock('next/navigation', () => ({
 
 describe('published competition results', () => {
   it.each([
-    { Page: BigBore, title: '長瀞大会結果発表' },
     { Page: Citizens, title: '横須賀市民大会' },
     { Page: Final, title: '横須賀市民大会' },
     { Page: Hunting, title: '狩猟銃射撃大会結果' },
@@ -32,6 +31,35 @@ describe('published competition results', () => {
     expect(screen.getAllByRole('row').length).toBeGreaterThan(2);
     expect(screen.getAllByRole('columnheader', { name: '順位' }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link').length).toBeGreaterThan(0);
+  });
+
+  it('renders the big bore results from the CSV above the 2013 Nagatoro match', async () => {
+    const { container } = render(await BigBore());
+    expect(screen.getByRole('heading', { level: 1, name: '大口径大会結果' })).toBeVisible();
+    const matches = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+    expect(matches).toEqual(['2026年12月12日 (土) 三県大口径古敷谷大会', '2013年10月26日 (土) 長瀞大会']);
+    expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
+      '40PR',
+      'CM',
+      '300m P60（プローン60発）',
+      '300m CM40（クラウンマッチ40発）',
+    ]);
+    expect(screen.getAllByRole('columnheader', { name: '順位' }).length).toBe(4);
+    expect(screen.getAllByRole('columnheader', { name: '所属' }).length).toBe(4);
+    expect(screen.getAllByRole('cell', { name: '東京都' }).length).toBe(1);
+    expect(screen.getAllByRole('link').length).toBeGreaterThan(0);
+    // CSV の大会の表は、「シリーズ」と番号の両方の見出しをセルから指す（id は表どうしで重ならない）
+    const ids = [...container.querySelectorAll('[id]')].map((element) => element.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const seriesTables = [...container.querySelectorAll('table')].filter((table) => table.querySelector('th[colspan]'));
+    expect(seriesTables.length).toBe(2);
+    for (const table of seriesTables) {
+      for (const cell of table.querySelectorAll('tbody td')) {
+        const headers = cell.getAttribute('headers')?.split(' ') ?? [];
+        expect(headers.length).toBeGreaterThan(0);
+        for (const id of headers) expect(table.querySelector(`th[id="${id}"]`)).not.toBeNull();
+      }
+    }
   });
 
   it.each([
