@@ -35,7 +35,7 @@ export function getFiscalYear(dateStr: string): number {
 }
 
 // Parse CSV line handling quoted values
-function parseCSVLine(line: string): string[] {
+export function parseCSVLine(line: string): string[] {
   const values: string[] = [];
   let current = '';
   let inQuotes = false;
