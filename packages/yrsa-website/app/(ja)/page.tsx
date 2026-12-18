@@ -4,6 +4,7 @@ import Link from 'next/link';
 
 import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
+import { youngStarFinal } from '@/lib/young-star-final';
 
 import heroImage from './_assets/hero.gif';
 import rifleShootingImage from './_assets/rifle-shooting.jpg';
@@ -140,6 +141,63 @@ export default function HomePage() {
                   </dd>
                 </dl>
                 <p className="mt-3">今後のお問い合わせは、新しいメールアドレスへお願いいたします。</p>
+              </div>
+            </section>
+
+            {/* ヤングスターファイナルの参加者募集（日程・リンクは lib/young-star-final.ts） */}
+            <section className="border-4 border-orange-400 bg-orange-50">
+              <h2
+                className="bg-gradient-to-r from-orange-400 to-red-500 px-3 py-1 font-bold text-white"
+                style={{ fontFamily: 'Comic Sans MS, cursive' }}
+              >
+                ☆【参加者募集】ヤングスターファイナル
+              </h2>
+              <div className="p-3 text-sm">
+                <p className="font-bold">{youngStarFinal.name}（G3）</p>
+                <dl className="mt-2">
+                  <dt className="font-bold">期日：</dt>
+                  <dd className="ml-4">{youngStarFinal.dates}</dd>
+                  <dd className="ml-4 font-bold text-red-700">※{youngStarFinal.previousDates}から変更になりました</dd>
+                </dl>
+                <dl className="mt-2">
+                  <dt className="font-bold">会場：</dt>
+                  <dd className="ml-4">{youngStarFinal.venue}</dd>
+                </dl>
+                <dl className="mt-2">
+                  <dt className="font-bold">対象：</dt>
+                  <dd className="ml-4">{youngStarFinal.target}</dd>
+                </dl>
+                <dl className="mt-2">
+                  <dt className="font-bold">申込締切：</dt>
+                  <dd className="ml-4">{youngStarFinal.deadline}</dd>
+                </dl>
+                <ul className="mt-2 list-inside list-disc">
+                  <li>
+                    <a
+                      href={youngStarFinal.details}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-600 underline hover:text-red-600"
+                    >
+                      要項（PDF）<span className="sr-only">（新しいタブで開きます）</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href={youngStarFinal.form}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-600 underline hover:text-red-600"
+                    >
+                      申込フォーム<span className="sr-only">（新しいタブで開きます）</span>
+                    </a>
+                  </li>
+                  <li>
+                    <Link href="/competitions/young-star-final" className="text-blue-600 underline hover:text-red-600">
+                      大会のご案内・大会参加申込書
+                    </Link>
+                  </li>
+                </ul>
               </div>
             </section>
 
