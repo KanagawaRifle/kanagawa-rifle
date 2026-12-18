@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 
+import { contactEntries } from '@/lib/competition-series';
 import { pageAlternates } from '@/lib/metadata';
 import { getOpengraphImageUrl } from '@/lib/server';
+import { youngStarFinal } from '@/lib/young-star-final';
 
 import iconYoungStarImage from '../_assets/icon-young-star.gif';
 import { ScrollRegion, Win95Button, Win95Toolbar, Win95Window } from '../_components';
@@ -36,11 +38,14 @@ interface FiscalYearData {
   };
 }
 
+/** 申込先（要項が挙げるメールと FAX だけ） */
+const contacts = contactEntries(youngStarFinal.contacts, 'ja');
+
 const fiscalYears: FiscalYearData[] = [
   {
     year: '2026',
-    label: '令和8年度',
-    links: {},
+    label: youngStarFinal.fiscalYearLabel,
+    links: { details: youngStarFinal.details },
   },
   {
     year: '2025',
@@ -69,6 +74,36 @@ export default function YoungStarFinalPage() {
         <div className="w95-field flex justify-center">
           <Image src={iconYoungStarImage} alt="ヤングスターファイナル" />
         </div>
+
+        <section className="w95-group flex flex-col gap-2">
+          <h2 className="w95-group-title">
+            {youngStarFinal.name}（{youngStarFinal.fiscalYearLabel}）の参加申込
+          </h2>
+          <p className="font-bold">期日：{youngStarFinal.dates}</p>
+          <p className="font-bold text-[#800000]">※期日が{youngStarFinal.previousDates}から変わりました。</p>
+          <p>会場：{youngStarFinal.venue}</p>
+          <p>対象：{youngStarFinal.target}</p>
+          <p>各団体でとりまとめ、指定の大会参加申込書（Excel）を使ってお申し込みください</p>
+          <div className="flex flex-wrap gap-2">
+            <Win95Button href={youngStarFinal.form} variant="primary" external>
+              申込フォーム
+            </Win95Button>
+            <Win95Button href={youngStarFinal.applicationSheet} external>
+              大会参加申込書（Excel）
+            </Win95Button>
+          </div>
+          <p>{contacts.map((contact) => contact.label).join('・')}でもお申し込みいただけます</p>
+          <div className="w95-field">
+            {contacts.map((contact) => (
+              <p key={contact.label} className="font-bold">
+                {contact.label}：{contact.href ? <a href={contact.href}>{contact.value}</a> : contact.value}
+              </p>
+            ))}
+          </div>
+          <p className="font-bold">申込締切：{youngStarFinal.deadline}</p>
+          <p className="font-bold">参加料（{youngStarFinal.fee}）は当日受付でお支払いください。</p>
+          <p className="text-xs">※申込方法は{youngStarFinal.source}によります。</p>
+        </section>
 
         <ScrollRegion label="年度ごとの要項と結果" className="w95-field w95-flush overflow-x-auto">
           <table className="w95-table">
